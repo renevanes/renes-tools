@@ -17,10 +17,12 @@ const { chromium } = require('playwright');
     if (await pg.evaluate(() => document.activeElement.id) === 'gs-q') errs.push('nogmaals Zoeken gaf het zoekveld focus');
     await pg.fill('#gs-q', 'p'); await pg.rust();
     console.log('1 char: results hidden', !(await pg.isVisible('#gs-res')), 'hint visible', await pg.isVisible('#gs-hint'));
-    await pg.fill('#gs-q', 'piet'); await pg.rust();
+    await pg.fill('#gs-q', 'piet'); await pg.waitForTimeout(80); // vast: vóór het zoeken in de telefoon (na 300 ms) staat alleen Notities er
+    const meteen = await pg.$$eval('#gs-res h2', x => x.length);
     console.log('immediate', await pg.$$eval('#gs-res h2', x => x.map(e => e.innerText.replace(/\n/g, ' '))), 'hint hidden', !(await pg.isVisible('#gs-hint')));
     await pg.rust();
     console.log('groups', await pg.$$eval('#gs-res h2', x => x.map(e => e.innerText.replace(/\n/g, ' '))));
+    if (!(meteen < await pg.$$eval('#gs-res h2', x => x.length))) errs.push('de eigen uitkomsten stonden er niet vóór die van de telefoon');
     console.log('marks', await pg.$$eval('#gs-res mark', x => x.length));
     await pg.screenshot({ path: __dirname + '/shots/gs-' + scheme + '.png', fullPage: true });
     // contact openen en terug

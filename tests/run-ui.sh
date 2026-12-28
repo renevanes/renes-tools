@@ -64,6 +64,7 @@ een() {
     total=$(grep -o "errors \[" <<<"$out" | wc -l); empty=$(grep -o "errors \[\]" <<<"$out" | wc -l)
     if [ $code -eq 0 ] && [ "$empty" -gt 0 ] && [ "$total" -eq "$empty" ]; then
       echo $(( $(date +%s) - start )) > "$RES/$n.duur"
+      grep -c '^↪ rust' <<<"$out" > "$RES/$n.rust"
       if [ "$poging" -eq 1 ]; then echo "✓ $n" > "$RES/$n"
       else { echo "↻ $n (slaagde pas bij de tweede poging, met langere wachttijden)"; [ -z "$eerst" ] || echo "$eerst"; } > "$RES/$n"; fi
       echo "· $(head -c 3 "$RES/$n") $n" >&2  # voortgang (met "·" ervoor: telt niet mee in de uitslag)
@@ -115,6 +116,9 @@ done
 echo "Interfacetests: $ok geslaagd, $flaky pas bij de tweede poging, $nfail mislukt ($JOBS tegelijk)"
 traag=$(for f in "$RES"/*.duur; do [ -f "$f" ] && echo "$(cat "$f") $(basename "$f" .duur)"; done | sort -k1,1nr -k2,2)
 [ -n "$traag" ] && echo "Traagste: $(head -5 <<<"$traag" | awk '{ printf "%s%s (%s s)", (NR == 1 ? "" : ", "), $2, $1 }')"
+# page.rust() (tests/ui/_traag.js) gaf het na 8 s op: de test slaagde, maar wacht op iets wat nooit klaar is
+opgegeven=$(for f in "$RES"/*.rust; do [ -f "$f" ] && [ "$(cat "$f")" != 0 ] && echo "$(basename "$f" .rust) ($(cat "$f")×)"; done | paste -sd, | sed 's/,/, /g')
+[ -n "$opgegeven" ] && echo "page.rust() wachtte tot de grens van 8 s in: $opgegeven"
 # Op GitHub (in delen) alle tijden in het log (ingeklapt): tools/ui-duur-uit-ci.sh maakt daar duur.txt van, met de tijden zoals ze
 # op de machines van GitHub zijn (die wijken af van een lokale meting, en de verdeling over de delen hangt ervan af).
 if [ -n "${GITHUB_ACTIONS:-}" ] && [ "$DEEL_N" -gt 1 ] && [ -z "${UI_ALLEEN:-}" ] && [ -n "$traag" ]; then

@@ -12,7 +12,6 @@ const QR_EPC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQAAAAAVtj
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme, timezoneId: 'Europe/Amsterdam' });
     page.on('pageerror', e => errors.push(colorScheme + ': ' + e.message));
     const ok = (v, m) => { console.log((v ? '✓ ' : '✗ ') + m); if (!v) errors.push(colorScheme + ': ' + m); };
-    const wacht = ms => page.waitForTimeout(ms * W);
     // Een camera voor de test: een getekend vlak als beeld
     await page.addInitScript(() => {
       window.__testCamera = true;
@@ -23,25 +22,25 @@ const QR_EPC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQAAAAAVtj
       if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: md });
     });
     await page.goto('file://' + path.join(__dirname, 'ui/index.html'));
-    await wacht(250);
+    await page.rust();
     const sheet = async tekst => { await page.locator('#sheet-acts button', { hasText: tekst }).first().click(); };
     const tekst = sel => page.textContent(sel);
 
     ok(await page.evaluate(() => HOME_DEFAULT.groups.find(g => g.name === 'Documenten & geld').tools.includes('betalen') && TILE_TOOL['tile-betalen'] === 'betalen' && !!TOOLS.betalen && UI_TOOL_ICONS.betalen === 'sign'
       && BACK.betalen === 'home' && BACK.betaling === 'betalen' && BACK.betalenset === 'betalen' && SOLO_TOOLS.includes('betalen')), 'aangemeld: groep, tegel, TOOLS, pictogram, terug en losse app');
-    await page.click('#tile-betalen'); await wacht(150);
+    await page.click('#tile-betalen'); await page.rust();
     ok(await page.evaluate(() => current === 'betalen'), 'tegel opent Betalen');
     ok((await tekst('#bt-priv')).includes('betaalt nooit zelf') && (await tekst('#bt-priv')).includes('versleuteld in je documentenkluis'), 'zichtbaar: Tools betaalt nooit zelf, en waar de rekening blijft');
     let rijen = await page.evaluate(() => [...document.querySelectorAll('#bt-lijst .sn-item')].map(b => b.textContent));
     ok(rijen.length === 1 && rijen[0].includes('Waterbedrijf Test') && /45[,.]10/.test(rijen[0]) && rijen[0].includes('uiterlijk'), 'lijst: naam, bedrag en uiterste datum: ' + rijen);
 
     // ---- Bestand kiezen: het voorstel komt in een nieuwe betaling
-    await page.click('#bt-nieuw'); await wacht(120);
+    await page.click('#bt-nieuw'); await page.rust();
     const keuzes = await page.evaluate(() => [...document.querySelectorAll('#sheet-acts button')].map(b => b.textContent));
     ok(keuzes[0] === 'Foto maken' && keuzes[1] === 'Zelf invullen' && keuzes.includes('Bestand op de telefoon'), 'toevoegen: foto, zelf invullen of een bestand: ' + keuzes);
-    await sheet('Bestand op de telefoon'); await wacht(40);
+    await sheet('Bestand op de telefoon'); await page.rust();
     ok((await tekst('#bt-stand')).includes('lezen'), 'tijdens het lezen staat er wat er gebeurt');
-    await page.waitForFunction(() => current === 'betaling'); await wacht(120);
+    await page.waitForFunction(() => current === 'betaling'); await page.rust();
     ok(await page.inputValue('#btd-naam') === 'Energie Voorbeeld B.V.' && await page.inputValue('#btd-iban') === 'NL91 ABNA 0417 1643 00' && await page.inputValue('#btd-bedrag') === '123,45'
       && await page.inputValue('#btd-omschrijving') === 'Factuur F2026-0042' && (await page.inputValue('#btd-verval')).length === 10, 'het voorstel staat in de velden');
     ok(await page.isVisible('#btd-bron') && (await tekst('#btd-bron')).includes('Kijk elk veld na'), 'zichtbaar: gelezen uit een bestand, nakijken');
@@ -51,80 +50,80 @@ const QR_EPC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQAAAAAVtj
     ok(await page.evaluate(() => document.querySelectorAll('#s-betaling .big:not(.tonal):not(.ghost):not([hidden])').length) === 1, 'één hoofdknop');
 
     // ---- Vanuit een net bewerkt veld op een ander gelezen rekeningnummer tikken werkt
-    await page.fill('#btd-naam', 'Energie Voorbeeld B.V. '); await page.click('#btd-ibans button'); await wacht(100);
+    await page.fill('#btd-naam', 'Energie Voorbeeld B.V. '); await page.click('#btd-ibans button'); await page.rust();
     ok(await page.evaluate(() => btVind(bt.id).iban) === 'NL39RABO0300065264' && await page.inputValue('#btd-iban') === 'NL39 RABO 0300 0652 64', 'een ander gelezen rekeningnummer kiezen, ook direct na het bewerken van een veld');
-    await page.fill('#btd-iban', 'NL91ABNA0417164300'); await page.dispatchEvent('#btd-iban', 'change'); await wacht(60);
-    await page.fill('#btd-bedrag', '123,455'); await page.dispatchEvent('#btd-bedrag', 'change'); await wacht(60);
+    await page.fill('#btd-iban', 'NL91ABNA0417164300'); await page.dispatchEvent('#btd-iban', 'change'); await page.rust();
+    await page.fill('#btd-bedrag', '123,455'); await page.dispatchEvent('#btd-bedrag', 'change'); await page.rust();
     ok(await page.isVisible('#btd-fout') && await page.evaluate(() => btVind(bt.id).bedrag) === '123,45', 'een bedrag met drie cijfers achter de komma wordt geweigerd, niet stil afgerond');
-    await page.fill('#btd-bedrag', '123,45'); await page.dispatchEvent('#btd-bedrag', 'change'); await wacht(60);
+    await page.fill('#btd-bedrag', '123,45'); await page.dispatchEvent('#btd-bedrag', 'change'); await page.rust();
 
     // ---- Een IBAN dat niet klopt wordt niet bewaard
-    await page.fill('#btd-iban', 'NL91 ABNA 0417 1643 01'); await page.dispatchEvent('#btd-iban', 'change'); await wacht(60);
+    await page.fill('#btd-iban', 'NL91 ABNA 0417 1643 01'); await page.dispatchEvent('#btd-iban', 'change'); await page.rust();
     ok(await page.isVisible('#btd-fout') && (await tekst('#btd-fout')).includes('IBAN'), 'een IBAN met een fout: melding');
     ok(await page.evaluate(() => btVind(bt.id).iban) === 'NL91ABNA0417164300', 'en het oude IBAN blijft bewaard');
-    await page.click('#btd-klaar'); await wacht(80);
+    await page.click('#btd-klaar'); await page.rust();
     ok(await page.evaluate(() => !Android._bt.calls.some(c => c[0] === 'klaarzetten') && !document.querySelector('#modal.on')), 'met een fout in de velden gaat er niets naar de bank');
-    await page.fill('#btd-iban', 'nl91abna0417164300'); await page.dispatchEvent('#btd-iban', 'change'); await wacht(60);
+    await page.fill('#btd-iban', 'nl91abna0417164300'); await page.dispatchEvent('#btd-iban', 'change'); await page.rust();
     ok(await page.isHidden('#btd-fout'), 'goed IBAN: melding weg');
-    await page.fill('#btd-bedrag', '1.250,5'); await page.dispatchEvent('#btd-bedrag', 'change'); await wacht(60);
+    await page.fill('#btd-bedrag', '1.250,5'); await page.dispatchEvent('#btd-bedrag', 'change'); await page.rust();
     ok(await page.evaluate(() => btVind(bt.id).bedrag) === '1250,50', 'bedrag met punt en komma wordt 1250,50');
 
     // ---- Kopiëren naar de app van de bank
-    await page.click('#btd-kopieer'); await wacht(100); await sheet('IBAN kopiëren'); await wacht(60);
+    await page.click('#btd-kopieer'); await page.rust(); await sheet('IBAN kopiëren'); await page.rust();
     ok(await page.evaluate(() => Android._copied) === 'NL91ABNA0417164300', 'IBAN gekopieerd');
 
     // ---- Klaarzetten: eerst de vraag bij een nieuwe ontvanger, dan naar de bank; terug: is het gelukt?
-    await page.click('#btd-klaar'); await wacht(100);
+    await page.click('#btd-klaar'); await page.rust();
     ok((await tekst('#modal-title')) === 'Nieuwe ontvanger' && (await tekst('#modal-text')).includes('NL91 ABNA 0417 1643 00') && (await tekst('#modal-text')).includes('Energie Voorbeeld B.V.') && /1\.250,50/.test(await tekst('#modal-text')), 'nieuwe ontvanger: vraag met bedrag, IBAN en naam zoals ze bewaard zijn');
     ok(await page.inputValue('#btd-bedrag') === '1250,50', 'het veld toont wat er bewaard is');
-    await page.click('#modal-ok'); await wacht(100);
+    await page.click('#modal-ok'); await page.rust();
     const id = await page.evaluate(() => bt.id);
     ok(await page.evaluate(i => Android._bt.calls.some(c => c[0] === 'klaarzetten' && c[1] === i), id), 'klaarzetten gaat naar de bank');
-    await page.evaluate(() => onResumeApp()); await wacht(120);
+    await page.evaluate(() => onResumeApp()); await page.rust();
     ok((await tekst('#modal-title')) === 'Is de betaling gelukt?' && await page.evaluate(() => btVind(bt.id).status) === 'klaargezet', 'terug van de bank: klaargezet, en de vraag of het gelukt is');
-    await page.click('#modal-ok'); await wacht(100);
+    await page.click('#modal-ok'); await page.rust();
     ok(await page.evaluate(() => btVind(bt.id).status) === 'betaald' && (await tekst('#btd-stand')).includes('Betaald op') && await page.isHidden('#btd-klaar') && (await tekst('#btd-betaald')) === 'Toch nog niet betaald', 'ja: betaald');
-    await page.evaluate(() => goBack()); await wacht(100);
-    await page.click('#bt-filter [data-f="betaald"]'); await wacht(60);
+    await page.evaluate(() => goBack()); await page.rust();
+    await page.click('#bt-filter [data-f="betaald"]'); await page.rust();
     ok((await tekst('#bt-lijst')).includes('Energie Voorbeeld B.V.') && (await tekst('#bt-lijst')).includes('betaald op'), 'filter Betaald toont hem');
-    await page.click('#bt-filter [data-f="open"]'); await wacht(60);
+    await page.click('#bt-filter [data-f="open"]'); await page.rust();
 
     // ---- Tekst van een rekening is gegevens: nooit HTML
     await page.evaluate(() => { Android._bt.herken = { naam: '<img src=x onerror="window.__raak=1">', omschrijving: '<b>vet</b>', iban: 'DE89370400440532013000', ibans: ['DE89370400440532013000', '"><img src=x onerror="window.__raak=2">'] }; });
-    await page.click('#bt-nieuw'); await wacht(100); await sheet('Bestand op de telefoon');
-    await page.waitForFunction(() => current === 'betaling' && $('#btd-iban').value.startsWith('DE89')); await wacht(100);
-    await page.evaluate(() => goBack()); await wacht(100);
+    await page.click('#bt-nieuw'); await page.rust(); await sheet('Bestand op de telefoon');
+    await page.waitForFunction(() => current === 'betaling' && $('#btd-iban').value.startsWith('DE89')); await page.rust();
+    await page.evaluate(() => goBack()); await page.rust();
     ok(await page.evaluate(() => window.__raak === undefined && !document.querySelector('#s-betalen img, #s-betaling img, #s-betaling b b') && $('#bt-lijst').textContent.includes('<img src=x')), 'een naam met opmaak of code staat er als gewone tekst');
     await page.evaluate(() => { Android._bt.herken = null; });
 
     // ---- QR-code: een betaallink van een bekende betaaldienst
-    await page.evaluate(() => btVoorstel({ bron: 'foto', naam: 'Zorgverzekeraar Test', bedrag: '88,00', ibans: [] }, 'https://www.ideal.nl/betalen?trxid=test123')); await wacht(150);
+    await page.evaluate(() => btVoorstel({ bron: 'foto', naam: 'Zorgverzekeraar Test', bedrag: '88,00', ibans: [] }, 'https://www.ideal.nl/betalen?trxid=test123')); await page.rust();
     ok(await page.evaluate(() => current === 'betaling') && await page.isVisible('#btd-linkkaart') && (await tekst('#btd-linkhost')) === 'www.ideal.nl' && (await tekst('#btd-linkuitleg')).includes('bekende betaaldienst') && await page.isVisible('#btd-link'), 'betaallink: het adres staat erbij, bekende betaaldienst');
     ok((await tekst('#btd-bron')).includes('foto'), 'gelezen van een foto');
-    await page.click('#btd-link'); await wacht(100);
+    await page.click('#btd-link'); await page.rust();
     ok((await tekst('#modal-text')).includes('www.ideal.nl'), 'voor het openen: vraag met het adres');
-    await page.click('#modal-ok'); await wacht(100);
+    await page.click('#modal-ok'); await page.rust();
     ok(await page.evaluate(() => Android._bt.calls.some(c => c[0] === 'link' && c[1] === 'https://www.ideal.nl/betalen?trxid=test123') && btVind(bt.id).status === 'klaargezet'), 'de link opent pas na de vraag; de betaling staat op klaargezet');
     // ---- een onbekend adres krijgt een waarschuwing; iets anders dan https is geen betaallink
-    await page.evaluate(() => { show('betalen'); btVoorstel({ bron: 'foto', ibans: [] }, 'https://ideal.nl.voorbeeld.example/betalen'); }); await wacht(150);
+    await page.evaluate(() => { show('betalen'); btVoorstel({ bron: 'foto', ibans: [] }, 'https://ideal.nl.voorbeeld.example/betalen'); }); await page.rust();
     ok((await tekst('#btd-linkhost')) === 'ideal.nl.voorbeeld.example' && (await tekst('#btd-linkuitleg')).includes('kent dit adres niet'), 'onbekend adres: waarschuwing');
-    await page.evaluate(() => { Android.betalenWis(bt.id); show('betalen'); btVoorstel({ bron: 'foto', naam: 'Geen link', ibans: [] }, 'javascript:alert(1)'); }); await wacht(150);
+    await page.evaluate(() => { Android.betalenWis(bt.id); show('betalen'); btVoorstel({ bron: 'foto', naam: 'Geen link', ibans: [] }, 'javascript:alert(1)'); }); await page.rust();
     ok(await page.isHidden('#btd-linkkaart') && await page.evaluate(() => !btVind(bt.id).link), 'een QR-code zonder https-adres geeft geen betaallink');
 
     // ---- QR-code met betaalgegevens (SEPA-QR) gaat voor de gelezen tekst
     await page.evaluate(() => { show('betalen'); btVoorstel({ bron: 'foto', naam: 'Verkeerd gelezen', iban: 'NL91ABNA0417164300', bedrag: '1,00', kenmerk: '123456789', ibans: ['NL91ABNA0417164300'] },
-      'BCD\n002\n1\nSCT\n\nQR Voorbeeld B.V.\nDE89370400440532013000\nEUR77.10\n\n\nRekening 77'); }); await wacht(150);
+      'BCD\n002\n1\nSCT\n\nQR Voorbeeld B.V.\nDE89370400440532013000\nEUR77.10\n\n\nRekening 77'); }); await page.rust();
     ok(await page.inputValue('#btd-naam') === 'QR Voorbeeld B.V.' && await page.inputValue('#btd-iban') === 'DE89 3704 0044 0532 0130 00' && await page.inputValue('#btd-bedrag') === '77,10'
       && await page.inputValue('#btd-omschrijving') === 'Rekening 77' && await page.inputValue('#btd-kenmerk') === '', 'SEPA-QR: naam, IBAN, bedrag en omschrijving uit de code');
 
     // ---- Een QR-code met je eigen rekeningnummer wordt niet gebruikt; een IBAN dat niet in de tekst staat krijgt een waarschuwing
     await page.evaluate(() => { Android.betalenInst(JSON.stringify({ bank: 'rabobank', naKlaar: 'vragen', eigen: ['DE89370400440532013000'] })); show('betalen');
-      btVoorstel({ bron: 'foto', naam: 'Echte ontvanger', iban: 'NL91ABNA0417164300', bedrag: '10,00', ibans: ['NL91ABNA0417164300'] }, 'BCD\n002\n1\nSCT\n\nIemand\nDE89370400440532013000\nEUR999.00\n\n\nx'); }); await wacht(150);
+      btVoorstel({ bron: 'foto', naam: 'Echte ontvanger', iban: 'NL91ABNA0417164300', bedrag: '10,00', ibans: ['NL91ABNA0417164300'] }, 'BCD\n002\n1\nSCT\n\nIemand\nDE89370400440532013000\nEUR999.00\n\n\nx'); }); await page.rust();
     ok(await page.inputValue('#btd-iban') === 'NL91 ABNA 0417 1643 00' && await page.inputValue('#btd-bedrag') === '10,00' && (await tekst('#toast')).includes('eigen rekeningnummer'), 'QR-code met je eigen rekeningnummer: niet gebruikt, met een melding');
-    await page.fill('#btd-iban', 'DE89 3704 0044 0532 0130 00'); await page.dispatchEvent('#btd-iban', 'change'); await wacht(60);
+    await page.fill('#btd-iban', 'DE89 3704 0044 0532 0130 00'); await page.dispatchEvent('#btd-iban', 'change'); await page.rust();
     ok(await page.isVisible('#btd-fout') && (await tekst('#btd-fout')).includes('eigen rekeningnummer'), 'je eigen rekeningnummer kan niet de ontvanger zijn');
     await page.evaluate(() => { Android.betalenInst(JSON.stringify({ bank: 'rabobank', naKlaar: 'vragen', eigen: [] })); show('betalen');
-      btVoorstel({ bron: 'foto', naam: 'Tekst', iban: 'NL91ABNA0417164300', bedrag: '10,00', ibans: ['NL91ABNA0417164300'] }, 'BCD\n002\n1\nSCT\n\nAnder\nDE89370400440532013000\nEUR10.00\n\n\nx'); }); await wacht(150);
+      btVoorstel({ bron: 'foto', naam: 'Tekst', iban: 'NL91ABNA0417164300', bedrag: '10,00', ibans: ['NL91ABNA0417164300'] }, 'BCD\n002\n1\nSCT\n\nAnder\nDE89370400440532013000\nEUR10.00\n\n\nx'); }); await page.rust();
     ok(await page.inputValue('#btd-iban') === 'DE89 3704 0044 0532 0130 00' && (await tekst('#btd-bron')).includes('staat niet in de tekst'), 'het IBAN uit de QR-code staat niet in de tekst: zichtbare waarschuwing');
 
     // ---- De QR-lezer vindt een code op een grote foto (klein, in een hoek)
@@ -152,97 +151,97 @@ const QR_EPC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQAAAAAVtj
     ok(twee[0].length === 2 && twee[1] === 'https://www.ideal.nl/betalen?trxid=test123', 'twee QR-codes op de brief: beide gevonden, de betaalcode gekozen: ' + JSON.stringify(twee));
 
     // ---- Foto maken met de camera in de app
-    await page.evaluate(() => show('betalen')); await wacht(80);
+    await page.evaluate(() => show('betalen')); await page.rust();
     const voor = await page.evaluate(() => Android._bt.lijst.length);
-    await page.click('#bt-nieuw'); await wacht(100); await sheet('Foto maken');
+    await page.click('#bt-nieuw'); await page.rust(); await sheet('Foto maken');
     await page.waitForFunction(() => btCamOpen() && !$('#bt-camfoto').disabled && $('#bt-video').videoWidth > 0, null, { timeout: 8000 * W });
     ok(await page.evaluate(() => getComputedStyle($('#bt-cam')).display !== 'none'), 'de camera opent in de app');
     await page.click('#bt-camfoto');
-    await page.waitForFunction(() => current === 'betaling'); await wacht(100);
+    await page.waitForFunction(() => current === 'betaling'); await page.rust();
     ok(await page.evaluate(n => !btCamOpen() && !bt.stream && Android._bt.calls.some(c => c[0] === 'foto' && c[1] === 'data:image/jpeg;base64,') && Android._bt.calls.some(c => c[0] === 'cameraDicht') && Android._bt.lijst.length === n + 1 && btVind(bt.id).bron === 'foto', voor),
       'foto: de camera gaat dicht, de foto gaat naar de tekstherkenning en er komt een betaling bij');
     // De camera gaat ook dicht als je weggaat
     await page.evaluate(() => { show('betalen'); btCamera(); });
     await page.waitForFunction(() => btCamOpen() && !!bt.stream, null, { timeout: 8000 * W });
-    await page.evaluate(() => show('home')); await wacht(80);
+    await page.evaluate(() => show('home')); await page.rust();
     ok(await page.evaluate(() => !btCamOpen() && !bt.stream), 'weg van Betalen: de camera stopt');
-    await page.evaluate(() => { window.__testCamera = false; show('betalen'); btCamera(); }); await wacht(150);
+    await page.evaluate(() => { window.__testCamera = false; show('betalen'); btCamera(); }); await page.rust();
     ok(await page.evaluate(() => !btCamOpen() && $('#toast').textContent.includes('Zonder camera')), 'geen toestemming voor de camera: uitleg, geen leeg scherm');
     await page.evaluate(() => { window.__testCamera = true; });
 
     // ---- Lezen mislukt: melding, geen betaling
     const n1 = await page.evaluate(() => { Android._bt.fout = 'Dit bestand is niet te lezen. Vul de betaling zelf in.'; return Android._bt.lijst.length; });
-    await page.click('#bt-nieuw'); await wacht(100); await sheet('Bestand op de telefoon'); await wacht(250);
+    await page.click('#bt-nieuw'); await page.rust(); await sheet('Bestand op de telefoon'); await page.rust();
     ok(await page.evaluate(n => current === 'betalen' && Android._bt.lijst.length === n && !bt.lezen && $('#toast').textContent.includes('niet te lezen'), n1), 'niet te lezen: melding en geen lege betaling');
     await page.evaluate(() => { delete Android._bt.fout; });
 
     // ---- De rekening zelf in de documentenkluis, en terugzien in de viewer van de app
     await page.evaluate(() => { Android._bt.metStuk = true; Android._kl.open = true; show('betalen'); });
-    await page.click('#bt-nieuw'); await wacht(100); await sheet('Bestand op de telefoon'); await wacht(400);
+    await page.click('#bt-nieuw'); await page.rust(); await sheet('Bestand op de telefoon'); await page.rust();
     const stuk = await page.evaluate(() => { const b = btVind(bt.id); return { doc: b && b.doc, calls: Android._bt.calls.filter(c => c[0] === 'stuk').length }; });
     ok(stuk.doc && stuk.calls === 1 && await page.evaluate(() => Android._kl.docs.some(d => d.category === 'Betalen' && d.id === btVind(bt.id).doc)), 'de gelezen rekening staat in de kluis (map Betalen), gekoppeld aan de betaling');
     ok(await page.isVisible('#btd-stuk'), 'bij de betaling: Rekening bekijken');
     ok(await page.isHidden('#btd-geenstuk'), 'met rekening: geen uitleg dat hij ontbreekt');
-    await page.click('#btd-stuk'); await wacht(150);
+    await page.click('#btd-stuk'); await page.rust();
     ok(await page.evaluate(() => Android._kl.opened && Android._kl.opened.id === btVind(bt.id).doc), 'Rekening bekijken opent het document in de viewer van de app');
     await page.evaluate(() => { Android.betalenInst(JSON.stringify({ bank: 'rabobank', naKlaar: 'vragen', eigen: [], stuk: false })); Android._bt.calls = []; show('betalen'); });
-    await page.click('#bt-nieuw'); await wacht(100); await sheet('Bestand op de telefoon'); await wacht(400);
+    await page.click('#bt-nieuw'); await page.rust(); await sheet('Bestand op de telefoon'); await page.rust();
     ok(await page.evaluate(() => !Android._bt.calls.some(c => c[0] === 'stuk') && !btVind(bt.id).doc && $('#btd-stuk').hidden), 'bewaren uit: de rekening gaat niet de kluis in');
     ok(await page.isVisible('#btd-geenstuk') && (await tekst('#btd-geenstuk')).includes('staat uit'), 'zonder bewaarde rekening en bewaren uit: uitleg met de instelling');
-    await page.evaluate(() => { show('betalenset'); }); await wacht(100);
+    await page.evaluate(() => { show('betalenset'); }); await page.rust();
     ok((await page.getAttribute('#bts-stuk', 'aria-checked')) === 'false', 'de instelling staat uit');
     await page.evaluate(() => { Android.betalenInst(JSON.stringify({ bank: 'rabobank', naKlaar: 'vragen', eigen: [] })); Android._bt.metStuk = false; Android._kl.open = false; Android._bt.lijst = Android._bt.lijst.filter(x => x.naam !== 'Energie Voorbeeld B.V.' || !x.doc); show('betalen'); });
 
     // ---- Zelf invullen; leeg weer terug laat niets achter
     const n2 = await page.evaluate(() => Android._bt.lijst.length);
-    await page.click('#bt-nieuw'); await wacht(100); await sheet('Zelf invullen'); await wacht(120);
+    await page.click('#bt-nieuw'); await page.rust(); await sheet('Zelf invullen'); await page.rust();
     ok(await page.evaluate(() => current === 'betaling' && $('#btd-bron').hidden && $('#btd-klaar').disabled) && (await tekst('#btd-stand')).includes('Vul de naam'), 'zelf invullen: leeg, klaarzetten kan nog niet');
-    await page.evaluate(() => goBack()); await wacht(100);
+    await page.evaluate(() => goBack()); await page.rust();
     ok(await page.evaluate(n => Android._bt.lijst.length === n, n2), 'leeg teruggaan laat geen betaling achter');
 
     // ---- Instellingen: een bank waar het niet automatisch kan, eigen rekeningnummers, na het klaarzetten
-    await page.click('#bt-set'); await wacht(120);
+    await page.click('#bt-set'); await page.rust();
     ok(await page.evaluate(() => current === 'betalenset' && $('#bts-bank').value === 'rabobank') && (await tekst('#bts-bankuitleg')).includes('voor je invullen') && (await tekst('#bts-slot')).length > 3, 'instellingen: Rabobank, met wat Tools daar doet en de stand van Extra ontgrendelen');
-    await page.fill('#bts-eigen', 'NL00 TEST 0000 0000 00'); await page.dispatchEvent('#bts-eigen', 'change'); await wacht(60);
+    await page.fill('#bts-eigen', 'NL00 TEST 0000 0000 00'); await page.dispatchEvent('#bts-eigen', 'change'); await page.rust();
     ok(await page.isVisible('#bts-fout'), 'een eigen rekeningnummer dat niet klopt: melding');
-    await page.fill('#bts-eigen', 'NL39 RABO 0300 0652 64'); await page.dispatchEvent('#bts-eigen', 'change'); await wacht(60);
-    await page.selectOption('#bts-na', 'betaald'); await page.selectOption('#bts-bank', 'ing'); await wacht(80);
+    await page.fill('#bts-eigen', 'NL39 RABO 0300 0652 64'); await page.dispatchEvent('#bts-eigen', 'change'); await page.rust();
+    await page.selectOption('#bts-na', 'betaald'); await page.selectOption('#bts-bank', 'ing'); await page.rust();
     ok(await page.evaluate(() => { const i = Android._bt.inst; return i.bank === 'ing' && i.naKlaar === 'betaald' && i.eigen.join() === 'NL39RABO0300065264'; }) && (await tekst('#bts-bankuitleg')).includes('niet zelf in') && await page.isHidden('#bts-fout'), 'bewaard: ING, meteen betaald, eigen rekeningnummer');
-    await page.evaluate(() => goBack()); await wacht(80);
-    await page.click('#bt-lijst .sn-item'); await wacht(120);
+    await page.evaluate(() => goBack()); await page.rust();
+    await page.click('#bt-lijst .sn-item'); await page.rust();
     ok(await page.isHidden('#btd-klaar') && await page.evaluate(() => $('#btd-kopieer').className === 'big') && (await tekst('#btd-stand')).includes('ING'), 'bij ING: geen klaarzetten, kopiëren is de hoofdknop, met uitleg');
-    await page.evaluate(() => { Android.betalenInst(JSON.stringify({ bank: 'rabobank', naKlaar: 'betaald', eigen: [] })); show('betalen'); }); await wacht(60);
+    await page.evaluate(() => { Android.betalenInst(JSON.stringify({ bank: 'rabobank', naKlaar: 'betaald', eigen: [] })); show('betalen'); }); await page.rust();
     // meteen betaald zetten: geen vraag
-    await page.evaluate(() => { const b = Android._bt.lijst.find(x => x.naam === 'Waterbedrijf Test'); btOpen(b.id); }); await wacht(100);
+    await page.evaluate(() => { const b = Android._bt.lijst.find(x => x.naam === 'Waterbedrijf Test'); btOpen(b.id); }); await page.rust();
     ok(await page.isHidden('#btd-nieuw'), 'naar dit IBAN heb je zelf al eens betaald: geen waarschuwing voor een nieuwe ontvanger');
-    await page.click('#btd-klaar'); await wacht(100);
+    await page.click('#btd-klaar'); await page.rust();
     ok((await tekst('#modal-title')) === 'Klaarzetten bij je bank' && (await tekst('#modal-text')).includes('NL91 ABNA 0417 1643 00') && /45,10/.test(await tekst('#modal-text')), 'ook dan eerst zien wat er naar de bank gaat');
-    await page.click('#modal-ok'); await wacht(80);
-    await page.evaluate(() => onResumeApp()); await wacht(120);
+    await page.click('#modal-ok'); await page.rust();
+    await page.evaluate(() => onResumeApp()); await page.rust();
     ok(await page.evaluate(() => btVind(bt.id).status === 'betaald' && !document.querySelector('#modal.on')), 'instelling "meteen betaald": geen vraag');
     ok(await page.evaluate(() => { const b = btVind(bt.id); return !Android._bt.lijst.find(x => x.id === b.id).bevestigd; }), 'vanzelf op Betaald: het IBAN geldt daardoor nog niet als bekend');
-    await page.click('#btd-betaald'); await wacht(60);
+    await page.click('#btd-betaald'); await page.rust();
     ok(await page.evaluate(() => btVind(bt.id).status) === 'open', 'toch nog niet betaald: weer te betalen');
 
     // ---- Klopt de ontvanger? (officiële lijst, bank, eerdere betalingen, zelf zoeken)
     ok(await page.isVisible('#btd-controle') && (await tekst('#btd-checks')).includes('Rekening bij ABN AMRO'), 'controle: de bank achter het rekeningnummer');
     await page.evaluate(() => { Android.betalenBewaar(JSON.stringify({ naam: 'CJIB', naamVan: 'lijst', naamGelezen: 'CHB Verkeersboetes', iban: 'NL56INGB0705005100', bedrag: '65', bron: 'bestand' })); Android.betalenBewaar(JSON.stringify({ naam: 'CJIB Verkeersboetes', iban: 'NL91ABNA0417164300', bedrag: '65', genoemd: 'CJIB', bron: 'bestand' })); btLaad(); });
-    await page.evaluate(() => btOpen(Android._bt.lijst.find(x => x.iban === 'NL56INGB0705005100').id)); await wacht(100);
+    await page.evaluate(() => btOpen(Android._bt.lijst.find(x => x.iban === 'NL56INGB0705005100').id)); await page.rust();
     ok((await tekst('#btd-checks')).includes('officieel rekeningnummer van CJIB') && await page.isVisible('#btd-checks .linkish'), 'officieel rekeningnummer: met de bron erbij');
     ok((await tekst('#btd-checks')).includes('Op de rekening las Tools: CHB Verkeersboetes') && await page.evaluate(() => $('#btd-naam').value) === 'CJIB', 'de naam uit de officiële lijst, met wat er op de rekening gelezen werd');
-    await page.evaluate(() => btOpen(Android._bt.lijst.find(x => x.naam === 'CJIB Verkeersboetes').id)); await wacht(100);
+    await page.evaluate(() => btOpen(Android._bt.lijst.find(x => x.naam === 'CJIB Verkeersboetes').id)); await page.rust();
     ok(/niet in de officiële lijst van CJIB/.test(await tekst('#btd-checks')) && await page.isVisible('#btd-checks .bt-check.let'), 'de naam van CJIB met een ander rekeningnummer: duidelijke waarschuwing');
-    await page.click('#btd-zoek'); await wacht(100);
+    await page.click('#btd-zoek'); await page.rust();
     ok((await tekst('#modal-text')).includes('ziet het rekeningnummer') && !(await tekst('#toast')).includes('duckduckgo'), 'zoeken op internet: eerst zeggen wat de zoekmachine ziet');
-    await page.click('#modal-ok'); await wacht(100);
+    await page.click('#modal-ok'); await page.rust();
     ok((await tekst('#toast')).includes('https://duckduckgo.com/?q='), 'daarna pas zoeken');
-    await page.evaluate(() => { Android._bt.lijst = Android._bt.lijst.filter(x => !/^CJIB/.test(x.naam)); btOpen(Android._bt.lijst.find(x => x.naam === 'Waterbedrijf Test').id); }); await wacht(80);
+    await page.evaluate(() => { Android._bt.lijst = Android._bt.lijst.filter(x => !/^CJIB/.test(x.naam)); btOpen(Android._bt.lijst.find(x => x.naam === 'Waterbedrijf Test').id); }); await page.rust();
 
     // ---- Verwijderen
     const n3 = await page.evaluate(() => Android._bt.lijst.length);
-    await page.click('#btd-menu'); await wacht(100); await sheet('Verwijderen'); await wacht(100);
+    await page.click('#btd-menu'); await page.rust(); await sheet('Verwijderen'); await page.rust();
     ok((await tekst('#modal-text')).includes('bij je bank verandert er niets'), 'verwijderen: alleen in Tools');
-    await page.click('#modal-ok'); await wacht(100);
+    await page.click('#modal-ok'); await page.rust();
     ok(await page.evaluate(n => current === 'betalen' && Android._bt.lijst.length === n - 1, n3), 'verwijderd');
 
     // ---- Klaar met lezen terwijl Betalen op slot ging (scherm uit, Extra ontgrendelen aan): pas na ontgrendelen tonen

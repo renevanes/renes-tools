@@ -93,7 +93,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => $('#s-ai main').inert && $('#ai-talk').contains(document.activeElement)), 'weer groot: focus in het gesprek');
 
     // Stoppen met "stop"
-    await pg.evaluate(() => { Android._voiceResult = { text: 'Stop.' }; Android._tkEnd = 1; }); await pg.rust();
+    await pg.evaluate(() => { Android._voiceResult = { text: 'Stop.' }; Android._tkEnd = 1; }); await pg.waitForFunction(() => !aiTk); await pg.rust();
     ok(!(await pg.isVisible('#ai-talk')) && await pg.evaluate(() => !aiTk && Android._tkScreen === false && !Android._aiRec), '"stop": gesprek klaar, scherm mag weer uit');
     ok(await pg.isVisible('#tabs') || await pg.evaluate(() => document.body.classList.contains('ai-typing')), 'tabbalk terug');
     ok(await pg.evaluate(() => !$('#s-ai main').inert && !$('#s-ai .hdr').inert), 'na het gesprek: alles weer bereikbaar');
@@ -118,7 +118,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => show('ai')); await pg.rust();
     // Telefoongesprek
     await pg.click('#ai-talk-btn'); await pg.rust();
-    await pg.evaluate(() => { Android._tkCall = true; }); await pg.rust();
+    await pg.evaluate(() => { Android._tkCall = true; }); await pg.waitForFunction(() => !aiTk); await pg.rust();
     ok(await pg.evaluate(() => !aiTk) && (await pg.textContent('#toast')).includes('telefoongesprek'), 'telefoongesprek: gesprek gestopt');
     await pg.evaluate(() => { Android._tkCall = false; });
     // App naar de achtergrond
@@ -128,7 +128,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => onResumeApp());
     // Niets gehoord: pauze, met Praten
     await pg.click('#ai-talk-btn'); await pg.waitForTimeout(50);  // vast: het gesprek loopt op setInterval, en dit is een tussenstand
-    await pg.evaluate(() => { Android._tkEnd = 2; }); await pg.rust();
+    await pg.evaluate(() => { Android._tkEnd = 2; }); await pg.waitForFunction(() => aiTk && aiTk.st === 'pauze'); await pg.rust();
     ok(await st() === 'pauze' && (await pg.textContent('#ai-talk-go')) === 'Praten' && (await pg.textContent('#ai-talk-hint')).includes('hoorde niets'), 'niets gehoord: gepauzeerd, Praten');
     await pg.evaluate(() => aiTalkStop());
 

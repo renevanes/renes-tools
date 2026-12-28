@@ -21,10 +21,12 @@ const { chromium } = require('playwright');
     await pg.click('#st-lock-btn'); await pg.rust();
     console.log('lock', await pg.textContent('#st-lock-state'), 'timeout row', await pg.isVisible('#st-lock-tw'));
     // simulate app returning after timeout
-    await pg.evaluate(() => { Android._st.locked = true; onLock(); }); await pg.rust();
+    await pg.evaluate(() => { Android._st.locked = true; onLock(); }); await pg.waitForTimeout(100); // vast: de testbrug ontgrendelt na 200 ms vanzelf
+    if (!await pg.evaluate(() => document.querySelector('#lockscr').classList.contains('on'))) errs.push('het slotscherm staat er niet');
     console.log('lockscreen on', await pg.evaluate(() => document.querySelector('#lockscr').classList.contains('on')));
     await pg.screenshot({ path: __dirname + '/shots/st-lock-' + scheme + '.png' });
     await pg.rust();
+    if (await pg.evaluate(() => document.querySelector('#lockscr').classList.contains('on'))) errs.push('het slotscherm ging niet weg');
     console.log('unlocked', !(await pg.evaluate(() => document.querySelector('#lockscr').classList.contains('on'))));
     // a confirm dialog after what's-new must show its cancel button again
     await pg.evaluate(() => show('setcrashrap')); await pg.rust();

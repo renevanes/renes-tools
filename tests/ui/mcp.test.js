@@ -123,7 +123,7 @@ const { chromium } = require('playwright');
     const zoekN = () => pg.evaluate(() => Android._mcp.calls.filter(c => c[0] === 'zoek').length);
     const kies = async naam => { await pg.click('#ai-mcp'); await pg.rust(); await pg.click('#sheet-acts button:text-is("' + naam + '")'); await pg.rust(); };
     const laatste = () => pg.evaluate(() => Android._mcp.calls.filter(c => c[0] === 'zoek').pop());
-    const vraag = async (q, ms) => { await pg.fill('#ai-in', q); await pg.rust(); await pg.click('#ai-send'); await pg.waitForTimeout(ms || 1500); };
+    const vraag = async (q, ms) => { await pg.fill('#ai-in', q); await pg.rust(); await pg.click('#ai-send'); await pg.waitForTimeout(ms || 1500); };  // vast: alleen als de vraag langer duurt (ms)
     await pg.evaluate(() => { show('ai'); aiNew(); }); await pg.rust();
     let k = await knop();
     ok(k.zie && k.tekst === 'Connector' && !k.aan, 'één knop Connector, uit');

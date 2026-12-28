@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     // Met taalmodel (ms gegeven): ook wachten tot het nagebootste antwoord helemaal binnen is (60 ms per woord), niet
     // alleen een vaste tijd: onder belasting (12 tests tegelijk) liep die soms af vóór het laatste woord.
-    const ask = async (q, ms) => { await pg.fill('#ai-in', q); await pg.evaluate(() => aiGrow()); await pg.click('#ai-send'); await pg.waitForTimeout(ms || 200);
+    const ask = async (q, ms) => { await pg.fill('#ai-in', q); await pg.evaluate(() => aiGrow()); await pg.click('#ai-send'); await (ms ? pg.waitForTimeout(ms) : pg.rust());  // vast: alleen als de vraag langer duurt (ms)
       if (ms) { await pg.waitForFunction(() => !Android._ai.busy, null, { timeout: 15000 }); await pg.rust(); } };
     const last = '#ai-msgs .aimsg:last-child';
 
@@ -126,7 +126,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._ai.last.noDo === true && !Android._ai.last.settings), 'zet het licht uit: naar het model, met "zeg nooit dat het gedaan is"');
     // De radio is een opdracht van de app zelf (61-assistent-acties.js): nooit naar het model, en de radio speelt niet
     const asked = await pg.evaluate(() => Android._ai.asked);
-    await ask('zet de radio uit', 300);
+    await ask('zet de radio uit');
     ok(await pg.evaluate(n => Android._ai.asked === n, asked) && (await pg.textContent(last)).includes('De radio speelt nu niet'), 'zet de radio uit: de app zelf (de radio speelt niet)');
     // Gewone tekst-opdrachten en vragen: gewoon naar het model, zonder instellingen en zonder "niets doen"
     for (const q of ['Zet dit op een rijtje: melk, eieren, brood', 'Stel een mail op naar Jos over de vergadering', 'Verander deze zin in de verleden tijd: ik loop', 'Wijzig de toon naar formeel',

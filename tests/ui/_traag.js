@@ -12,7 +12,7 @@ const f = parseFloat(process.env.UI_WACHT || '1');
 // (opnieuw = nog eens, bovenop de nagebootste klok van page.clock; het wachten zelf gaat altijd op de echte klok)
 const volg = opnieuw => {
   if (window.__rust && !opnieuw) return;
-  const st = window.setTimeout, ct = window.clearTimeout, raf = window.requestAnimationFrame, caf = window.cancelAnimationFrame, haal = window.fetch;
+  const st = window.setTimeout, ct = window.clearTimeout, ci = window.clearInterval, raf = window.requestAnimationFrame, caf = window.cancelAnimationFrame, haal = window.fetch;
   const echt = window.__rustKlok = window.__rustKlok || { st: st.bind(window), raf: raf.bind(window), nu: performance.now.bind(performance) };
   const open = new Set(); let keten = 0, verzoeken = 0;
   // keten = hoe lang timers elkaar al opvolgen: iets wat zichzelf blijft herhalen (een klok, een animatielus) telt na 700 ms niet meer
@@ -24,16 +24,22 @@ const volg = opnieuw => {
   };
   window.setTimeout = (fn, ms, ...args) => typeof fn === 'function' ? zet('t', f => st(f, ms), Math.max(0, +ms || 0), fn, args) : st(fn, ms, ...args);
   window.clearTimeout = nr => { open.delete('t' + nr); ct(nr); };
+  window.clearInterval = nr => { open.delete('t' + nr); ci(nr); }; // mag ook op een setTimeout
   window.requestAnimationFrame = fn => zet('b', f => raf(f), 16, fn);
   window.cancelAnimationFrame = nr => { open.delete('b' + nr); caf(nr); };
-  if (haal) window.fetch = function (...a) { verzoeken++; const klaar = () => { verzoeken--; }; const p = haal.apply(this, a); p.then(klaar, klaar); return p; };
+  if (haal) window.fetch = function (...a) { verzoeken++; const klaar = () => { verzoeken--; }; return haal.apply(this, a).then(r => { klaar(); return r; }, e => { klaar(); throw e; }); };
+  // new Image(): meetellen tot het geladen (of mislukt) is
+  const Beeld = window.Image, beelden = new Set();
+  window.Image = function (...a) { const i = new Beeld(...a); beelden.add(i); return i; };
+  window.Image.prototype = Beeld.prototype;
+  const laadt = () => { let n = 0; beelden.forEach(i => { if (!i.getAttribute('src')) return; if (i.complete) beelden.delete(i); else n++; }); return n > 0; };
   const beweegt = () => document.getAnimations().some(x => { if (x.playState !== 'running' || !x.effect) return false; const t = x.effect.getComputedTiming(); return isFinite(t.endTime) && t.endTime - (t.localTime || 0) <= 1000; });
   window.__rust = async max => {
     const begin = echt.nu(); let stil = 0;
     while (echt.nu() - begin < max) {
       await new Promise(r => { let k = 0; const ga = () => { if (!k++) echt.st(r, 0); }; echt.raf(ga); echt.st(ga, 60); });
       // een animatie die steeds opnieuw begint (de geluidsmeter) houdt het niet langer dan 700 ms op
-      if (open.size || verzoeken || (echt.nu() - begin < 700 && beweegt())) stil = 0; else if (++stil === 2) return true;
+      if (open.size || verzoeken || laadt() || (echt.nu() - begin < 700 && beweegt())) stil = 0; else if (++stil === 2) return true;
     }
     return false;
   };
@@ -56,11 +62,11 @@ const volg = opnieuw => {
     if (p.__traag) return p; p.__traag = true;
     if (f > 0 && f !== 1) { const w = p.waitForTimeout.bind(p); p.waitForTimeout = ms => w(Math.round(ms * f)); }
     // Een nagebootste klok vervangt de timers: daarna opnieuw meekijken
-    ['install', 'setFixedTime'].forEach(m => { const o = p.clock[m].bind(p.clock); p.clock[m] = async (...x) => { await o(...x); if (!p.__klok) { p.__klok = true; await p.addInitScript(volg, true); await p.evaluate(volg, true); } }; });
+    ['install', 'setFixedTime', 'setSystemTime', 'pauseAt'].forEach(m => { const o = p.clock[m].bind(p.clock); p.clock[m] = async (...x) => { await o(...x); if (!p.__klok) { p.__klok = true; await p.addInitScript(volg, true); await p.evaluate(volg, true); } }; });
     p.rust = async () => {
       for (let poging = 0; ; poging++) {
         try {
-          if (!await p.evaluate(m => window.__rust ? window.__rust(m) : true, 8000)) console.log('↪ rust: na 8 s liep er nog iets (gewoon verder)');
+          if (!await p.evaluate(m => window.__rust(m), 8000)) console.log('↪ rust: na 8 s liep er nog iets (gewoon verder)');
           return;
         } catch (e) { // de pagina laadde net opnieuw
           if (poging > 2 || !/context was destroyed|navigat/i.test(e.message)) throw e;

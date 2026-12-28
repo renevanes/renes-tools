@@ -36,7 +36,7 @@ const TEGEL = Object.fromEntries(WEG.map(t => [t, 'tile-' + t]));
     // Zoeken en app-snelkoppelingen
     assert((await pg.evaluate(() => 'sms' in GS && 'calls' in GS)) === !play, naam + ': sms en oproepen in Overal zoeken ' + (play ? 'weg' : 'er'));
     assert(await pg.evaluate(() => 'tools' in GS && 'inst' in GS), naam + ': Tools en Instellingen in Overal zoeken');
-    await pg.evaluate(() => show('search')); await pg.fill('#gs-q', 'notities'); await pg.waitForTimeout(play ? 300 : 900);
+    await pg.evaluate(() => show('search')); await pg.fill('#gs-q', 'notities'); await (play ? pg.rust() : pg.waitForTimeout(900));
     assert(await pg.$$eval('#gs-res .gi[data-k="tools"]', x => x.length) > 0, naam + ': Zoeken vindt een tool');
     await pg.fill('#gs-q', ''); await pg.evaluate(() => show('home'));
     assert((await pg.evaluate(() => SET_REG.some(r => r.scr === 'redial'))) === !play, naam + ': instellingen van Auto redial in zoeken ' + (play ? 'weg' : 'er'));

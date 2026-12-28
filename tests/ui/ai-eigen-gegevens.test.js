@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
     await pg.goto(url); await pg.rust();
     await pg.evaluate(() => { Android._ai.st.klein = { state: 'ready' }; show('ai'); }); await pg.rust();
     const last = '#ai-msgs .aimsg:last-child';
-    const ask = async (q, ms) => { await pg.fill('#ai-in', q); await pg.click('#ai-send'); await pg.waitForTimeout(ms || 250); };
+    const ask = async (q, ms) => { await pg.fill('#ai-in', q); await pg.click('#ai-send'); await (ms ? pg.waitForTimeout(ms) : pg.rust()); };  // vast: alleen als de vraag langer duurt (ms)
 
     // Lege staat: de nieuwe mogelijkheden als voorbeeld
     const sugg = await pg.textContent('#ai-sugg');

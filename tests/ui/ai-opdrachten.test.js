@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
     const last = '#ai-msgs .aimsg:last-child', card = last + ' .cmdcard';
     // Eerst wachten tot het vorige antwoord klaar is: onder belasting liep dat soms nog, en dan telde de nieuwe vraag niet
     const idle = () => pg.waitForFunction(() => !aiBusy, null, { timeout: 15000 }).catch(() => {});
-    const ask = async (q, ms) => { await idle(); await pg.fill('#ai-in', q); await pg.click('#ai-send'); await pg.waitForTimeout(ms || 250); };
+    const ask = async (q, ms) => { await idle(); await pg.fill('#ai-in', q); await pg.click('#ai-send'); await (ms ? pg.waitForTimeout(ms) : pg.rust()); };  // vast: alleen als de vraag langer duurt (ms)
     const done = () => pg.evaluate(() => (Android._aiDone || []).slice());
     const asked0 = await pg.evaluate(() => Android._ai.asked || 0);
 
@@ -119,7 +119,7 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { Android._ai.reply = 'Een boek loopt een bibliotheek binnen…'; });
     for (const q of ['Vertel me een grap over dat boek', 'Vertel Henk dat ik later ben', 'Luister naar me']) {
       const n = await pg.evaluate(() => Android._ai.asked || 0);
-      await ask(q, 700);
+      await ask(q);
       ok(!(await pg.$(card)) && await pg.evaluate(n => (Android._ai.asked || 0) === n + 1, n), '"' + q + '": geen kaart, naar de assistent');
     }
     ok(await pg.evaluate(() => aiBestName([{ name: 'De Dag' }, { name: 'Medialogica' }], 'de', x => x.name) === null && aiBestName([{ name: 'Medialogica' }], 'me', x => x.name) === null

@@ -55,9 +55,11 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   is werk voor de eerstvolgende agent: oorzaak zoeken, oplossen, publiceren (een hangende emulator: opnieuw starten).
   Een nieuwe APK: zeg Rene dat hij die het best installeert als de volgende Volledige controle groen is.
 Nieuwe functie = ook een test in `tests/ui/` (en bij logica in `tests/jvm/`). Een UI-test slaagt als hij `errors []` afdrukt.
-**Wachten in een interfacetest**: `await pg.rust()` (uit `tests/ui/_traag.js`) wacht tot de pagina klaar is: geen korte timers (tot 700 ms),
-verzoeken of animaties meer. Een korte vaste tijd (`waitForTimeout` tot 700 ms) mag alleen met de reden erachter: `// vast: …`, bijvoorbeeld een
-tussenstand die je wilt zien, of nagaan dat iets met `setInterval` juist niet gebeurt (`rust` wacht daar niet op). `tests/wachten/controle.py` bewaakt dat.
+**Wachten in een interfacetest**: `await pg.rust()` (uit `tests/ui/_traag.js`) wacht tot de pagina klaar is: geen timers tot 700 ms, verzoeken,
+`new Image()` of animaties meer. Hij wacht **niet** op `setInterval`, langere timers, vloeiend scrollen, het inlezen van een antwoord (`r.text()`)
+of een iframe: moet daar iets door gebeuren, gebruik dan `waitForFunction`; mag er juist niets gebeuren, dan een vaste tijd. Een korte vaste
+tijd (`waitForTimeout` tot 700 ms) mag alleen met de reden erachter: `// vast: …`, bijvoorbeeld een tussenstand of lang indrukken.
+`tests/wachten/controle.py` bewaakt dat. Een test die alleen afdrukt, bewijst niets: gebruik een `ok(…)` of zet de fout in `errors`.
 
 **Prestaties: grenzen** (taak Prestaties en stabiliteit; logboek in het issue "Prestaties en stabiliteit: logboek").
 `tests/ui/prestaties.test.js` bewaakt wat vast te tellen is, met ruimte voor groei (stand 19-11-2026 tussen haakjes):
