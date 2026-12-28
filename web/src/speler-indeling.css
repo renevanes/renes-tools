@@ -1,5 +1,5 @@
 /* ---------- Speler indelen (39b-speler-indeling.js): de eigen indeling van de podcastspeler, en de bewerkstand ---------- */
-.player .pi-weg,.pi-leeg:not(.pi-x){display:none!important}
+.player .pi-weg,.pi-leeg{display:none!important}
 .pi-zonder>.plseek,.pi-zonder #pl-pos,.pi-zonder #pl-left{display:none}
 .player.pi-kort .pl-main{height:auto}
 .player[data-pi-hoes=klein] .pl-main>.pl-cover{flex:0 0 auto;height:22vh;min-height:110px}

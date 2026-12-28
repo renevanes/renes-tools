@@ -142,6 +142,9 @@ def main():
         if p.endswith(('Bridge.java', 'MainActivity.java')):
             brug |= set(re.findall(r'@JavascriptInterface\s+public\s+[\w<>\[\]]+\s+(\w+)\s*\(', tekst[p]))
     aangeroepen = set(re.findall(r'\bAndroid\.(\w+)', app_web))
+    # Stamgegevens roept de brug bij naam aan: cmRequest('masterPhotoScan', …) doet Android[method](…) (69-centrale-gegevens.js)
+    aangeroepen |= set(re.findall(r'\bcmRequest\(\s*[\'"](\w+)[\'"]', app_web))
+    aangeroepen |= set(re.findall(r'\[\s*[\'"](master\w+)[\'"]\s*,\s*\[', app_web))  # const call = ['masterPhotoScan', [args]]
     rapport['brug'] = sorted(f'`{f}`' for f in brug - aangeroepen - {'toast'} - skip)
     # Telefoon-skin: HomeActivity tegen web/start.html (zonder de eigen nabootsing daarin: `naam: () =>` / `naam() {`)
     home = set(re.findall(r'@JavascriptInterface\s+public\s+[\w<>\[\]]+\s+(\w+)\s*\(', tekst['app/src/nl/rene/tools/HomeActivity.java']))

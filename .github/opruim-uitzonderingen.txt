@@ -43,3 +43,6 @@ stilToestaan  # Updater.stilToestaan, kern 2.1.0: stil installeren voor andere a
 stilZet  # Updater.stilZet, kern 2.1.0: idem
 installeerStil  # Updater.installeerStil, kern 2.1.0: idem
 themeDark  # brugfunctie: kern/web/vooraf.html leest het thema vóór de eerste weergave
+
+# Kern: contract voor de andere apps (opruimronde 2026-12-28)
+kijkenZet  # Bijwerken.kijkenZet: keuze "vanzelf kijken" voor apps met een eigen instelling; Tools kijkt altijd
