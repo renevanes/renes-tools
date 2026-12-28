@@ -13,7 +13,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -101,7 +100,7 @@ final class CheckinNotify {
         TimeZone tz = Regio.zone(c);
         JSONObject done = obj(p.getString("done", "{}")), posted = obj(p.getString("posted", "{}"));
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        // Te laat: de melding weg (op Android 8+ gebeurt dat ook vanzelf)
+        // Te laat: de melding weg (dat gebeurt ook vanzelf)
         for (Iterator<String> it = posted.keys(); it.hasNext(); ) {
             String id = it.next();
             JSONObject x = posted.optJSONObject(id);
@@ -175,7 +174,6 @@ final class CheckinNotify {
     }
 
     static void channel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Check-in"), NotificationManager.IMPORTANCE_DEFAULT);
@@ -186,7 +184,7 @@ final class CheckinNotify {
 
     private static Notification.Builder builder(Context c) {
         channel(c);
-        return Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+        return new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
     }
 
     private static PendingIntent open(Context c, JSONObject q, String key) {
@@ -221,10 +219,10 @@ final class CheckinNotify {
                         .setData(Uri.fromParts("checkin", q.optString("id") + "/" + s.key + "/" + i, null));
                 PendingIntent pi = PendingIntent.getBroadcast(c, REQ_ACT + nr(q) * 4 + i, a, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
                 Notification.Action.Builder ab = new Notification.Action.Builder(null, label, pi);
-                if (Build.VERSION.SDK_INT >= 31) ab.setAuthenticationRequired(true); // niet te tikken op een vergrendelde telefoon
+                ab.setAuthenticationRequired(true); // niet te tikken op een vergrendelde telefoon
                 b.addAction(ab.build());
             }
-            if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(Math.max(60_000L, s.end - now));
+            b.setTimeoutAfter(Math.max(60_000L, s.end - now));
             NotifCenter.post(c, notifId(q), b.build());
         } catch (Throwable e) { App.log(c, "CHECKIN", "melding maken: " + e); }
     }
@@ -275,7 +273,7 @@ final class CheckinNotify {
         // Even een bevestiging in plaats van de vraag (zelfde melding, zonder geluid; verdwijnt vanzelf). Op oudere
         // Android gaat de melding gewoon weg.
         boolean replaced = false;
-        if (q != null && Build.VERSION.SDK_INT >= 26 && !NotifCenter.muted(c)) try {
+        if (q != null && !NotifCenter.muted(c)) try {
             Notification.Builder b = builder(c).setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text)
                     .setOnlyAlertOnce(true).setAutoCancel(true).setTimeoutAfter(ok ? 4000 : 8000).setContentIntent(open(c, q, key))
                     .setVisibility(Notification.VISIBILITY_PRIVATE);

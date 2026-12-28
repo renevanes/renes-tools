@@ -622,8 +622,7 @@ final class BackupMap {
         if (n == 0) return;
         try {
             WaBackupService.createChannel(c);
-            android.app.Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26
-                    ? new android.app.Notification.Builder(c, NotifCenter.ch(c, WaBackupService.CHANNEL)) : new android.app.Notification.Builder(c);
+            android.app.Notification.Builder b = new android.app.Notification.Builder(c, NotifCenter.ch(c, WaBackupService.CHANNEL));
             android.content.Intent open = new android.content.Intent(c, MainActivity.class).putExtra("open", "bkmap")
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
             NotifCenter.post(c, 4205, Taal.n(c, b.setSmallIcon(R.drawable.ic_backup).setContentTitle(Taal.t(c, "Backup-map opgeruimd"))

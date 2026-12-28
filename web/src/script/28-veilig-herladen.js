@@ -38,7 +38,7 @@ function updTryReload(manual){
   if (typeof updReady === 'undefined' || !updReady) return;
   if (updAvail || updKind === 'apk') return;
   if (updReloadingVersion === updReady) return;
-  if (uiCanReload() && typeof Android.reloadUi === 'function') {
+  if (uiCanReload()) {
     const version = updReady; updReloadingVersion = version;
     Android.reloadUi();
     setTimeout(() => { if (updReloadingVersion === version) updReloadingVersion = ''; }, 1600);

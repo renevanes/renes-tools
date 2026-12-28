@@ -10,7 +10,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Build;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
@@ -141,7 +140,7 @@ public class NoteWidget extends AppWidgetProvider {
 
         // Tik op een item: afstrepen (de items vullen notitie en item zelf in)
         Intent toggle = new Intent(c, NoteWidget.class).setAction(TOGGLE);
-        int mut = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+        int mut = PendingIntent.FLAG_MUTABLE;
         v.setPendingIntentTemplate(R.id.w_nlist, PendingIntent.getBroadcast(c, 9000 + id, toggle, mut | PendingIntent.FLAG_UPDATE_CURRENT));
         return v;
     }

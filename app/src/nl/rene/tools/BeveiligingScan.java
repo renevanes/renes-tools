@@ -307,10 +307,8 @@ final class BeveiligingScan {
         JSONArray uit = new JSONArray();
         try {
             Signature[] s;
-            if (Build.VERSION.SDK_INT >= 28) {
-                PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
-                s = pi.signingInfo == null ? null : pi.signingInfo.hasMultipleSigners() ? pi.signingInfo.getApkContentsSigners() : pi.signingInfo.getSigningCertificateHistory();
-            } else s = pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures;
+            PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
+            s = pi.signingInfo == null ? null : pi.signingInfo.hasMultipleSigners() ? pi.signingInfo.getApkContentsSigners() : pi.signingInfo.getSigningCertificateHistory();
             for (int i = 0; s != null && i < s.length && i < 8; i++) uit.put(sha1(s[i].toByteArray()));
         } catch (Throwable ignored) { }
         return uit;
@@ -319,9 +317,7 @@ final class BeveiligingScan {
     @SuppressWarnings("deprecation")
     private static String installer(PackageManager pm, String pkg) {
         try {
-            if (Build.VERSION.SDK_INT >= 30) { String s = pm.getInstallSourceInfo(pkg).getInstallingPackageName(); return s == null ? "" : s; }
-            String s = pm.getInstallerPackageName(pkg);
-            return s == null ? "" : s;
+            { String s = pm.getInstallSourceInfo(pkg).getInstallingPackageName(); return s == null ? "" : s; }
         } catch (Throwable t) { return ""; }
     }
 
@@ -347,7 +343,6 @@ final class BeveiligingScan {
             if (!nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                     || !nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) continue;
             zichtbaar = true;
-            if (Build.VERSION.SDK_INT < 31) { alleBekend = false; continue; }
             android.net.TransportInfo info = nc.getTransportInfo();
             if (!(info instanceof android.net.wifi.WifiInfo)) { alleBekend = false; continue; }
             int soort = ((android.net.wifi.WifiInfo) info).getCurrentSecurityType();
@@ -377,20 +372,17 @@ final class BeveiligingScan {
             android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
             if (nm != null) {
                 if (!NotifCenter.permissionOk(c) || !nm.areNotificationsEnabled()) t.put("scanMeldingen", "app");
-                else if (Build.VERSION.SDK_INT >= 26) {
+                else {
                     android.app.NotificationChannel kanaal = nm.getNotificationChannel(Signalen.CHANNEL);
                     if (kanaal != null) t.put("scanMeldingen", kanaal.getImportance() == android.app.NotificationManager.IMPORTANCE_NONE ? "kanaal" : "aan");
-                } else t.put("scanMeldingen", "aan");
+                }
             }
         }
-        if (Build.VERSION.SDK_INT >= 28) {
-            android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
-            if (am != null) t.put("achtergrondscan", am.isBackgroundRestricted() ? "beperkt" : "toegestaan");
-        }
+        android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
+        if (am != null) t.put("achtergrondscan", am.isBackgroundRestricted() ? "beperkt" : "toegestaan");
     }
 
     private static String prop(String naam) {
-        if (Build.VERSION.SDK_INT < 26) return ""; // zonder tijdslimiet niet wachten op een ander proces
         Process p = null;
         try {
             p = new ProcessBuilder("/system/bin/getprop", naam).redirectErrorStream(true).start();
@@ -464,7 +456,7 @@ final class BeveiligingScan {
         JSONObject t = new JSONObject();
         ContentResolver cr = c.getContentResolver();
         PackageManager pm = c.getPackageManager();
-        t.put("patch", Build.VERSION.SDK_INT >= 23 && Build.VERSION.SECURITY_PATCH != null ? Build.VERSION.SECURITY_PATCH : "").put("sdk", Build.VERSION.SDK_INT).put("android", String.valueOf(Build.VERSION.RELEASE));
+        t.put("patch", Build.VERSION.SECURITY_PATCH != null ? Build.VERSION.SECURITY_PATCH : "").put("sdk", Build.VERSION.SDK_INT).put("android", String.valueOf(Build.VERSION.RELEASE));
         try { KeyguardManager km = (KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE); if (km != null) t.put("slot", km.isDeviceSecure()); } catch (Throwable ignored) { }
         globaleSchakelaar(t, cr, "adb", Settings.Global.ADB_ENABLED);
         globaleSchakelaar(t, cr, "adbWifi", "adb_wifi_enabled");
@@ -517,7 +509,7 @@ final class BeveiligingScan {
                 if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) vpn = true;
             }
             if (cm != null) t.put("vpn", vpn).put("vpnEigen", VpnSvc.on());
-            if (Build.VERSION.SDK_INT >= 28 && cm != null && cm.getActiveNetwork() != null) {
+            if (cm != null && cm.getActiveNetwork() != null) {
                 LinkProperties lp = cm.getLinkProperties(cm.getActiveNetwork());
                 String dns = lp == null ? null : lp.getPrivateDnsServerName();
                 if (lp != null) t.put("dns", dns == null ? "" : Tekst.kap(dns, 120));
@@ -538,7 +530,6 @@ final class BeveiligingScan {
             if ("0".equals(aan) || "-1".equals(keuze)) t.put("playProtect", 0);
             else if ("1".equals(keuze)) t.put("playProtect", 1);
         } catch (Throwable ignored) { }
-        if (Build.VERSION.SDK_INT < 26) try { t.put("onbekendeBronnen", Settings.Secure.getInt(cr, Settings.Secure.INSTALL_NON_MARKET_APPS, 0) == 1); } catch (Throwable ignored) { }
         return t;
     }
 
@@ -640,7 +631,6 @@ final class BeveiligingScan {
 
     /** Servercontrole: welke apps een server van een lijst opzochten (alleen als hij aan staat of gegevens heeft). */
     static void servers(Context c, JSONObject stand, Beveiliging.Lijst lijst, Spionlijst.Lijst spy) throws Exception {
-        if (Build.VERSION.SDK_INT < 29) return;
         boolean aan = DnsWacht.aan(c);
         stand.getJSONObject("toestel").put("servercontrole", aan);
         java.util.Map<String, String> srv = new java.util.HashMap<>(spy.domeinen);
@@ -664,8 +654,6 @@ final class BeveiligingScan {
         boolean mobiel = false, wifi = false;
         for (int soort : new int[]{ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE}) {
             android.app.usage.NetworkStats s = null;
-            // vóór Android 10 geeft mobiel zonder abonnee-id stil niets: zeg dan dat het ontbreekt
-            if (soort == ConnectivityManager.TYPE_MOBILE && Build.VERSION.SDK_INT < 29) continue;
             List<JSONObject> deel = new ArrayList<>();
             try {
                 s = nsm.querySummary(soort, null, van, nu);

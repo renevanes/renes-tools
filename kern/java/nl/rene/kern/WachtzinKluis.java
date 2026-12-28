@@ -182,42 +182,14 @@ public final class WachtzinKluis {
         } catch (org.json.JSONException e) { throw new IOException("Kluis opslaan mislukt"); }
     }
 
-    /** Gewone base64 met = (zoals java.util.Base64, dat pas vanaf Android 8 bestaat). */
+    /** Gewone base64 met =. */
     static final class Basis64 {
         private Basis64() { }
-        private static final char[] A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".toCharArray();
-        static String in(byte[] b) {
-            StringBuilder s = new StringBuilder((b.length + 2) / 3 * 4);
-            for (int i = 0; i < b.length; i += 3) {
-                int n = (b[i] & 0xff) << 16 | (i + 1 < b.length ? (b[i + 1] & 0xff) << 8 : 0) | (i + 2 < b.length ? b[i + 2] & 0xff : 0);
-                s.append(A[n >> 18 & 63]).append(A[n >> 12 & 63]).append(i + 1 < b.length ? A[n >> 6 & 63] : '=').append(i + 2 < b.length ? A[n & 63] : '=');
-            }
-            return s.toString();
-        }
+        static String in(byte[] b) { return java.util.Base64.getEncoder().encodeToString(b); }
         static byte[] uit(String s) {
             String t = s == null ? "" : s.replaceAll("\\s", "");
             if (t.length() % 4 != 0) throw new IllegalArgumentException("base64");
-            int pad = t.endsWith("==") ? 2 : t.endsWith("=") ? 1 : 0;
-            byte[] out = new byte[t.length() / 4 * 3 - pad];
-            int o = 0;
-            for (int i = 0; i < t.length(); i += 4) {
-                int n = 0;
-                for (int j = 0; j < 4; j++) {
-                    char c = t.charAt(i + j);
-                    int v = c == '=' && i + j >= t.length() - pad ? 0 : waarde(c);
-                    n = n << 6 | v;
-                }
-                for (int j = 0; j < 3 && o < out.length; j++) out[o++] = (byte) (n >> (16 - 8 * j));
-            }
-            return out;
-        }
-        private static int waarde(char c) {
-            if (c >= 'A' && c <= 'Z') return c - 'A';
-            if (c >= 'a' && c <= 'z') return c - 'a' + 26;
-            if (c >= '0' && c <= '9') return c - '0' + 52;
-            if (c == '+') return 62;
-            if (c == '/') return 63;
-            throw new IllegalArgumentException("base64");
+            return java.util.Base64.getDecoder().decode(t);
         }
     }
 }

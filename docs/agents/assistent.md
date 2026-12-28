@@ -61,7 +61,7 @@ Niet in de Play-versie (`PlayPolicy` `mcp`).
  een tik opent altijd één menu met schakelaars voor Internet en de verbonden koppelingen (één tegelijk), wat nog niet verbonden
  is en Koppelingen beheren; op de knop staat Connector, of de naam van wat aan staat. Aan = elke vraag in dit gesprek gaat
  daarheen (`aiChat.kop`, `aiMcpGekozen`) zonder de naam te noemen, behalve wat voor Tools zelf is (`aiMcpEigen`: opdrachten, acties, een instelling, je eigen gegevens, "onthoud …"; Java
- beslist met `AiActions.eigen`, brug `aiEigenQ`; een app zonder die functie heeft de knop niet). Nieuwe soort opdracht = ook daar, met
+ beslist met `AiActions.eigen`, brug `aiEigenQ`). Nieuwe soort opdracht = ook daar, met
  een test dat hij niet naar buiten gaat.
  **Internet** (Exa, `https://mcp.exa.ai/mcp`, zonder account; vaste server `internet` met `vrij` in `McpServers.STANDAARD`): uit
  tot Rene het één keer toestaat (`mcVrijVraag`, store `mcInternet`; Niet meer toestaan in ⋯ op het scherm van de koppeling),

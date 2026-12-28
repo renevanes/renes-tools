@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
-import android.os.Build;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,14 +37,12 @@ final class Shortcuts {
 
     /** Vraagt het startscherm om een snelkoppeling. Geeft "" bij succes, anders een melding. */
     static String pin(Context c, String id, String label, String tool, String play, String color, String glyph) {
-        if (Build.VERSION.SDK_INT < 26) return melding(Snelkoppeling.OUD); // ShortcutInfo bestaat pas vanaf Android 7.1
         try { return melding(Snelkoppeling.vastzetten(c, info(c, id, label, tool, play, color, glyph, 0))); }
         catch (Throwable e) { return melding(Snelkoppeling.MISLUKT); }
     }
     /** De melding bij een antwoord van {@link Snelkoppeling#vastzetten} (zuiver). */
     static String melding(String code) {
         if (code == null || code.isEmpty()) return "";
-        if (Snelkoppeling.OUD.equals(code)) return "Snelkoppelingen vastzetten kan vanaf Android 8";
         if (Snelkoppeling.GEEN_STEUN.equals(code)) return "Je startscherm ondersteunt geen snelkoppelingen";
         return "Snelkoppeling maken lukt niet";
     }
@@ -55,7 +52,6 @@ final class Shortcuts {
      * zodat zenderknoppen blijven afspelen. Icoon en naam blijven zoals ze zijn.
      */
     static void refreshPinned(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         android.content.SharedPreferences p = c.getSharedPreferences("ui", Context.MODE_PRIVATE);
         if (p.getBoolean("pinTok", false)) return;
         try {
@@ -76,7 +72,6 @@ final class Shortcuts {
 
     /** Snelle keuzes bij lang indrukken van het app-icoon (max. 4). */
     static void dynamic(Context c, String[][] items) {
-        if (Build.VERSION.SDK_INT < 25) return;
         try {
             List<ShortcutInfo> l = new ArrayList<>();
             for (String[] it : items) {

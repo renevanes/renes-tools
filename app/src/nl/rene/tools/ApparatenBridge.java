@@ -108,9 +108,7 @@ public class ApparatenBridge extends AgendaBridge {
 
     /** Welke toestemmingen bij "nearby" horen: Bluetooth zoeken (en namen), wifi en de plek. */
     static String[] nearby() {
-        if (Build.VERSION.SDK_INT >= 33) return new String[]{Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
-        if (Build.VERSION.SDK_INT >= 31) return new String[]{Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
-        return new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
+        return new String[]{Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
     }
 
     /** kind: "nearby", "bgloc" (locatie altijd, alleen voor de achtergrond) of "notif". */
@@ -121,9 +119,9 @@ public class ApparatenBridge extends AgendaBridge {
                 case "nearby": p = nearby(); break;
                 case "bgloc":
                     if (!ApparatenScan.granted(ctx, Manifest.permission.ACCESS_FINE_LOCATION)) p = nearby();
-                    else if (Build.VERSION.SDK_INT >= 29) p = new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION};
+                    else p = new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION};
                     break;
-                case "notif": if (Build.VERSION.SDK_INT >= 33) p = new String[]{Manifest.permission.POST_NOTIFICATIONS}; break;
+                case "notif": p = new String[]{Manifest.permission.POST_NOTIFICATIONS}; break;
                 default: a.openAppSettings(); return;
             }
             if (p == null) { a.js("onApChanged", ""); return; }
@@ -136,7 +134,7 @@ public class ApparatenBridge extends AgendaBridge {
             // app-instellingen, met uitleg wat daar aan moet
             if (sp.getBoolean(key, false) && !a.shouldShowRequestPermissionRationale(missing)) {
                 String what = "bgloc".equals(kind) ? "Locatie: altijd toestaan" : "notif".equals(kind) ? "Meldingen aan"
-                        : Build.VERSION.SDK_INT >= 31 ? "Apparaten in de buurt aan, en Locatie: precies" : "Locatie: precies";
+                        : "Apparaten in de buurt aan, en Locatie: precies";
                 android.widget.Toast.makeText(a, Taal.tx(a, "Android vraagt het niet meer. Zet bij Toestemmingen: " + what), android.widget.Toast.LENGTH_LONG).show();
                 a.openAppSettings();
                 return;

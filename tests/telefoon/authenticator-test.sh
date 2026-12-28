@@ -7,18 +7,15 @@ DOEL=nl.rene.tools
 T=${TOOLS:-/home/claude/toolchain}
 B=build-play/authenticator-test
 BT="$T/bt/build-tools/$(cat "$T/bt/VERSION")"
-if [ "${AUTH_BUILD_ONLY:-0}" != 1 ] && [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 26 ]; then
-  echo 'Authenticator: vereist Android 8; op dit API-niveau overgeslagen'; exit 0
-fi
 mkdir -p "$B/classes" "$B/dex" "$B/schermen"
 cat > "$B/AndroidManifest.xml" <<XML
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$DOEL.authtest"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/><application android:label="Authenticator CI"/><instrumentation android:name="nl.rene.tools.AuthDeviceTest" android:targetPackage="$DOEL" android:functionalTest="true"/></manifest>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$DOEL.authtest"><uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36"/><application android:label="Authenticator CI"/><instrumentation android:name="nl.rene.tools.AuthDeviceTest" android:targetPackage="$DOEL" android:functionalTest="true"/></manifest>
 XML
 "$T/aapt2" link -I "$T/ap/android-36/android.jar" --manifest "$B/AndroidManifest.xml" -o "$B/unsigned.apk"
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 -bootclasspath "$T/ap/android-36/android.jar:$BT/core-lambda-stubs.jar" \
   -classpath "${AUTH_CLASSES:-build/classes}" -d "$B/classes" tests/telefoon/authenticator/AuthDeviceTest.java
 mapfile -t KLASSEN < <(find "$B/classes" -name '*.class')
-java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "$T/ap/android-36/android.jar" --classpath "${AUTH_CLASSES:-build/classes}" --output "$B/dex" "${KLASSEN[@]}"
+java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 33 --lib "$T/ap/android-36/android.jar" --classpath "${AUTH_CLASSES:-build/classes}" --output "$B/dex" "${KLASSEN[@]}"
 (cd "$B/dex" && zip -q ../unsigned.apk classes.dex)
 "$BT/zipalign" -f 4 "$B/unsigned.apk" "$B/aligned.apk"
 "$BT/apksigner" sign --ks keys/release.p12 --ks-key-alias release --ks-pass file:keys/keystore.pass --out "$B/test.apk" "$B/aligned.apk"

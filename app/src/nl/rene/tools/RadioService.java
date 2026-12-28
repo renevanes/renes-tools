@@ -20,7 +20,6 @@ import android.media.MediaMetadata;
 import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
-import android.os.Build;
 import android.os.Handler;
 import android.media.browse.MediaBrowser;
 import android.media.MediaDescription;
@@ -109,7 +108,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             if (PLAY.equals(action) || RESUME.equals(action)) {
                 Intent i = new Intent(c, RadioService.class).setAction(action).putExtra("k", secret(c));
                 if (extra != null) i.putExtra("x", extra);
-                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+                c.startForegroundService(i);
             } else if (s != null) {
                 s.h.post(() -> { s.pauzeInTools(action); s.handle(action, extra); });
             } else if (STOP.equals(action)) {
@@ -234,9 +233,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     public void onLoadChildren(String parentId, Result<java.util.List<MediaBrowser.MediaItem>> result) {
         java.util.List<MediaBrowser.MediaItem> items = new java.util.ArrayList<>();
         boolean allowed = true;
-        if (Build.VERSION.SDK_INT >= 28) {
-            try { android.media.session.MediaSessionManager.RemoteUserInfo ri = getCurrentBrowserInfo(); allowed = trustedBrowser(ri.getPackageName(), ri.getUid()); } catch (Exception ignored) { }
-        }
+        try { android.media.session.MediaSessionManager.RemoteUserInfo ri = getCurrentBrowserInfo(); allowed = trustedBrowser(ri.getPackageName(), ri.getUid()); } catch (Exception ignored) { }
         if (allowed && "root".equals(parentId)) {
             org.json.JSONArray l = browseList(this);
             for (int i = 0; i < l.length(); i++) {
@@ -271,7 +268,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         try {
             Intent it = new Intent(this, RadioService.class).setAction(action).putExtra("k", secret(this));
             if (x != null) it.putExtra("x", x);
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(it); else startService(it);
+            startForegroundService(it);
         } catch (Exception e) {
             if (!foreground) startFg();
             handle(action, x);
@@ -322,8 +319,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         if (old != null) for (java.io.File f : old) if (f.getName().startsWith("radio-") && f.getName().endsWith(".buf")) f.delete();
         noisy = new NoisyReceiver();
         IntentFilter f = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(noisy, f, Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(noisy, f);
+        registerReceiver(noisy, f, Context.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
@@ -439,8 +435,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
         createChannel(this);
         try {
             Notification n = notif();
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            else startForeground(NOTIF_ID, Taal.n(this, n));
+            startForeground(NOTIF_ID, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             foreground = true;
         } catch (Exception e) {
             // Android staat een voorgrondservice nu niet toe (bijv. vanaf de achtergrond).
@@ -449,15 +444,12 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     }
 
     private boolean requestFocus() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            if (focusReq == null) focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                    .setWillPauseWhenDucked(true) // zachter zetten doet de radio zelf (ducked), of niet (DoorBellen)
-                    .setOnAudioFocusChangeListener(this, h).build();
-            return granted(am.requestAudioFocus(focusReq) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
-        }
-        return granted(am.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+        if (focusReq == null) focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setWillPauseWhenDucked(true) // zachter zetten doet de radio zelf (ducked), of niet (DoorBellen)
+                .setOnAudioFocusChangeListener(this, h).build();
+        return granted(am.requestAudioFocus(focusReq) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
     }
 
     /** Geluid (weer) helemaal van ons: dan is een oude "even zachter" voorbij (anders blijft de radio op 30%). */
@@ -465,8 +457,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     private void nietZachter() { if (ducked) { ducked = false; applyVolume(); } }
 
     private void abandonFocus() {
-        if (Build.VERSION.SDK_INT >= 26) { if (focusReq != null) am.abandonAudioFocusRequest(focusReq); }
-        else am.abandonAudioFocus(this);
+        if (focusReq != null) am.abandonAudioFocusRequest(focusReq);
     }
 
     /** Doorspelen bij bellen en naast andere apps (de keuzes staan in DoorBellen.Keuze); nooit bij de wekker. */
@@ -739,7 +730,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             ring = android.media.RingtoneManager.getRingtone(this, u);
             if (ring != null) {
                 ring.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
-                if (Build.VERSION.SDK_INT >= 28) ring.setLooping(true);
+                ring.setLooping(true);
                 ring.play();
             }
         } catch (Exception ignored) { }
@@ -976,7 +967,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
 
     private PendingIntent action(String a, int code) {
         Intent i = new Intent(this, RadioService.class).setAction(a).putExtra("k", secret(this));
-        if (RESUME.equals(a) && Build.VERSION.SDK_INT >= 26) return PendingIntent.getForegroundService(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        if (RESUME.equals(a)) return PendingIntent.getForegroundService(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return PendingIntent.getService(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
@@ -991,7 +982,7 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
                 : (title.isEmpty() ? "Live" : title);
         if (alarm) text = Taal.t(this, "⏰ Wekker") + " · " + text;
         if (sleepAt > 0) text += " · " + Taal.t(this, "stopt om {tijd}", "tijd", Regio.time(this, sleepAt));
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         boolean playing = "playing".equals(status) || "connecting".equals(status) || "interrupted".equals(status);
         boolean shift = ts != null && shiftOn && !alarm && !"error".equals(status);
         Intent open = new Intent(this, MainActivity.class).putExtra("open", "radio").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -1011,7 +1002,6 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
     static String behindText(int s) { return s >= 3600 ? (s / 3600) + ":" + String.format(java.util.Locale.US, "%02d:%02d", s / 60 % 60, s % 60) : (s / 60) + ":" + String.format(java.util.Locale.US, "%02d", s % 60); }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Radio"), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);

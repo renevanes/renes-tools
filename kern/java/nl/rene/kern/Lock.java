@@ -36,7 +36,7 @@ public final class Lock {
 
     public static boolean deviceSecure(Context c) {
         KeyguardManager km = (KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE);
-        return km != null && (Build.VERSION.SDK_INT >= 23 ? km.isDeviceSecure() : km.isKeyguardSecure());
+        return km != null && km.isDeviceSecure();
     }
 
     // Toestand (per proces)
@@ -59,7 +59,7 @@ public final class Lock {
 
     public static boolean validCode(String code) { return code != null && code.matches("[0-9]{4,12}"); }
 
-    private static String alg() { return Build.VERSION.SDK_INT >= 26 ? "PBKDF2WithHmacSHA256" : "PBKDF2WithHmacSHA1"; }
+    private static String alg() { return "PBKDF2WithHmacSHA256"; }
 
     public static byte[] hash(String code, byte[] salt, String alg, int rounds) throws Exception {
         javax.crypto.spec.PBEKeySpec spec = new javax.crypto.spec.PBEKeySpec(code.toCharArray(), salt, rounds, 256);
@@ -156,7 +156,7 @@ public final class Lock {
     public static final String BIO_ALIAS = "rt-lockbio";
 
     public static final String MSG_NEW_FINGER_CODE = "Er is een nieuwe vingerafdruk toegevoegd; ontgrendel één keer met je app-code";
-    /** Sleutel met pincode erbij is (vanaf Android 12) aan de schermvergrendeling gekoppeld: ongeldig = beveiliging gewijzigd. */
+    /** Sleutel met pincode erbij is aan de schermvergrendeling gekoppeld: ongeldig = beveiliging gewijzigd. */
     public static final String MSG_SECURITY_CHANGED = "De beveiliging van je telefoon is gewijzigd; ontgrendel één keer met je pincode";
 
     /**
@@ -174,7 +174,6 @@ public final class Lock {
             deleteKey(BIO_ALIAS);
             prefs(c).edit().remove("bioRenew").apply();
             if (on) {
-                if (Build.VERSION.SDK_INT < 29) return "Kan pas vanaf Android 10";
                 if (!strongBio(c)) return "Stel eerst een vingerafdruk in op je telefoon";
                 makeKey(BIO_ALIAS);
             }
@@ -183,12 +182,11 @@ public final class Lock {
         } catch (Throwable e) { return "Vingerafdruk instellen lukt niet: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
     }
 
-    /** Is er een sterke vingerafdruk/gezicht ingesteld (Android 10+)? */
+    /** Is er een sterke vingerafdruk/gezicht ingesteld? */
     private static boolean strongBio(Context c) {
-        if (Build.VERSION.SDK_INT < 29) return false;
         android.hardware.biometrics.BiometricManager bm = c.getSystemService(android.hardware.biometrics.BiometricManager.class);
         if (bm == null) return false;
-        int ok = Build.VERSION.SDK_INT >= 30 ? bm.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG) : bm.canAuthenticate();
+        int ok = bm.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG);
         return ok == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
     }
 
@@ -201,7 +199,6 @@ public final class Lock {
     /** Alleen een sterke vingerafdruk/gezicht met de gekoppelde sleutel (geen pincode van de telefoon). */
     public static void promptBio(Activity a, Result r) {
         if (busy()) { r.done(false, MSG_BUSY); return; }
-        if (Build.VERSION.SDK_INT < 29) { r.done(false, "Gebruik je app-code"); return; }
         if (prefs(a).getBoolean("bioRenew", false)) { r.done(false, MSG_NEW_FINGER_CODE); return; }
         final javax.crypto.Cipher ci;
         try {
@@ -220,7 +217,7 @@ public final class Lock {
         try {
             BiometricPrompt.Builder b = new BiometricPrompt.Builder(a).setTitle(Kern.naam() + " ontgrendelen").setSubtitle("Vingerafdruk")
                     .setNegativeButton("App-code", a.getMainExecutor(), (d, w) -> { authBusy = false; r.done(false, null); });
-            if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG);
+            b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG);
             b.build().authenticate(new BiometricPrompt.CryptoObject(ci), new CancellationSignal(), a.getMainExecutor(), new BioCallback(r));
         } catch (Throwable e) {
             authBusy = false;
@@ -243,9 +240,9 @@ public final class Lock {
     // ---------- sleutels in de AndroidKeyStore ----------
     // Ontgrendelen telt pas als een sleutel die alleen na echt ontgrendelen werkt, een vaste uitdaging kan versleutelen.
 
-    /** Android 11+: werkt bij elk gebruik alleen na een sterke vingerafdruk/gezicht of de pincode van de telefoon. */
+    /** Werkt bij elk gebruik alleen na een sterke vingerafdruk/gezicht of de pincode van de telefoon. */
     public static final String DEV_ALIAS = "rt-lockdev";
-    /** Android 7–10 (en als terugvaloptie): werkt tot CONFIRM_SECONDS na het bevestigingsscherm van de telefoon. */
+    /** Terugvaloptie: werkt tot CONFIRM_SECONDS na het bevestigingsscherm van de telefoon. */
     public static final String CONFIRM_ALIAS = "rt-lockconfirm";
     public static final int CONFIRM_SECONDS = 15;
 
@@ -279,11 +276,10 @@ public final class Lock {
         int strong = android.security.keystore.KeyProperties.AUTH_BIOMETRIC_STRONG;
         int cred = android.security.keystore.KeyProperties.AUTH_DEVICE_CREDENTIAL;
         if (CONFIRM_ALIAS.equals(alias)) {
-            if (Build.VERSION.SDK_INT >= 30) spec.setUserAuthenticationParameters(CONFIRM_SECONDS, strong | cred);
-            else spec.setUserAuthenticationValidityDurationSeconds(CONFIRM_SECONDS);
+            spec.setUserAuthenticationParameters(CONFIRM_SECONDS, strong | cred);
         } else {
             spec.setInvalidatedByBiometricEnrollment(true);
-            if (Build.VERSION.SDK_INT >= 30) spec.setUserAuthenticationParameters(0, DEV_ALIAS.equals(alias) ? strong | cred : strong);
+            spec.setUserAuthenticationParameters(0, DEV_ALIAS.equals(alias) ? strong | cred : strong);
         }
         g.init(spec.build());
         return g.generateKey();
@@ -306,10 +302,10 @@ public final class Lock {
         } catch (Throwable e) { return false; }
     }
 
-    /** Hoe de schermvergrendeling gevraagd wordt: systeemvraag met gekoppelde sleutel (Android 11+) of het bevestigingsscherm. */
+    /** Hoe de schermvergrendeling gevraagd wordt: systeemvraag met gekoppelde sleutel, of (als die niet werkt) het bevestigingsscherm. */
     public static final int VIA_PROMPT = 0, VIA_CONFIRM = 1;
 
-    public static int via(int sdk, boolean cryptoFailed) { return sdk >= 30 && !cryptoFailed ? VIA_PROMPT : VIA_CONFIRM; }
+    public static int via(boolean cryptoFailed) { return cryptoFailed ? VIA_CONFIRM : VIA_PROMPT; }
 
     /** De systeemvraag met sleutel werkte op deze telefoon niet: zolang de app draait het bevestigingsscherm (nooit buitensluiten). */
     public static volatile boolean cryptoFailed = false;
@@ -384,7 +380,7 @@ public final class Lock {
 
     public interface Result { void done(boolean ok, String msg); }
 
-    /** Systeemvraag met gekoppelde sleutel (Android 11+): pas gelukt als de sleutel daarna echt de uitdaging versleutelt. */
+    /** Systeemvraag met gekoppelde sleutel: pas gelukt als de sleutel daarna echt de uitdaging versleutelt. */
     public static final class Callback extends BiometricPrompt.AuthenticationCallback {
         private final Result r;
         private final Context c;
@@ -413,13 +409,12 @@ public final class Lock {
     public static void prompt(Activity a, String title, Result r) {
         if (busy()) { r.done(false, MSG_BUSY); return; } // er staat al een vraag open
         if (!deviceSecure(a)) { r.done(false, "Stel eerst een schermvergrendeling in op je telefoon (pincode, patroon of vingerafdruk)"); return; }
-        if (via(Build.VERSION.SDK_INT, cryptoFailed) == VIA_PROMPT && promptCrypto(a, title, r)) return;
+        if (via(cryptoFailed) == VIA_PROMPT && promptCrypto(a, title, r)) return;
         promptConfirm(a, title, r);
     }
 
-    /** Android 11+: BiometricPrompt met CryptoObject. Geeft false als dat hier niet kan (dan het bevestigingsscherm). */
+    /** BiometricPrompt met CryptoObject. Geeft false als dat hier niet kan (dan het bevestigingsscherm). */
     private static boolean promptCrypto(Activity a, String title, Result r) {
-        if (Build.VERSION.SDK_INT < 30) return false;
         int how = android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
                 | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL;
         String note = null;
@@ -454,7 +449,7 @@ public final class Lock {
         return ci;
     }
 
-    /** Het bevestigingsscherm van de telefoon (Android 7–10, of als de systeemvraag niet werkt); daarna de sleutel controleren. */
+    /** Het bevestigingsscherm van de telefoon (als de systeemvraag niet werkt); daarna de sleutel controleren. */
     private static void promptConfirm(Activity a, String title, Result r) {
         KeyguardManager km = (KeyguardManager) a.getSystemService(Context.KEYGUARD_SERVICE);
         Intent i = km == null ? null : km.createConfirmDeviceCredentialIntent(title, Kern.naam());

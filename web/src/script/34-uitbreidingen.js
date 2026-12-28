@@ -44,7 +44,7 @@ function voiceOpen(noteId, opt){
   $('#voice-btn').classList.remove('rec'); $('#voice-btn').disabled = false;
   $('#voice').classList.add('on');
 }
-function voiceClose(){ clearInterval(voiceTmr); if (typeof Android.voiceCancel === 'function') Android.voiceCancel(); $('#voice').classList.remove('on'); voiceOpt = null; }
+function voiceClose(){ clearInterval(voiceTmr); Android.voiceCancel(); $('#voice').classList.remove('on'); voiceOpt = null; }
 function voiceToggle(){
   const b = $('#voice-btn');
   if (b.classList.contains('rec')) {
@@ -113,7 +113,6 @@ function klTekstWis(){ clearTimeout(klT.timer); klT.q = klT.vraag = ''; klT.hits
 function klVergeet(){ if (typeof ksWis === 'function') ksWis(); klTekstWis(); if (typeof klOrganizeClose === 'function') klOrganizeClose(); const l = $('#kl-list'); if (l) l.replaceChildren(); klRender.docs = []; if (typeof klWis === 'function') klWis(); const z = $('#kl-search'); if (z) z.value = ''; }
 (function(){ const vorige = window.onPauseApp; window.onPauseApp = function(){ if (vorige) vorige(); if (klT.q || Object.keys(klT.hits).length) { const g = klT.gestart; klTekstWis(); klT.gestart = g; if (current === 'kluis') klRender.zonderVraag = true, klRender(), klRender.zonderVraag = false; } }; })(); // de stukjes weg, de zoekvraag blijft: bij terugkomen zoekt de kluis opnieuw
 function klTekstVraag(q){
-  if (typeof Android.kluisZoek !== 'function') return;
   if (q.replace(/\s/g, '').length < 3) { clearTimeout(klT.timer); klT.vraag = ''; if (klT.q) { klT.q = ''; klT.hits = {}; } return; }
   if (q === klT.vraag) return;
   klT.vraag = q; clearTimeout(klT.timer);
@@ -148,10 +147,10 @@ function klRender(){
   clearTimeout(klRender.t);
   if (locked) { if (typeof ksWis === 'function' && (ks.paginas.length || ks.foto || ksCamOpen())) { if (!klEditId && (ks.paginas.length || ks.foto)) toast(t('De kluis is op slot gegaan; de scan is niet bewaard')); ksWis(); } if (klEditId) toast(t('De kluis is op slot gegaan; wat je nog niet bewaard had, is niet opgeslagen')); klTekstWis(); $('#kl-list').replaceChildren();klRender.docs=[];klOrganizeClose();$('#kl-search').value='';klWis();return; }
   $('#kl-lock').hidden = tsEigenUit('kluis'); // uit: hij opent toch meteen weer
-  $('#kl-scanknop').hidden = typeof Android.kluisScanCamera !== 'function'; // Brief scannen: pas met de nieuwe app
+
   if (d.left) klRender.t = setTimeout(() => { if (current === 'kluis') klRender(); }, d.left + 500); // na 5 minuten vanzelf op slot, ook op het scherm
   const docs=(d.docs||[]).slice();
-  if (!klT.gestart && typeof Android.kluisTekstBijwerken === 'function') { klT.gestart = true; Android.kluisTekstBijwerken(); }
+  if (!klT.gestart) { klT.gestart = true; Android.kluisTekstBijwerken(); }
   klRender.docs=docs;
   klTeken(docs); // mappen, lijst en telling: 49-documenten-ordenen.js
   klTekstStand();

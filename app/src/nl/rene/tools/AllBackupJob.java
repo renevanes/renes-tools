@@ -10,7 +10,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Build;
 
 import org.json.JSONObject;
 
@@ -135,7 +134,7 @@ public class AllBackupJob extends JobService {
         }
         if (failed == 0) return;
         WaBackupService.createChannel(c);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, WaBackupService.CHANNEL)) : new Notification.Builder(c);
+        Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, WaBackupService.CHANNEL));
         android.content.Intent open = new android.content.Intent(c, MainActivity.class).putExtra("open", "backup")
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
         NotifCenter.post(c, 4204,
@@ -163,7 +162,7 @@ public class AllBackupJob extends JobService {
                 .setRequiresCharging(p.getBoolean("charging", true))
                 .setPersisted(true)
                 .setBackoffCriteria(10 * 60 * 1000L, JobInfo.BACKOFF_POLICY_LINEAR);
-        if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
+        b.setRequiresBatteryNotLow(true);
         // Een backup-map in de cloud (Google Drive): alleen met een verbinding, anders blijft de map "laden"
         if (cloud(c)) b.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
         js.schedule(b.build());

@@ -15,7 +15,6 @@ import android.media.MediaMetadata;
 import android.media.VolumeProvider;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
-import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -41,7 +40,7 @@ public class CastService extends Service {
     static void start(Context c) {
         try {
             Intent i = new Intent(c, CastService.class);
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+            c.startForegroundService(i);
         } catch (Exception ignored) { }
     }
 
@@ -123,14 +122,12 @@ public class CastService extends Service {
         createChannel(this);
         try {
             Notification n = notif(Cast.now());
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            else startForeground(NOTIF_ID, Taal.n(this, n));
+            startForeground(NOTIF_ID, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             Afsluiting.loopt(this, true);
         } catch (Exception ignored) { }
     }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Casten"), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
@@ -143,7 +140,7 @@ public class CastService extends Service {
     private android.graphics.drawable.Icon icon(int res) { return android.graphics.drawable.Icon.createWithResource(this, res); }
 
     private Notification notif(Player.Now n) {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         boolean playing = n != null && n.playing;
         Intent open = new Intent(this, MainActivity.class).putExtra("open", "player").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         b.setSmallIcon(R.drawable.ic_podcast).setContentTitle(n == null ? "Casten" : n.title).setContentText(n == null ? "Verbinden…" : n.sub)

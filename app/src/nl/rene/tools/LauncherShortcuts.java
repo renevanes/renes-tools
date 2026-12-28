@@ -7,7 +7,6 @@ import android.content.pm.ShortcutInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.os.Process;
 
 import org.json.JSONArray;
@@ -20,7 +19,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Snelkoppelingen van apps (Android 7.1+): de lijst bij lang drukken op een app (bijv. "Nieuw bericht"),
+ * Snelkoppelingen van apps: de lijst bij lang drukken op een app (bijv. "Nieuw bericht"),
  * en vastgezette snelkoppelingen die een app op het startscherm wil zetten ("contact op startscherm").
  * Dat mag alleen het standaard-startscherm; anders geeft Android niets en doen we niets.
  */
@@ -31,7 +30,6 @@ final class LauncherShortcuts {
     static LauncherApps la(Context c) { return (LauncherApps) c.getSystemService(Context.LAUNCHER_APPS_SERVICE); }
 
     static boolean canHost(Context c) {
-        if (Build.VERSION.SDK_INT < 25) return false;
         try { LauncherApps l = la(c); return l != null && l.hasShortcutHostPermission(); } catch (Exception e) { return false; }
     }
 
@@ -70,7 +68,6 @@ final class LauncherShortcuts {
 
     /** Snelkoppeling starten. Geeft "" of een melding. */
     static String start(Context c, String pkg, String id) {
-        if (Build.VERSION.SDK_INT < 25) return "Kan op deze Android-versie niet";
         if (!canHost(c)) return "Kies Tools eerst als standaard-startscherm";
         try { la(c).startShortcut(pkg, id, null, null, Process.myUserHandle()); return ""; }
         catch (Exception e) { return "Deze snelkoppeling werkt niet meer"; }

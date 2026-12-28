@@ -10,7 +10,6 @@ import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -81,7 +80,7 @@ public class AutoA11y extends AccessibilityService {
         unlock = new Unlock();
         try {
             android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_USER_PRESENT);
-            if (Build.VERSION.SDK_INT >= 33) registerReceiver(unlock, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(unlock, f);
+            registerReceiver(unlock, f, Context.RECEIVER_NOT_EXPORTED);
         } catch (Exception e) { unlock = null; }
     }
 
@@ -313,7 +312,6 @@ public class AutoA11y extends AccessibilityService {
     }
 
     boolean tap(float x, float y) {
-        if (Build.VERSION.SDK_INT < 24) return false;
         Path p = new Path();
         p.moveTo(Math.max(0, x), Math.max(0, y));
         GestureDescription g = new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, 60)).build();

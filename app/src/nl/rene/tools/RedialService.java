@@ -15,7 +15,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -23,7 +22,6 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.CallLog;
 import android.telecom.TelecomManager;
-import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
 
@@ -55,7 +53,7 @@ public class RedialService extends Service {
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private TelephonyManager tm;
-    private Object callback; // TelephonyCallback (API 31+) of PhoneStateListener
+    private Oproepen callback;
     private PowerManager.WakeLock wake;
 
     // instellingen van de lopende sessie
@@ -122,7 +120,7 @@ public class RedialService extends Service {
 
     private void goForeground() {
         Notification n = buildNotification("Auto redial start…", false);
-        Fg.start(this, NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, 34);
+        Fg.start(this, NOTIF_ID, n, Fg.SPECIAAL);
     }
 
     private void begin() {
@@ -297,15 +295,9 @@ public class RedialService extends Service {
         if (callback != null || tm == null) return;
         if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return;
         try {
-            if (Build.VERSION.SDK_INT >= 31) {
-                Cb31 cb = new Cb31(this);
-                tm.registerTelephonyCallback(getMainExecutor(), cb);
-                callback = cb;
-            } else {
-                PhoneStateListener l = new OldListener(this);
-                tm.listen(l, PhoneStateListener.LISTEN_CALL_STATE);
-                callback = l;
-            }
+            Oproepen cb = new Oproepen(this);
+            tm.registerTelephonyCallback(getMainExecutor(), cb);
+            callback = cb;
             lastState = tm.getCallState();
         } catch (Exception ignored) {
             lastState = TelephonyManager.CALL_STATE_IDLE;
@@ -315,22 +307,14 @@ public class RedialService extends Service {
     private void unregisterCallState() {
         if (callback == null || tm == null) return;
         try {
-            if (Build.VERSION.SDK_INT >= 31) tm.unregisterTelephonyCallback((TelephonyCallback) callback);
-            else tm.listen((PhoneStateListener) callback, PhoneStateListener.LISTEN_NONE);
+            tm.unregisterTelephonyCallback(callback);
         } catch (Exception ignored) { }
         callback = null;
     }
 
-    @SuppressWarnings("deprecation")
-    static final class OldListener extends PhoneStateListener {
+    static final class Oproepen extends TelephonyCallback implements TelephonyCallback.CallStateListener {
         private final RedialService s;
-        OldListener(RedialService svc) { s = svc; }
-        @Override public void onCallStateChanged(int state, String nr) { s.onCallState(state); }
-    }
-
-    static final class Cb31 extends TelephonyCallback implements TelephonyCallback.CallStateListener {
-        private final RedialService s;
-        Cb31(RedialService svc) { s = svc; }
+        Oproepen(RedialService svc) { s = svc; }
         @Override public void onCallStateChanged(int state) { s.onCallState(state); }
     }
 
@@ -373,8 +357,7 @@ public class RedialService extends Service {
     private String who() { return name.isEmpty() ? number : name + " (" + number + ")"; }
 
     private Notification buildNotification(String text, boolean canSkip) {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         b.setSmallIcon(R.drawable.ic_notif)
                 .setContentTitle("Auto redial: " + who())
                 .setContentText(text)
@@ -384,14 +367,12 @@ public class RedialService extends Service {
                 .setContentIntent(openApp(this))
                 .addAction(new Notification.Action.Builder(null, "Stoppen", svc(ACTION_STOP, 1)).build());
         if (canSkip) b.addAction(new Notification.Action.Builder(null, "Nu bellen", svc(ACTION_NOW, 2)).build());
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_LOW);
-        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
     }
 
     private Notification buildDone(String text) {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         return b.setSmallIcon(R.drawable.ic_notif)
                 .setContentTitle("Auto redial: " + who())
                 .setContentText(text)
@@ -412,7 +393,6 @@ public class RedialService extends Service {
     }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Auto redial"), NotificationManager.IMPORTANCE_LOW);
         ch.setDescription("Voortgang van Auto redial");
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);

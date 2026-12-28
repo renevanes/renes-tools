@@ -255,9 +255,7 @@ const BEELD = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><
     await page.evaluate(() => { const s = Android._nw; s.bronnen.find(b => b.id === 'nos').aan = true; s.artikelen = []; s.bewaard = []; show('nieuws'); });
     await page.waitForTimeout(400);
     ok((await page.locator('#nw-lijst').innerText()).includes('Nog geen nieuws.') && await page.locator('#nw-lijst .empty button').innerText() === 'Bijwerken', 'nog geen nieuws: knop Bijwerken');
-    await page.evaluate(() => { window.__lijst = Android.nieuwsLijst; Android.nieuwsLijst = undefined; enterNieuws(); });
-    ok((await page.locator('#nw-stand').innerText()).includes('nieuwste APK'), 'oude APK: uitleg');
-    await page.evaluate(() => { Android.nieuwsLijst = window.__lijst; Android._nw = null; Android._nwInit(); show('home'); openTool('nieuws'); });
+    await page.evaluate(() => { Android._nw = null; Android._nwInit(); show('home'); openTool('nieuws'); });
     ok(await page.evaluate(() => current === 'nieuws') && await rijen() === 9, 'snelkoppeling opent Nieuws');
     ok(await page.evaluate(() => { const e = setEntry('nieuws.bron.nos-sport'), img = setEntry('nieuws.afbeeldingen');
       return !!e && setGet(e) === 'uit' && e.set('aan') === '' && setGet(e) === 'aan' && Android._nw.bronnen.find(b => b.id === 'nos-sport').aan && !!img && setGet(img) === 'aan'; }), 'instellingenregister: bron en afbeeldingen te vinden en aan te passen');

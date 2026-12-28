@@ -7,7 +7,7 @@ repository kan worden, of dat een andere app hem kan overnemen.
 
 ## Indeling
 - `VERSION`: de versie van de kern (semver, los van de versie van Tools). `Kern.VERSIE` is gelijk.
-- `java/nl/rene/kern/`: Java (package `nl.rene.kern`, Java 8, minSdk 24, dezelfde regels als in `AGENTS.md`).
+- `java/nl/rene/kern/`: Java (package `nl.rene.kern`, Java 8, minSdk 33, dezelfde regels als in `AGENTS.md`).
 - `tests/jvm/nl/rene/kern/`: Java-tests van de kern (`tests/run-jvm.sh` draait ze mee).
 - `web/script/*.js`, `web/*.css`, `web/vooraf.html`: interface (zie "Weergave" hieronder). In `web/src/volgorde.txt` van de app staan ze als `kern:script/…`;
   `tools/web-samenvoegen.py` zet ze op die plek in `web/index.html` en vult `__KERN_VERSIE__` in.
@@ -59,7 +59,7 @@ Keuze van Rene (21-12-2026): de techniek onder de weergave delen, maar elke app 
   stand uit `rt.themeNow`). Moet vooraan in de `<body>`, ná alle opmaak (ook die van de app): `hulp/web.py --deel vooraf`.
 - Java, de WebView (sinds 2.5.0): `Weergave.eigenPagina(web)` (JavaScript en opslag aan, geen `file://` of
   `content://`; alleen voor de eigen interface, niet voor websites van buiten), `Weergave.gestopt(a, v, d, soort)` in
-  `onRenderProcessGone` (logregel, WebView weg, venster opnieuw opbouwen), `WeergaveBewaking.zet(web, a, plek)` (Android 10+; `plek` = het scherm, mag weg:
+  `onRenderProcessGone` (logregel, WebView weg, venster opnieuw opbouwen), `WeergaveBewaking.zet(web, a, plek)` (`plek` = het scherm, mag weg:
   vastgelopen weergave melden en na `HERSTART_MS` in beeld opnieuw starten) en `BeeldControle.kijk` (Android 8+: wat er
   echt op het scherm staat, om een leeg scherm te herkennen; wat de app dan doet, beslist ze zelf).
 - Bewust niet in de kern: de navigatie (schermen, terug, Start), het startscherm, de speler en de indeling van schermen.
@@ -111,7 +111,7 @@ Keuze van Rene (21-12-2026): de techniek onder de weergave delen, maar elke app 
 - `Snelkoppeling`: een snelkoppeling op het startscherm en de snelle keuzes bij lang drukken; het Intent maakt de app.
 - `Doorgeven`: een melding naar een eigen https-doorgeefadres (geen sleutel op de telefoon), kop `X-App` = het merk.
 - `Updater.stilToestaan(true)` + de keuze `Updater.stilZet` + `Updater.installeerStil(c, inBeeld, pr)`: een
-  klaargezette update zonder tik installeren (Android 12+, niet met de app in beeld). Standaard uit; Tools zet het nooit aan.
+  klaargezette update zonder tik installeren (niet met de app in beeld). Standaard uit; Tools zet het nooit aan.
 - `WachtzinKluis`: een bestand versleuteld met een wachtwoordzin (PBKDF2 + AES-GCM), met openen via een bewaarde
   sleutel voor de vingerafdruk.
 - `Embedden` (sinds 2.2.0): teksten omzetten naar vectoren met één model voor al je apps. De app met het model zet

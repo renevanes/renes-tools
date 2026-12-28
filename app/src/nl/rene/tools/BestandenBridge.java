@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Environment;
 import android.os.StatFs;
 import android.webkit.JavascriptInterface;
@@ -118,7 +117,7 @@ public class BestandenBridge extends KlembordBridge {
     }
 
     /** De inhoud van een map: {ok, pad, items:[{n, d, s, t}], meer}. */
-    @JavascriptInterface public String bestandenLijst(String plek, String pad) {
+    private String bestandenLijst(String plek, String pad) {
         if (!mag()) return "{\"ok\":false}";
         try {
             if (!MainActivity.hasFilesAccess(ctx)) throw new Bestanden.Fout(Taal.T("Tools heeft nog geen toegang tot je bestanden"));
@@ -129,7 +128,7 @@ public class BestandenBridge extends KlembordBridge {
     }
 
     /** Grootte, aantal bestanden en datum (een map: alles erin, begrensd). */
-    @JavascriptInterface public String bestandenInfo(String plek, String pad) {
+    private String bestandenInfo(String plek, String pad) {
         if (!mag()) return "{\"ok\":false}";
         try {
             File root = root(plek), f = Bestanden.binnen(root, pad);
@@ -319,7 +318,7 @@ public class BestandenBridge extends KlembordBridge {
         Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, mime == null || mime.isEmpty() ? "*/*" : mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             Intent ch = Intent.createChooser(i, Taal.t(ctx, "Openen met"));
-            if (Build.VERSION.SDK_INT >= 24) ch.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(a, DocOpenActivity.class)});
+            ch.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(a, DocOpenActivity.class)});
             a.startActivity(ch); // altijd de kiezer zonder Tools zelf (Openen met van Tools zou hier weer terugkomen)
         } catch (Throwable e) {
             try { a.startActivity(Intent.createChooser(i, Taal.t(ctx, "Openen met")).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{new android.content.ComponentName(a, DocOpenActivity.class)})); }

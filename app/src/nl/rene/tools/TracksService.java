@@ -332,7 +332,7 @@ public class TracksService extends Service implements LocationListener {
 
     private Notification buildNotif() {
         String txt = notifText();
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         b.setSmallIcon(R.drawable.ic_route)
                 .setContentTitle(paused ? "Route gepauzeerd" : "Route opnemen")
                 .setContentText(txt)
@@ -341,8 +341,7 @@ public class TracksService extends Service implements LocationListener {
         if (paused) b.addAction(new Notification.Action.Builder(null, "Hervatten", svc(ACTION_RESUME, 31)).build());
         else b.addAction(new Notification.Action.Builder(null, "Pauze", svc(ACTION_PAUSE, 32)).build());
         b.addAction(new Notification.Action.Builder(null, "Stoppen", svc(ACTION_STOP, 33)).build());
-        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_LOW);
+        b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
     }
 
@@ -357,7 +356,6 @@ public class TracksService extends Service implements LocationListener {
     }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Route opnemen"), NotificationManager.IMPORTANCE_LOW);
         ch.setDescription("Toont de voortgang tijdens het opnemen van een route");
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);

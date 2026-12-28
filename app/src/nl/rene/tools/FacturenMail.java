@@ -65,9 +65,7 @@ final class FacturenMail {
             if (!uit.contains(t)) uit.add(t);
         }
         if (uit.size() > maxAantal) throw new Exception("Hooguit " + maxAantal + " keer " + wat);
-        StringBuilder b = new StringBuilder(); // geen String.join: dat is er pas vanaf Android 8
-        for (String t : uit) b.append(b.length() > 0 ? ", " : "").append(t);
-        return b.toString();
+        return String.join(", ", uit);
     }
 
     static List<String> delen(String s) {

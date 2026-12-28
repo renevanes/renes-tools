@@ -3,7 +3,7 @@
  * iets deed, dan heb je hem misschien niet gehoord. De speler houdt dat bij; op het tabblad Gemist? vraag je wat je echt
  * hoorde, of zie je wat er vanzelf terugging. De lijst en de instellingen staan op Instellingen van Podcasts. Titels en
  * namen zijn gegevens: esc() en translate="no". */
-function slpData(){ return typeof Android.podSlaap === 'function' ? rdJson(Android.podSlaap(), {}) : {}; }
+function slpData(){ return rdJson(Android.podSlaap(), {}); }
 
 /** "Podcast · gisteren 23:40" Zuiver op de gegevens (de tijd via de regio-helpers). */
 function slpWanneer(r){
@@ -64,11 +64,8 @@ function slpRender(){
 }
 /* Het tabblad Gemist? (teller), de lege melding daar en de korte regel op Luisteren die ernaar wijst */
 function slpStand(open, auto){
-  const n = open + auto, tel = $('#pc-tab-slaap-n'), leeg = $('#pc-slaap-leeg'), meld = $('#pc-slaap-meld'), tab = $('#pc-tab-slaap');
-  // Een oudere app houdt dit niet bij: dan geen tabblad
-  const kan = typeof Android.podSlaap === 'function';
-  if (tab) { tab.hidden = !kan; if (!kan && typeof pcTab !== 'undefined' && pcTab === 'slaap') pcSetTab('listen'); }
-  const uit = kan && slpData().wijze === 'uit', lt = $('#pc-slaap-leeg-t');
+  const n = open + auto, tel = $('#pc-tab-slaap-n'), leeg = $('#pc-slaap-leeg'), meld = $('#pc-slaap-meld');
+  const uit = slpData().wijze === 'uit', lt = $('#pc-slaap-leeg-t');
   if (lt) lt.textContent = uit ? t('Dit staat uit: wat afloopt terwijl je misschien sliep, telt als beluisterd. Aanzetten kan bij de instellingen.')
     : t("Loopt een aflevering af terwijl je misschien sliep (met de slaaptimer, of 's nachts lang doorgespeeld), dan staat hij hier: je kiest dan of je hem echt gehoord hebt.");
   if (tel) tel.textContent = n ? fmtNum(n) : '';
@@ -118,7 +115,6 @@ function psLangInfo(){
   return Object.assign({ aan: true, drempel: 120, van: 20 * 60, tot: 7 * 60 }, slpData().lang || {}, z && z.wijze ? { van: z.van, tot: z.tot } : {});
 }
 function psLangZet(o){
-  if (typeof Android.podLangZet !== 'function') return;
   const i = psLangInfo();
   Android.podLangZet(JSON.stringify(Object.assign({ aan: i.aan !== false, drempel: i.drempel }, o)));
   if ($('#ps-lang')) psLangRender();
@@ -129,7 +125,7 @@ function psLang(){
 }
 function psLangRender(){
   const box = $('#ps-lang'); if (!box) return;
-  const kan = typeof Android.podLangZet === 'function' && (slpData().wijze || 'vragen') !== 'uit';
+  const kan = (slpData().wijze || 'vragen') !== 'uit';
   box.hidden = !kan; if (!kan) return;
   const i = psLangInfo(), aan = i.aan !== false, b = $('#ps-lang-aan');
   b.classList.toggle('on', aan); b.setAttribute('aria-checked', aan ? 'true' : 'false');
@@ -141,7 +137,6 @@ function psLangRender(){
 }
 function psSlpRender(){
   const el = $('#ps-slp-lijst'); if (!el) return;
-  if (typeof Android.podSlaap !== 'function') { $('#ps-slp').hidden = true; return; }
   const d = slpData(), w = d.wijze || 'vragen', plek = d.plek || 'wakker', lijst = (d.lijst || []).slice().reverse();
   $('#ps-slp-wijze').value = w; $('#ps-slp-plek').value = plek;
   $('#ps-slp-plek').disabled = w === 'uit';
@@ -177,7 +172,7 @@ function slpLijstOpen(){ jumpTo('podsetavond'); uiOpenTo($('#ps-slp')); setTimeo
 function sleepSlpToon(){
   const rij = $('#sl-slp-rij'); if (!rij) return;
   const cast = typeof plCast === 'object' && plCast && plCast.active;
-  rij.hidden = slTarget !== 'pod' || typeof Android.podSlaap !== 'function' || !!cast;
+  rij.hidden = slTarget !== 'pod' || !!cast;
   if (rij.hidden) return;
   const w = slpData().wijze || 'vragen';
   $('#sl-slp').value = w;

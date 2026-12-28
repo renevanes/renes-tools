@@ -44,5 +44,5 @@ Zoeken kijkt in alle afspraken, ook van jaren geleden.
 - **Assistent**: bron `agenda` staat standaard uit (`srcDefault`). Aan zetten kan bij Agenda → Instellingen of bij
   Assistent → Gegevens; de assistent zet hem niet zelf aan. Een afspraak van de assistent ("zet … in mijn agenda",
   "maak een afspraak …") gaat na Rene's tik rechtstreeks in de Agenda van Tools via `agendaBewaar` (`aiAgBewaar` in
-  `61b-opdracht-geven.js`), in de agenda die hij op de kaart kiest (standaard de standaardagenda); alleen een app zonder
-  `agendaBewaar` opent nog de agenda-app (`aiCalendarAdd`). `Agenda.gaatOver` is onwaar bij een opdracht om iets te zetten.
+  `61b-opdracht-geven.js`), in de agenda die hij op de kaart kiest (standaard de standaardagenda); staat
+  Agenda uit bij Toepassingen, dan opent de agenda-app (`aiCalendarAdd`). `Agenda.gaatOver` is onwaar bij een opdracht om iets te zetten.

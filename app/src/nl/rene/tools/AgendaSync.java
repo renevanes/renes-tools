@@ -11,7 +11,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -638,19 +637,17 @@ final class AgendaSync {
 
     private static void melding(Context c, Uit u) {
         try {
-            if (Build.VERSION.SDK_INT >= 26) {
-                NotificationManager nm = c.getSystemService(NotificationManager.class);
-                if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
-                    NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Agenda synchroniseren"), NotificationManager.IMPORTANCE_DEFAULT);
-                    ch.setDescription(Taal.t(c, "Als synchroniseren met Google een conflict vindt, niet lukt of wil verwijderen"));
-                    nm.createNotificationChannel(ch);
-                }
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
+                NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Agenda synchroniseren"), NotificationManager.IMPORTANCE_DEFAULT);
+                ch.setDescription(Taal.t(c, "Als synchroniseren met Google een conflict vindt, niet lukt of wil verwijderen"));
+                nm.createNotificationChannel(ch);
             }
             String titel = !u.fout.isEmpty() ? Taal.t(c, "Agenda: synchroniseren lukt niet")
                     : u.n[CONFLICT] > 0 ? Taal.t(c, "Agenda: kies welke versie blijft")
                     : u.n[REM] > 0 ? Taal.t(c, "Agenda: verwijderen wacht op je ok") : Taal.t(c, "Agenda gesynchroniseerd");
             String tekst = !u.fout.isEmpty() ? foutTekst(c, u.fout) : samenvatting(c, u.n);
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+            Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
             Intent i = new Intent(c, MainActivity.class).putExtra("open", "agenda-sync").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             Taal.keep(b, Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT);
             NotifCenter.post(c, MELDING, b.setSmallIcon(R.drawable.ic_notif).setContentTitle(titel).setContentText(tekst)

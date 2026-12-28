@@ -2,18 +2,18 @@
 let historyData = {}, historyPoll = null, historySearchTimer = null, historyExportBusy = false, historyStamp = '', historyPkg = '';
 /* Elke 3 s alleen een klein controlegetal ophalen; de lijst pas opnieuw laden als er iets veranderd is. */
 function historyTick(){
-  let s = ''; try { s = typeof Android.historyStamp === 'function' ? String(Android.historyStamp()) : ''; } catch(e){}
+  let s = ''; try { s = String(Android.historyStamp()); } catch(e){}
   if (!s || s !== historyStamp) loadHistory();
 }
 function enterHistory(){ uiPagNul('hi'); loadHistory(); stopHistoryPoll(); historyPoll = setInterval(historyTick, 3000); }
 function stopHistoryPoll(){ if (historyPoll) clearInterval(historyPoll); historyPoll = null; clearTimeout(historySearchTimer); }
 function loadHistory(){
-  try { historyStamp = typeof Android.historyStamp === 'function' ? String(Android.historyStamp()) : ''; } catch(e){ historyStamp = ''; }
+  try { historyStamp = String(Android.historyStamp()); } catch(e){ historyStamp = ''; }
   let data;
   // Geen lange lijst (wens van Rene, 18-12-2026): één pagina tegelijk. Java geeft de nieuwste N; voor pagina p vragen we
   // (p+1) pagina's en tonen we de laatste. Het aantal (count) van de vorige keer bepaalt hoeveel pagina's er zijn.
   const vooraf = uiPagTot('hi', historyData && historyData.count != null ? historyData.count : 1e9, loadHistory);
-  try { data = JSON.parse(typeof Android.historyListBy === 'function' ? Android.historyListBy($('#history-search').value, historyPkg, vooraf.van + vooraf.g) : Android.historyList($('#history-search').value)); } catch(e){ data = {error:'Geschiedenis laden lukt niet'}; }
+  try { data = JSON.parse(Android.historyListBy($('#history-search').value, historyPkg, vooraf.van + vooraf.g)); } catch(e){ data = {error:'Geschiedenis laden lukt niet'}; }
   renderHistoryApps();
   $('#history-enabled').checked = !!data.enabled;
   $('#history-state').textContent = data.error || (!data.enabled ? 'Bewaren staat uit.' : !data.allowed ? 'Geef Tools meldingentoegang in Android.' : !data.connected ? 'Wachten op de verbinding met Android. Controleer meldingentoegang als dit blijft staan.' : 'Nieuwe meldingen worden bewaard.');
@@ -29,7 +29,7 @@ function loadHistory(){
 }
 /* Filter per app (bijv. WhatsApp of Drive): knoppen met het aantal meldingen, meeste eerst. */
 function renderHistoryApps(){
-  const box = $('#history-apps'); if (!box || typeof Android.historyApps !== 'function') return;
+  const box = $('#history-apps'); if (!box) return;
   let apps = []; try { apps = JSON.parse(Android.historyApps()) || []; } catch(e){}
   if (historyPkg && !apps.some(a => a.package === historyPkg)) historyPkg = '';
   box.style.display = apps.length > 1 ? 'flex' : 'none';

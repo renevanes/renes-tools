@@ -94,7 +94,7 @@ final class BitwardenKluis {
         finally { Arrays.fill(pw, (byte) 0); }
     }
 
-    /** PBKDF2-HMAC-SHA256, één blok van 32 bytes (zelf: de fabriek van Android kent SHA-256 pas vanaf API 26). */
+    /** PBKDF2-HMAC-SHA256, één blok van 32 bytes (zelf: PBEKeySpec wil tekens en geen leeg wachtwoord). */
     static byte[] pbkdf2(byte[] pw, byte[] zout, int iter) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         // Een leeg wachtwoord mag niet als sleutel; HMAC met een lege sleutel is wel gelijk aan een sleutel van nullen.
@@ -291,22 +291,9 @@ final class BitwardenKluis {
         return out;
     }
 
-    /** Base64 zonder java.util.Base64 (minSdk 24). */
+    /** Strenge base64: alleen het gewone alfabet met juiste opvulling. */
     static byte[] b64(String s) throws Fout {
         if (s == null || !s.matches("[A-Za-z0-9+/]*={0,2}") || s.length() % 4 != 0) throw new Fout("formaat");
-        int pad = s.endsWith("==") ? 2 : s.endsWith("=") ? 1 : 0;
-        byte[] out = new byte[s.length() / 4 * 3 - pad];
-        int o = 0, buf = 0, n = 0;
-        for (int i = 0; i < s.length() - pad; i++) {
-            char ch = s.charAt(i);
-            int v = ch >= 'A' && ch <= 'Z' ? ch - 'A' : ch >= 'a' && ch <= 'z' ? ch - 'a' + 26
-                    : ch >= '0' && ch <= '9' ? ch - '0' + 52 : ch == '+' ? 62 : 63;
-            buf = (buf << 6) | v;
-            if (++n == 4) { out[o++] = (byte) (buf >> 16); out[o++] = (byte) (buf >> 8); out[o++] = (byte) buf; buf = 0; n = 0; }
-        }
-        if (n == 3) { out[o++] = (byte) (buf >> 10); out[o++] = (byte) (buf >> 2); }
-        else if (n == 2) { out[o++] = (byte) (buf >> 4); }
-        if (o != out.length) throw new Fout("formaat");
-        return out;
+        try { return java.util.Base64.getDecoder().decode(s); } catch (IllegalArgumentException e) { throw new Fout("formaat"); }
     }
 }

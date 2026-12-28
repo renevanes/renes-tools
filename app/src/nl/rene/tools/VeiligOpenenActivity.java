@@ -10,7 +10,6 @@ import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.net.http.SslError;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -64,7 +63,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * opslag voor de WebView (cookies, cache, websitegegevens), die bij het sluiten en bij het volgende openen helemaal weg
  * gaat. Geen brug naar de app, geen camera, microfoon of locatie, geen downloads, geen andere apps openen, alleen http(s)
  * naar openbare adressen (nooit het toestel of het thuisnetwerk), geen formulieren versturen en niet typen in wachtwoord-,
- * pincode- of nummervelden. JavaScript staat uit; Rene kan het per keer aanzetten. Vraagt Android 9 (eigen opslag per proces).
+ * pincode- of nummervelden. JavaScript staat uit; Rene kan het per keer aanzetten. Eigen opslag per proces.
  * Het proces draait onder dezelfde Linux-gebruiker als Tools: het scheidt de opslag en de brug, het is geen zandbak van Android.
  */
 public class VeiligOpenenActivity extends Activity {
@@ -92,7 +91,6 @@ public class VeiligOpenenActivity extends Activity {
 
     /** In het proces ":veilig", vóór er een WebView is: de vorige sessie wissen en een eigen map voor de WebView kiezen. */
     static void procesStart(Application app) {
-        if (Build.VERSION.SDK_INT < 28) return;
         // Zolang dit proces leeft, houdt het het slot vast: de app wist dan niets (ruimOp); wist de app net, dan wacht dit even
         try { slot = new RandomAccessFile(slotBestand(app), "rw").getChannel(); slot.lock(); } catch (Throwable ignored) { }
         try { wis(app); } catch (Throwable ignored) { }
@@ -150,13 +148,13 @@ public class VeiligOpenenActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle b) {
-        setTheme(Build.VERSION.SDK_INT >= 29 ? android.R.style.Theme_DeviceDefault_DayNight : android.R.style.Theme_DeviceDefault_Light);
+        setTheme(android.R.style.Theme_DeviceDefault_DayNight);
         super.onCreate(b);
         LinkControle.Adres a = adres(b != null ? b.getString(EXTRA_URL) : null);
         if (a == null) a = adres(getIntent().getStringExtra(EXTRA_URL));
-        if (Build.VERSION.SDK_INT < 28 || a == null || !App.procesNaam().endsWith(PROCES)) { finish(); return; }
+        if (a == null || !App.procesNaam().endsWith(PROCES)) { finish(); return; }
         js = b != null ? b.getBoolean(EXTRA_JS, false) : getIntent().getBooleanExtra(EXTRA_JS, false);
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        setRecentsScreenshotEnabled(false);
         try {
             ServiceWorkerController sw = ServiceWorkerController.getInstance();
             ServiceWorkerWebSettings ss = sw.getServiceWorkerWebSettings();
@@ -188,13 +186,12 @@ public class VeiligOpenenActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString().replace("; wv)", ")").replaceAll("Version/[0-9.]+ ", ""));
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false);
-        if (Build.VERSION.SDK_INT >= 26) wv.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        wv.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         wv.setWebViewClient(new Client(this));
         wv.setWebChromeClient(new Chrome(this));
         wv.setDownloadListener((u, agent, cd, mime, len) -> meld(Taal.T("Downloaden kan niet in Veilig openen.")));
         wv.bijBlok = () -> meld(Taal.T("Typen in een wachtwoord-, pincode- of nummerveld kan niet in Veilig openen. Vul hier nooit gegevens in."));
-        if (Build.VERSION.SDK_INT >= 33)
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, (android.window.OnBackInvokedCallback) this::terug);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, (android.window.OnBackInvokedCallback) this::terug);
         toonAdres(a.url());
         wv.loadUrl(a.url());
     }

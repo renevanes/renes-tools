@@ -30,5 +30,4 @@ andere foto, verwijderen van de foto of het document; wisselt mee bij omwisselen
 (`masterPhotoTerug` → `photoRestore`, Activiteiten `photo_restore`; de foto van nu wordt zelf een eerdere versie). **ID-kopie**: per pagina `ops` (na `turn`), voorbeeld via
 `idCopyPreviewBewerkt` (`volg` herkent oude antwoorden, `bron` = zonder bewerking voor de bewerker), mee in het plan van
 `idCopySave` (`IdCopy.bewerkt`, op EDGE); bij een nieuwe pagina meteen het voorstel (alleen bijsnijden of draaien:
-`fbVormVoorstel`), met Bijsnijden en rechtzetten (`#id-bewerk`) om het aan te passen of terug te draaien. Een oudere app
-zonder die brugfuncties: de knoppen blijven weg. Tests: `FotoOpsTest`, `tests/ui/foto-bewerken.test.js`.
+`fbVormVoorstel`), met Bijsnijden en rechtzetten (`#id-bewerk`) om het aan te passen of terug te draaien. Tests: `FotoOpsTest`, `tests/ui/foto-bewerken.test.js`.

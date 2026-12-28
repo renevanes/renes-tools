@@ -2101,15 +2101,14 @@ final class Nieuws {
         try {
             android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (!aan) { nm.cancel(nr); return; }
-            if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+            if (nm.getNotificationChannel(CHANNEL) == null) {
                 android.app.NotificationChannel ch = new android.app.NotificationChannel(CHANNEL, Taal.t(c, "Nieuws: uitgelogd"), android.app.NotificationManager.IMPORTANCE_DEFAULT);
                 ch.setDescription(Taal.t(c, "Als je bij een nieuwssite met inloggen (zoals AI Report) bent uitgelogd"));
                 nm.createNotificationChannel(ch);
             }
             String titel = Taal.fill(Taal.t(c, "Uitgelogd bij {naam}"), "naam", naam);
             String tekst = Taal.t(c, "Tik om opnieuw in te loggen. Tot dan kan Tools de artikelen van deze site niet goed lezen.");
-            android.app.Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26
-                    ? new android.app.Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new android.app.Notification.Builder(c);
+            android.app.Notification.Builder b = new android.app.Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
             android.content.Intent i = new android.content.Intent(c, MainActivity.class).putExtra("open", "nieuws").addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
             Taal.keep(b, android.app.Notification.EXTRA_TITLE, android.app.Notification.EXTRA_TEXT, android.app.Notification.EXTRA_BIG_TEXT);
             NotifCenter.post(c, nr, b.setSmallIcon(R.drawable.ic_notif).setContentTitle(titel).setContentText(tekst)

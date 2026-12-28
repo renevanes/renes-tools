@@ -10,8 +10,7 @@ function agsRichtingTekst(r){
   return t('Synchroniseren staat uit. Afspraken in een agenda van je telefoon gaan nog steeds via die agenda naar Google.');
 }
 
-function agsKan(){ return typeof Android.agendaSyncStaat === 'function'; }
-function agsLaad(){ agsData = agsKan() ? (rdJson(Android.agendaSyncStaat(), {}) || {}) : {}; return agsData; }
+function agsLaad(){ agsData = rdJson(Android.agendaSyncStaat(), {}) || {}; return agsData; }
 function agsKort(){ return (agStaat && agStaat.sync) || (agsData && agsData.kort) || {}; }
 
 /** Korte stand voor de rij op Instellingen van Agenda en de regel op het scherm Agenda. */
@@ -32,7 +31,6 @@ function agsElkeTekst(m){
 function agsRender(){
   const d = agsLaad();
   if (!$('#ags-stand-t')) return; // het scherm is nog niet geopend (ui-later)
-  if (!agsKan()) { uiHtml($('#ags-stand-t'), esc(t('Installeer de nieuwste versie van Tools om te synchroniseren.'))); return; }
   const cfg = d.cfg || {}, kort = d.kort || {};
   $('#ags-toestem').hidden = !!(d.perm && (d.schrijf || cfg.richting === 'van'));
   // welke kant op
@@ -143,23 +141,21 @@ function agsConflicten(d){
   $('#ags-con-lijst').querySelectorAll('.ags-con button').forEach(b => b.addEventListener('click', () => agsKies(b.closest('.ags-con').dataset.id, b.dataset.k)));
 }
 function agsKies(id, keuze){
-  if (typeof Android.agendaSyncKies !== 'function') return;
   const r = rdJson(Android.agendaSyncKies(id, keuze), {});
   if (!r || !r.ok) { toast((r && r.fout) || t('Opslaan lukte niet.')); return; }
   toast(keuze === 'tools' ? t('De versie van Tools blijft') : keuze === 'google' ? t('De versie van Google blijft') : t('Beide versies blijven'));
   agsVernieuw();
 }
 function agsVernieuw(){
-  if (typeof Android.agendaStaat === 'function') agStaat = rdJson(Android.agendaStaat(), agStaat) || agStaat;
+  agStaat = rdJson(Android.agendaStaat(), agStaat) || agStaat;
   if (current === 'agsync') agsRender();
   else if (current === 'agaset') agSetRender();
   else if (current === 'agenda') { agSyncRegel(); const z = $('#ag-zoek'); if (z && !z.value.trim()) agLaad(); }
 }
 
 function agsZet(wat){
-  if (typeof Android.agendaSyncZet !== 'function') return;
   agsData = rdJson(Android.agendaSyncZet(JSON.stringify(wat)), agsData) || agsData;
-  if (typeof Android.agendaStaat === 'function') agStaat = rdJson(Android.agendaStaat(), agStaat) || agStaat;
+  agStaat = rdJson(Android.agendaStaat(), agStaat) || agStaat;
   agsRender();
 }
 function agsSchakel(sleutel, b){ const aan = b.getAttribute('aria-checked') !== 'true'; agsZet({ [sleutel]: aan }); }
@@ -199,7 +195,7 @@ function agsKalKies(v){ agsWijzig({ kal: v }); }
 
 /** Nu synchroniseren (met de hand, of stil bij openen). rem: '' | 'wis' | 'los'. */
 function agsNu(rem, waarom){
-  if (typeof Android.agendaSyncNu !== 'function' || agsLoopt) return;
+  if (agsLoopt) return;
   const stil = waarom === 'open';
   if (!Android.agendaSyncNu(stil ? 'open' : 'hand', rem || '')) { if (!stil) toast(t('Er loopt al een ronde.')); return; }
   agsLoopt = true;
@@ -233,7 +229,7 @@ function agSyncRegel(){
 }
 function agSyncBijOpenen(){
   const s = agsKort();
-  if (!s.aan || s.open === false || s.bezig || typeof Android.agendaSyncNu !== 'function') return;
+  if (!s.aan || s.open === false || s.bezig) return;
   if (s.laatst && Date.now() - s.laatst < 5 * 60_000) return;
   agsNu('', 'open');
 }

@@ -7,8 +7,7 @@
  */
 const bvd = { app: '', stand: null };
 
-function bvdKan(){ return typeof Android.bvDns === 'function'; }
-function bvdStand(){ bvd.stand = bvdKan() ? (rdJson(Android.bvDns(), {}) || {}) : {}; return bvd.stand; }
+function bvdStand(){ bvd.stand = rdJson(Android.bvDns(), {}) || {}; return bvd.stand; }
 
 /* Waarom hij uit staat, in vaste woorden (uitReden van Java) */
 function bvdUitWaarom(r){
@@ -97,8 +96,8 @@ function bvdaPag(){ let el = $('#bvda-pag'); if (!el) { el = document.createElem
 
 /* ---- microfoon en camera ---- */
 function bvgRender(){
-  const r = typeof Android.bvGebruik === 'function' ? (rdJson(Android.bvGebruik(), {}) || {}) : {}, lijst = r.lijst || [], st = bvdStand();
-  $('#bvg-stand').textContent = !st.kan ? t('Dit werkt vanaf Android 10, met de nieuwste versie van Tools.')
+  const r = rdJson(Android.bvGebruik(), {}) || {}, lijst = r.lijst || [], st = bvdStand();
+  $('#bvg-stand').textContent = !st.kan ? t('Dit kan niet in deze versie van de app')
     : !r.loopt ? t('Tools houdt dit alleen bij zolang de Servercontrole aan staat.')
     : !r.toegang ? t('Geef Tools Toegang tot gebruik (bij Dataverbruik per app) om ook de app te zien die toen in beeld was.') : '';
   $('#bvg-dns').hidden = !st.kan || !!r.loopt;

@@ -1,6 +1,6 @@
 // Avondmodus op afroep (wens van Rene, 14-12-2026): volume en scherm meteen zacht, ook overdag; aan en uit met de tegel
 // Avondmodus in het menu ⋯ van de grote speler (niet op de voorkant) en op Instellingen van Podcasts → Avond en slapen, met een eigen herhaalkeuze die een
-// aflevering krijgt die je kiest terwijl hij aan staat. Niet met een oudere app.
+// aflevering krijgt die je kiest terwijl hij aan staat.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -49,11 +49,6 @@ const { chromium } = require('playwright');
     await pg.click('#ps-avm-aan'); await pg.waitForTimeout(150);
     ok(await pg.getAttribute('#ps-avm-aan', 'aria-checked') === 'false', 'weer uit');
 
-    // Oudere app: geen knop en geen kaart
-    await pg.evaluate(() => { Android.avondmodus = undefined; psRender(); plOpen(); plRender(true); plMenu(); }); await pg.waitForTimeout(150);
-    ok(!(await tegel()), 'oudere app: geen tegel Avondmodus');
-    await pg.evaluate(() => closeSheet());
-    ok(await pg.evaluate(() => $('#ps-avm').hidden), 'oudere app: geen kaart');
     await pg.close();
   }
   await b.close();

@@ -63,7 +63,7 @@ function fmStartRender(def,sections){
   if(rvKaart){$('#fm-richting-wrap').hidden=!ontv;if(!ontv)uiTab('#fm-richting','vragen');
     const n=ontv&&typeof rvConceptenLijst==='function'?rvConceptenLijst().length:0;
     $('#fm-ontvangen-stand').textContent=n?tn(n,'Eén bewaard concept','{n} bewaarde concepten'):t('Nog geen bewaarde concepten');
-    $('#fm-ontv-vast').hidden=!(typeof Android.masterFormProfile==='function');$('#fm-ontv-vast').disabled=fm.busy;}
+    $('#fm-ontv-vast').hidden=false;$('#fm-ontv-vast').disabled=fm.busy;}
 }
 function fmInvoer(f){
   const label=document.createElement('label');label.className='f';label.htmlFor='pff-v-'+f.id;label.textContent=f.label+(f.required?' *':'');
@@ -222,7 +222,6 @@ function fmConceptStand(){
 }
 function fmConceptOpslaan(stil){
   if(!fm.id||fm.busy)return false;
-  if(typeof Android.pdfFormConceptSave!=='function'){if(!stil){fm.conceptFout=t('Installeer de nieuwste APK om tussentijds op te slaan.');fmConceptStand();}return false;}
   const data=fmConceptData();
   let r;try{r=JSON.parse(Android.pdfFormConceptSave(fm.id,JSON.stringify(data))||'{}');}catch(e){r={error:t('Opslaan is niet gelukt. Probeer het nog eens.')};}
   if(r.error||!r.t){fm.conceptFout=r.error||t('Opslaan is niet gelukt. Probeer het nog eens.');fmConceptStand();if(!stil)toast(fm.conceptFout);return false;}
@@ -236,10 +235,10 @@ function fmConceptOpslaan(stil){
 }
 /* Vanzelf opslaan bij een andere stap en bij weggaan, als er iets ingevuld is en er iets veranderde. */
 function fmConceptVanzelf(){if(fm.id&&!fm.busy&&fmNietBewaard()&&(fmDirty()||fm.opgeslagen))return fmConceptOpslaan(true);return !fmNietBewaard()&&!!fm.opgeslagen;}
-function fmConceptWeg(){if(typeof Android.pdfFormConceptDelete==='function')Android.pdfFormConceptDelete(fm.id);fm.opgeslagen=0;fm.conceptFout='';}
+function fmConceptWeg(){Android.pdfFormConceptDelete(fm.id);fm.opgeslagen=0;fm.conceptFout='';}
 /* Het opgeslagen concept van dit formulier inlezen (na fmInit). Alleen bekende velden, als tekst. */
 function fmConceptLaad(){
-  if(!fm.id||typeof Android.pdfFormConceptLoad!=='function')return;
+  if(!fm.id)return;
   let r;try{r=JSON.parse(Android.pdfFormConceptLoad(fm.id)||'{}');}catch(e){r={};}
   if(r.error){fm.conceptFout=r.error;return;}
   if(!r.values||typeof r.values!=='object')return;
@@ -259,7 +258,6 @@ function fmPreview(){
   uiWachtTekst($('#pff-preview-status'),t('Voorbeeld laden…'));
   $('#pff-maak').disabled=true;
   fm.previewToken=String(++fm.token);
-  if(typeof Android.pdfFormPreview!=='function'){$('#pff-preview-status').textContent=t('Installeer de nieuwste APK om formulieren in te vullen.');return;}
   Android.pdfFormPreview(fm.id,fm.page,fm.previewToken);
 }
 // Het voorbeeld vergroten met de vaste set (docZoom, kern/web/script/beeldzoom.js); een andere pagina houdt de vergroting

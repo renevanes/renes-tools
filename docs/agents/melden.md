@@ -12,7 +12,7 @@ Scherm `s-melden` (`57-melden.html`, `89-melden.js`, prefix `pm`; Java `Melding`
 - **Soort** (`#pm-soort`, `PM_SOORT`, Java `Melding.SOORTEN`): probleem (standaard), idee, verbetering of uitbreiding. De
   melding zegt `Soort:` en een regel `Voor Claude:` (`Melding.opdracht`): bij een probleem de oorzaak zoeken en oplossen,
   bij de rest eerst een voorstel uitwerken en Rene laten kiezen (zoals de werkwijze: keuzes als beslissingskaart). Het
-  foutlogboek gaat standaard alleen bij een probleem mee. Een oudere app zonder `soort` maakt er een probleem van.
+  foutlogboek gaat standaard alleen bij een probleem mee.
 - **Inhoud** (`Melding.tekst`): code `M-XXXXX`, versie, toestel, wat Rene schreef (door `Logboek.schoon`), tool, scherm,
   de weg ernaartoe, gekozen tabbladen (alleen namen, `Melding.id`), het foutlogboek van de laatste `LOG_UREN` (opgeschoond)
   en, als Rene het aan laat, de gegevens van de tool **als kenmerken**: een letter + 6 hex van SHA-256 met het zout van

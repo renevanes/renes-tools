@@ -18,7 +18,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
-import android.os.Build;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -57,15 +56,13 @@ final class Solo {
         if (on) s.add(tool); else s.remove(tool);
         prefs(c).edit().putStringSet("tools", s).apply();
         if (!on) MainActivity.closeSolo(tool);
-        if (Build.VERSION.SDK_INT >= 25) {
-            try {
-                ShortcutManager sm = c.getSystemService(ShortcutManager.class);
-                if (sm != null) {
-                    if (on) sm.enableShortcuts(Collections.singletonList("solo-" + tool));
-                    else sm.disableShortcuts(Collections.singletonList("solo-" + tool), "Deze losse app staat uit (Tools → Instellingen)");
-                }
-            } catch (Exception ignored) { }
-        }
+        try {
+            ShortcutManager sm = c.getSystemService(ShortcutManager.class);
+            if (sm != null) {
+                if (on) sm.enableShortcuts(Collections.singletonList("solo-" + tool));
+                else sm.disableShortcuts(Collections.singletonList("solo-" + tool), "Deze losse app staat uit (Tools → Instellingen)");
+            }
+        } catch (Exception ignored) { }
     }
 
     static Intent intent(Context c, String tool, String label, String color, String glyph) {
@@ -92,7 +89,6 @@ final class Solo {
     /** Losse app op het startscherm zetten. Geeft "" bij succes, anders een melding. */
     static String pin(Context c, String tool, String label, String color, String glyph) {
         if (!allowed(c, tool)) return "Zet deze losse app eerst aan bij Instellingen";
-        if (Build.VERSION.SDK_INT < 26) return "Losse apps op het startscherm kan vanaf Android 8";
         ShortcutManager sm = c.getSystemService(ShortcutManager.class);
         if (sm == null || !sm.isRequestPinShortcutSupported()) return "Je startscherm ondersteunt geen snelkoppelingen";
         String l = label == null || label.isEmpty() ? "Tool" : label;

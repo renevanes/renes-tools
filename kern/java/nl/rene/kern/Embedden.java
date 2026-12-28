@@ -22,7 +22,7 @@ import java.util.concurrent.CountDownLatch;
  * De vragende app controleert op zijn beurt de aanbieder: pakketnaam en certificaat ({@link #vraag}), zodat zijn
  * teksten nooit naar een andere app gaan die dezelfde naam voor de provider opeist.
  *
- * De vragende app zet in zijn manifest (Android 11+ ziet hij de aanbieder anders niet):
+ * De vragende app zet in zijn manifest (anders ziet hij de aanbieder niet):
  * {@code <queries><provider android:authorities="<pakket van de aanbieder>.kern.embedden" /></queries>}
  */
 public final class Embedden {

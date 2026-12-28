@@ -14,7 +14,6 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.wifi.WifiManager;
-import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 
@@ -55,7 +54,7 @@ public class ModelDownloadService extends Service {
         QUEUED.add(id);
         Intent i = new Intent(c, ModelDownloadService.class).putExtra("id", id);
         try {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+            c.startForegroundService(i);
         } catch (Exception e) {
             QUEUED.remove(id);
             failed(c,id,"Android staat het downloaden nu niet toe; probeer het zo opnieuw");
@@ -71,7 +70,7 @@ public class ModelDownloadService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         createChannel(this);
-        if (!Fg.start(this, NOTIF_ID, notif("Model downloaden", "Bezig…", -1), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, 29)) {
+        if (!Fg.start(this, NOTIF_ID, notif("Model downloaden", "Bezig…", -1), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)) {
             boolean running; synchronized (queue) { running = worker != null; }
             if (!running) {
                 String id = intent == null ? null : intent.getStringExtra("id");
@@ -273,9 +272,8 @@ public class ModelDownloadService extends Service {
         } catch (Throwable t) { return true; } // niet te zien: voorzichtig (geen databundel gebruiken)
     }
 
-    /** Zit de telefoon in het buitenland op een netwerk met roaming? (Android 9+; daarvoor niet te zien.) */
+    /** Zit de telefoon in het buitenland op een netwerk met roaming? (daarvoor niet te zien.) */
     static boolean roaming(Context c) {
-        if (Build.VERSION.SDK_INT < 28) return false;
         try {
             ConnectivityManager cm = (ConnectivityManager) c.getSystemService(CONNECTIVITY_SERVICE);
             android.net.Network n = cm == null ? null : cm.getActiveNetwork();
@@ -296,7 +294,7 @@ public class ModelDownloadService extends Service {
     }
 
     private Notification notif(String title, String text, int pct) {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         Intent i = new Intent(this, MainActivity.class).putExtra("open", "models").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text).setOngoing(true).setOnlyAlertOnce(true)
                 .setContentIntent(android.app.PendingIntent.getActivity(this, 49, i, android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT));
@@ -305,7 +303,6 @@ public class ModelDownloadService extends Service {
     }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Modellen downloaden"), NotificationManager.IMPORTANCE_LOW);
         ch.setDescription("Voortgang als de app zelf een AI-model downloadt");
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);

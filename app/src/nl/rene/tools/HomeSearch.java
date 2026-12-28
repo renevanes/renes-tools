@@ -88,7 +88,7 @@ final class HomeSearch {
             case "sound": act = Settings.ACTION_SOUND_SETTINGS; break;
             case "battery": act = Intent.ACTION_POWER_USAGE_SUMMARY; break;
             case "apps": act = Settings.ACTION_APPLICATION_SETTINGS; break;
-            case "notif": act = android.os.Build.VERSION.SDK_INT >= 26 ? "android.settings.ALL_APPS_NOTIFICATION_SETTINGS" : Settings.ACTION_SETTINGS; break;
+            case "notif": act = "android.settings.ALL_APPS_NOTIFICATION_SETTINGS"; break;
             case "location": act = Settings.ACTION_LOCATION_SOURCE_SETTINGS; break;
             case "security": act = Settings.ACTION_SECURITY_SETTINGS; break;
             case "storage": act = Settings.ACTION_INTERNAL_STORAGE_SETTINGS; break;

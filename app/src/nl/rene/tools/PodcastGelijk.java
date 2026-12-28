@@ -5,7 +5,7 @@ import org.json.JSONObject;
 /**
  * Volume gelijk houden binnen een aflevering (wens van Rene, 04-12-2026: "een reclameblok dat harder is, of een stem die
  * de ene keer harder en de andere keer zachter is, zodat ik niet telkens het volume hoef aan te passen"). Tijdens het
- * afspelen hangt de speler een compressor aan het geluid (DynamicsProcessing van Android 9+, PodcastGelijkEffect):
+ * afspelen hangt de speler een compressor aan het geluid (DynamicsProcessing, PodcastGelijkEffect):
  * langzaam gelijktrekken (wat harder is dan de drempel gaat omlaag, daarna alles samen omhoog: zachte stemmen komen
  * dichterbij), stiltes stil houden (onder de stiltegrens niet versterken) en snel pieken afvangen (een begrenzer). Alleen
  * het geluid op deze telefoon; niets wordt opgeslagen of verstuurd.

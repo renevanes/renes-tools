@@ -4,6 +4,7 @@ import nl.rene.kern.Taal;
 
 import android.app.Notification;
 import android.app.Service;
+import android.content.pm.ServiceInfo;
 import android.os.Build;
 
 /**
@@ -13,11 +14,13 @@ import android.os.Build;
 final class Fg {
     private Fg() { }
 
-    /** type = ServiceInfo.FOREGROUND_SERVICE_TYPE_*, of 0. Geeft false als Android het niet toestaat. */
-    static boolean start(Service s, int id, Notification n, int type, int minSdkForType) {
+    /** Het soort "bijzonder gebruik" bestaat pas vanaf Android 14; daarvoor zonder soort. */
+    static final int SPECIAAL = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE;
+
+    /** type = ServiceInfo.FOREGROUND_SERVICE_TYPE_*. Geeft false als Android het niet toestaat. */
+    static boolean start(Service s, int id, Notification n, int type) {
         try {
-            if (type != 0 && Build.VERSION.SDK_INT >= minSdkForType) s.startForeground(id, Taal.n(s, n), type);
-            else s.startForeground(id, Taal.n(s, n));
+            s.startForeground(id, Taal.n(s, n), type);
             Afsluiting.loopt(s, true); // stopt het proces nu, dan is te zien wat er afgebroken werd (onDestroy meldt het af)
             return true;
         } catch (Exception e) {

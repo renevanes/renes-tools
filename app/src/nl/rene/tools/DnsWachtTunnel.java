@@ -2,7 +2,6 @@ package nl.rene.tools;
 
 import nl.rene.kern.Taal;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraManager;
@@ -32,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * De Servercontrole als "tunnel" van {@link VpnSvc} (Android 10+): een lokale VPN met alleen het nep-adres van de
+ * De Servercontrole als "tunnel" van {@link VpnSvc}: een lokale VPN met alleen een zelfgekozen adres als
  * DNS-server ({@link DnsWacht#DNS_ADRES}). Elke opzoekvraag van een app komt hier binnen; Tools noteert welke app welke naam
  * opzoekt (Android zegt bij welke app de vraag hoort) en stuurt de vraag ongewijzigd door via het gewone netwerk
  * ({@link DnsResolver#rawQuery}, dus ook via Privé-DNS van dat netwerk). Het antwoord gaat terug naar de app. Ander
@@ -47,7 +46,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * verwerking daarvan gaat naar de eigen draad ({@code uitvoer}).
  * Het doorsturen zelf wacht nooit op een slot: wat er opgezocht werd, gaat via een wachtrij naar het logboek.
  */
-@TargetApi(29)
 final class DnsWachtTunnel implements VpnBackend {
     private final VpnSvc s;
     private final int gen;

@@ -20,7 +20,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
@@ -122,11 +121,9 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         th = new HandlerThread("pdf-view");
         th.start();
         bg = new Handler(th.getLooper());
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        getWindow().setDecorFitsSystemWindows(false);
         buildUi();
-        if (Build.VERSION.SDK_INT >= 33)
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, (android.window.OnBackInvokedCallback) this::back);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, (android.window.OnBackInvokedCallback) this::back);
         load(getIntent(), null);
     }
 
@@ -141,7 +138,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true);
         ib.setBackgroundResource(tv.resourceId);
         ib.setLayoutParams(new LinearLayout.LayoutParams(px(48), px(48)));
-        if (Build.VERSION.SDK_INT >= 26) ib.setTooltipText(label);
+        ib.setTooltipText(label);
         return ib;
     }
 
@@ -266,12 +263,10 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
 
     private void applyInsets(WindowInsets ins) {
         int l, r;
-        if (Build.VERSION.SDK_INT >= 30) {
-            android.graphics.Insets s = ins.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            insetTop = s.top; insetBottom = s.bottom; l = s.left; r = s.right;
-            android.graphics.Insets ime = ins.getInsets(WindowInsets.Type.ime());
-            insetBottom = Math.max(insetBottom, ime.bottom);
-        } else { insetTop = ins.getSystemWindowInsetTop(); insetBottom = ins.getSystemWindowInsetBottom(); l = ins.getSystemWindowInsetLeft(); r = ins.getSystemWindowInsetRight(); }
+        android.graphics.Insets s = ins.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+        insetTop = s.top; insetBottom = s.bottom; l = s.left; r = s.right;
+        android.graphics.Insets ime = ins.getInsets(WindowInsets.Type.ime());
+        insetBottom = Math.max(insetBottom, ime.bottom);
         bar.setPadding(l + px(4), insetTop, r + px(4), 0);
         searchBar.setPadding(l + px(4), insetTop, r + px(4), 0);
         bar.setMinimumHeight(insetTop + px(56));
@@ -310,7 +305,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         alleenKijken = alleenKijken || i.getBooleanExtra(EXTRA_ALLEEN_KIJKEN, false); // blijft gelden, ook na een nieuwe intent
         if (alleenKijken) {
             shareBtn.setVisibility(View.GONE);
-            if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+            setRecentsScreenshotEnabled(false);
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         }
         String rk = i.getStringExtra(EXTRA_REEKS);
@@ -320,7 +315,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         String k = i.getStringExtra(EXTRA_KLUIS);
         kluisId = k != null && kluisPad && k.matches("[a-z0-9]{6,24}") ? k : "";
         if (kluisPad) { // niet in "recente apps" en geen schermafbeeldingen van een kluisdocument
-            if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+            setRecentsScreenshotEnabled(false);
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         }
         spin.setVisibility(View.VISIBLE);
@@ -560,7 +555,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         reeksKnoppen();
         View top = searchOn ? searchBar : bar;
         top.animate().translationY(on ? 0 : -top.getHeight()).setDuration(180).start();
-        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+        if (getWindow().getInsetsController() != null) {
             android.view.WindowInsetsController c = getWindow().getInsetsController();
             if (on) c.show(WindowInsets.Type.systemBars());
             else { c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); c.hide(WindowInsets.Type.systemBars()); }
@@ -760,8 +755,7 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
         boolean terug = weg; weg = false;
         if (bij == 0 || !Lock.active(this)) return;
         // Met app-slot ook hier niet zichtbaar in "recente apps" (net als de app zelf)
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
-        else getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        setRecentsScreenshotEnabled(false);
         // Na het opnieuw starten van de app (proces weg) is het slot dicht: eerst ontgrendelen in de app
         if (bij < 0) { naarSlot(); return; }
         // Intussen te lang weg geweest (naar huis, andere app)? Dan terug naar de app, die op slot gaat.
@@ -802,9 +796,8 @@ public class PdfViewActivity extends Activity implements PdfView.Host {
                 ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 ClipData clip = ClipData.newPlainText("PDF pagina " + (p + 1), t);
                 // Een document (ook uit de kluis) kan gevoelig zijn: niet als voorbeeld van het klembord tonen
-                if (Build.VERSION.SDK_INT >= 33) { android.os.PersistableBundle ex = new android.os.PersistableBundle(); ex.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true); clip.getDescription().setExtras(ex); }
+                android.os.PersistableBundle ex = new android.os.PersistableBundle(); ex.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true); clip.getDescription().setExtras(ex);
                 if (cm != null) cm.setPrimaryClip(clip);
-                if (Build.VERSION.SDK_INT < 33) Toast.makeText(this, Taal.tx(this, "Tekst van pagina " + (p + 1) + " gekopieerd"), Toast.LENGTH_SHORT).show();
             });
         })), "pdf-text").start();
     }

@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -74,7 +73,7 @@ public class BankLinkActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle b) {
-        setTheme(Build.VERSION.SDK_INT >= 29 ? android.R.style.Theme_DeviceDefault_DayNight : android.R.style.Theme_DeviceDefault_Light);
+        setTheme(android.R.style.Theme_DeviceDefault_DayNight);
         super.onCreate(b);
         // Geen schermafdrukken, schermopnames of voorbeeld in "recente apps"
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -377,7 +376,7 @@ public class BankLinkActivity extends Activity {
                     i.setClipData(null);
                     i.addCategory(Intent.CATEGORY_BROWSABLE);
                     i.setComponent(null);
-                    if (Build.VERSION.SDK_INT >= 15) i.setSelector(null);
+                    i.setSelector(null);
                     String pkg = i.getPackage();
                     if (pkg == null) { android.content.pm.ResolveInfo ri = a.getPackageManager().resolveActivity(i, 0); if (ri != null && ri.activityInfo != null) pkg = ri.activityInfo.packageName; }
                     if (BankLink.appToegestaan(pkg, a.bank)) { i.setPackage(pkg); a.appGeopend = System.currentTimeMillis(); a.startActivity(i); }

@@ -112,8 +112,7 @@ public class App extends Application {
     static String procesNaam() {
         String n = null;
         try {
-            if (Build.VERSION.SDK_INT >= 28) n = Application.getProcessName();
-            else try (java.io.FileInputStream in = new java.io.FileInputStream("/proc/self/cmdline")) { n = new String(SelfTest.readAll(in), StandardCharsets.UTF_8).trim(); }
+            n = Application.getProcessName();
         } catch (Throwable ignored) { }
         return n == null ? "" : n.replace("\0", "");
     }

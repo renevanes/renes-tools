@@ -3,7 +3,6 @@ package nl.rene.tools;
 import nl.rene.kern.Lock;
 
 import android.content.Context;
-import android.os.Build;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
@@ -188,8 +187,7 @@ final class Bank {
         if (auth) {
             b.setUserAuthenticationRequired(true);
             b.setInvalidatedByBiometricEnrollment(false); // een vingerafdruk erbij maakt de gegevens niet onleesbaar
-            if (Build.VERSION.SDK_INT >= 30) b.setUserAuthenticationParameters(KEY_SECONDS, KeyProperties.AUTH_BIOMETRIC_STRONG | KeyProperties.AUTH_DEVICE_CREDENTIAL);
-            else b.setUserAuthenticationValidityDurationSeconds(KEY_SECONDS);
+            b.setUserAuthenticationParameters(KEY_SECONDS, KeyProperties.AUTH_BIOMETRIC_STRONG | KeyProperties.AUTH_DEVICE_CREDENTIAL);
         }
         g.init(b.build());
         return g.generateKey();
@@ -317,13 +315,9 @@ final class Bank {
             if (k == null) return false;
             javax.crypto.SecretKeyFactory f = javax.crypto.SecretKeyFactory.getInstance(k.getAlgorithm(), "AndroidKeyStore");
             android.security.keystore.KeyInfo i = (android.security.keystore.KeyInfo) f.getKeySpec(k, android.security.keystore.KeyInfo.class);
-            if (Build.VERSION.SDK_INT >= 31) return i.getSecurityLevel() != KeyProperties.SECURITY_LEVEL_SOFTWARE;
-            return insideHw(i);
+            return i.getSecurityLevel() != KeyProperties.SECURITY_LEVEL_SOFTWARE;
         } catch (Throwable t) { return false; }
     }
-
-    @SuppressWarnings("deprecation")
-    private static boolean insideHw(android.security.keystore.KeyInfo i) { return i.isInsideSecureHardware(); }
 
     // ---------- importeren (bestanden kiezen of automatisch bij de bank) ----------
 

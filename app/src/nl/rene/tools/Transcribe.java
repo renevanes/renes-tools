@@ -373,17 +373,15 @@ final class Transcribe {
         for (String f : FOLDERS) scan(new File(root, f), 2, paths);
         String extra = prefs(c).getString("folder", "");
         if (!extra.isEmpty()) scan(new File(extra), 3, paths);
-        if (Build.VERSION.SDK_INT >= 29) {
-            String[] cols = {MediaStore.Audio.Media.DATA};
-            String sel = MediaStore.Audio.Media.RELATIVE_PATH + " LIKE ? OR " + MediaStore.Audio.Media.RELATIVE_PATH + " LIKE ?";
-            try (Cursor cur = c.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols, sel,
-                    new String[]{"%Call%", "%call%"}, null)) {
-                if (cur != null) while (cur.moveToNext()) {
-                    String p = cur.getString(0);
-                    if (p != null && isAudio(p) && new File(p).isFile() && !recent(new File(p))) paths.add(p);
-                }
-            } catch (Exception ignored) { }
-        }
+        String[] cols = {MediaStore.Audio.Media.DATA};
+        String sel = MediaStore.Audio.Media.RELATIVE_PATH + " LIKE ? OR " + MediaStore.Audio.Media.RELATIVE_PATH + " LIKE ?";
+        try (Cursor cur = c.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols, sel,
+                new String[]{"%Call%", "%call%"}, null)) {
+            if (cur != null) while (cur.moveToNext()) {
+                String p = cur.getString(0);
+                if (p != null && isAudio(p) && new File(p).isFile() && !recent(new File(p))) paths.add(p);
+            }
+        } catch (Exception ignored) { }
         List<File> out = new ArrayList<>();
         for (String p : paths) out.add(new File(p));
         out.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));

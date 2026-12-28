@@ -30,8 +30,7 @@ SERVER=$!
 trap 'kill $SERVER 2>/dev/null; rm -rf "$WERK"' EXIT
 sleep 1
 
-SDK=$(sh_ getprop ro.build.version.sdk)
-START=start-foreground-service; [ "${SDK:-0}" -lt 26 ] && START=startservice
+START=start-foreground-service
 # De sessie van de speler in dumpsys media_session: toestand (3 = speelt), soort volume en het niveau
 sessie() {
   sh_ dumpsys media_session > "$UIT/speler-sessie.txt"
@@ -110,7 +109,7 @@ meet "speler scherm: $(sh_ dumpsys power | sed -n 's/.*mWakefulness=\([A-Za-z]*\
 druk "scherm uit, omhoog" 24 3
 druk "scherm uit, omlaag" 25 2
 # Vergrendelscherm (scherm aan, niet ontgrendeld); met een pincode waar dat kan
-if [ "${SDK:-0}" -ge 26 ]; then sh_ locksettings set-pin 1234 >/dev/null; fi
+sh_ locksettings set-pin 1234 >/dev/null
 sh_ input keyevent 223 >/dev/null; sleep 1; sh_ input keyevent 224 >/dev/null; sleep 2
 meet "speler vergrendelscherm: $(sh_ dumpsys window | grep -o -i -E '(isKeyguardShowing|mShowingLockscreen|KeyguardShowing|mKeyguardShowing)=(true|false)' | head -2 | tr '\n' ' ')"
 druk "vergrendelscherm, omhoog" 24 3
@@ -121,5 +120,5 @@ meet "speler knoppen: $([ "$ECHT" = ja ] && echo 'als echte knop (sendevent)' ||
 t=$(speel e00000000000000a2) && meet "speler start (warm, stream): ${t} ms tot spelen"
 # Wat de app zelf mat
 sh_ "grep -rh 'start: ' /data/data/$PKG/files/ 2>/dev/null | tail -3" | sed 's/^/speler logboek: /' | tee -a "$METINGEN"
-[ "${SDK:-0}" -ge 26 ] && sh_ locksettings clear --old 1234 >/dev/null
+sh_ locksettings clear --old 1234 >/dev/null
 exit 0

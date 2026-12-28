@@ -126,9 +126,9 @@ final class Auto {
 
     static boolean locOk(Context c) { return granted(c, Manifest.permission.ACCESS_FINE_LOCATION) || granted(c, Manifest.permission.ACCESS_COARSE_LOCATION); }
     static boolean fineOk(Context c) { return granted(c, Manifest.permission.ACCESS_FINE_LOCATION); }
-    static boolean bgLocOk(Context c) { return Build.VERSION.SDK_INT < 29 || granted(c, Manifest.permission.ACCESS_BACKGROUND_LOCATION); }
-    static boolean btOk(Context c) { return Build.VERSION.SDK_INT < 31 || granted(c, Manifest.permission.BLUETOOTH_CONNECT); }
-    static boolean notifOk(Context c) { return Build.VERSION.SDK_INT < 33 || granted(c, Manifest.permission.POST_NOTIFICATIONS); }
+    static boolean bgLocOk(Context c) { return granted(c, Manifest.permission.ACCESS_BACKGROUND_LOCATION); }
+    static boolean btOk(Context c) { return granted(c, Manifest.permission.BLUETOOTH_CONNECT); }
+    static boolean notifOk(Context c) { return granted(c, Manifest.permission.POST_NOTIFICATIONS); }
 
     static String stateJson(Context c) {
         try {
@@ -346,11 +346,9 @@ final class Auto {
     }
 
     static void channel(Context c) {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Automatiseringen"), NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("Vragen en meldingen van je automatiseringen, zoals parkeren starten");
-            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(ch);
-        }
+        NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Automatiseringen"), NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("Vragen en meldingen van je automatiseringen, zoals parkeren starten");
+        ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(ch);
     }
 
     static int notifId(String id) { return 9100 + (id.hashCode() & 0x7ff); }
@@ -364,9 +362,8 @@ final class Auto {
 
     private static Notification.Builder builder(Context c) {
         channel(c);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+        Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
         b.setSmallIcon(R.drawable.ic_notif).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER);
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         return b;
     }
 
@@ -387,7 +384,7 @@ final class Auto {
                 .setContentIntent(go)
                 .addAction(new Notification.Action.Builder(null, Taal.t(c, "Starten"), go).build())
                 .addAction(new Notification.Action.Builder(null, Taal.t(c, "Niet nu"), dismiss).build());
-        if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(60 * 60_000L);
+        b.setTimeoutAfter(60 * 60_000L);
         post(c, notifId(id), b.build());
     }
 
@@ -403,7 +400,7 @@ final class Auto {
             PendingIntent open = runIntent(c, id, false, notifId(id) * 2);
             b.setContentIntent(open).addAction(new Notification.Action.Builder(null, app.has("n") ? app.optString("n") : Taal.t(c, "Openen"), open).build());
         }
-        if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(2 * 60 * 60_000L);
+        b.setTimeoutAfter(2 * 60 * 60_000L);
         post(c, notifId(id), b.build());
     }
 
@@ -413,7 +410,7 @@ final class Auto {
         Notification.Builder b = Taal.keep(builder(c), Notification.EXTRA_TITLE).setContentTitle(ok ? r.optString("name") + " ✓" : Taal.t(c, "{naam}: niet gelukt", "naam", r.optString("name")))
                 .setContentText(msg).setStyle(new Notification.BigTextStyle().bigText(msg));
         if (!ok) b.setContentIntent(runIntent(c, r.optString("id"), false, notifId(r.optString("id")) * 2));
-        if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(ok ? 10 * 60_000L : 2 * 60 * 60_000L);
+        b.setTimeoutAfter(ok ? 10 * 60_000L : 2 * 60 * 60_000L);
         post(c, notifId(r.optString("id")), b.build());
     }
 
@@ -451,7 +448,7 @@ final class Auto {
     static PendingIntent proxIntent(Context c, String id) {
         Intent i = new Intent(c, AutoReceiver.Priv.class).setAction(ACTION_PROX).putExtra("id", id)
                 .setData(Uri.fromParts("autoprox", id, null));
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE;
         return PendingIntent.getBroadcast(c, 9500 + (id.hashCode() & 0x3ff), i, flags);
     }
 
@@ -532,7 +529,6 @@ final class Auto {
         h.post(() -> {
             try {
                 for (String p : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, "fused"}) {
-                    if (Build.VERSION.SDK_INT < 31 && "fused".equals(p)) continue;
                     try { if (lm.isProviderEnabled(p)) lm.requestLocationUpdates(p, 1000, 0, li, Looper.getMainLooper()); } catch (Exception ignored) { }
                 }
             } catch (Exception ignored) { }

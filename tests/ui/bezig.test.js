@@ -41,9 +41,6 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { window.tsVerborgen = window.__tsv; }); await pg.waitForTimeout(1100);
     await pg.click('#bz-loopt button.strow >> nth=1'); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => current === 'backup'), 'tik gaat naar de tool');
-    // Oude app zonder de brugfunctie
-    await pg.evaluate(() => { Android.doorwerken = undefined; show('home'); show('bezig'); }); await pg.waitForTimeout(200);
-    ok(await pg.isVisible('#bz-oud') && !(await pg.isVisible('#bz-loopt-kaart')), 'oude app: zegt dat het de nieuwe app nodig heeft');
     console.log(scheme, 'errors', errs);
     await pg.close();
   }

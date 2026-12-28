@@ -296,12 +296,8 @@ public final class Updater {
     private static java.util.List<java.security.cert.X509Certificate> ownCerts(Context c) throws Exception {
         java.util.List<java.security.cert.X509Certificate> out = new java.util.ArrayList<>();
         android.content.pm.Signature[] sigs;
-        if (Build.VERSION.SDK_INT >= 28) {
-            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
-            sigs = pi.signingInfo == null ? null : pi.signingInfo.getApkContentsSigners();
-        } else {
-            sigs = c.getPackageManager().getPackageInfo(c.getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES).signatures;
-        }
+        android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+        sigs = pi.signingInfo == null ? null : pi.signingInfo.getApkContentsSigners();
         if (sigs == null) return out;
         java.security.cert.CertificateFactory cf = java.security.cert.CertificateFactory.getInstance("X.509");
         for (android.content.pm.Signature s : sigs)
@@ -445,7 +441,7 @@ public final class Updater {
         if (!APK_BUSY.compareAndSet(false, true)) return "busy";
         try {
             pr.step("start", 0, 0);
-            if (installeren && Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls()) {
+            if (installeren && !c.getPackageManager().canRequestPackageInstalls()) {
                 return "needs-permission";
             }
             JSONObject bewaard = klaar(c);
@@ -628,11 +624,11 @@ public final class Updater {
 
     /**
      * Zuiver: mag een klaargezette update nu stil geïnstalleerd worden? Alleen als de app het toestaat én de gebruiker
-     * het koos, vanaf Android 12 (daarvoor vraagt Android altijd), niet via Google Play, met het recht om te installeren,
+     * het koos, niet via Google Play, met het recht om te installeren,
      * en niet terwijl de app in beeld is (installeren sluit de app).
      */
-    public static boolean magStil(boolean appKan, boolean keuze, int sdk, boolean play, boolean magInstalleren, boolean inBeeld) {
-        return appKan && keuze && sdk >= 31 && !play && magInstalleren && !inBeeld;
+    public static boolean magStil(boolean appKan, boolean keuze, boolean play, boolean magInstalleren, boolean inBeeld) {
+        return appKan && keuze && !play && magInstalleren && !inBeeld;
     }
 
     /**
@@ -641,8 +637,8 @@ public final class Updater {
      * komt zoals altijd bij het installatiescherm van de app (vraagt Android toch iets, dan toont dat scherm het).
      */
     public static String installeerStil(Context c, boolean inBeeld, Progress pr) {
-        boolean recht = Build.VERSION.SDK_INT < 26 || c.getPackageManager().canRequestPackageInstalls();
-        if (!magStil(stilKan, stil(c), Build.VERSION.SDK_INT, viaPlay(c), recht, inBeeld)) return null;
+        boolean recht = c.getPackageManager().canRequestPackageInstalls();
+        if (!magStil(stilKan, stil(c), viaPlay(c), recht, inBeeld)) return null;
         JSONObject k = klaar(c);
         if (k == null || k.optInt("nativeLevel", 0) <= app().nativeLevel) return null;
         if (!APK_BUSY.compareAndSet(false, true)) return "busy";
@@ -717,7 +713,7 @@ public final class Updater {
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         p.setAppPackageName(c.getPackageName());
-        if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         int id = pi.createSession(p);
         try {
             try (PackageInstaller.Session s = pi.openSession(id)) {
@@ -737,7 +733,7 @@ public final class Updater {
                 if (g.installScherm == null || g.token == null) throw new IllegalStateException("Updater: geen installatiescherm");
                 Intent back = new Intent(c, g.installScherm).setAction(g.installActie)
                         .putExtra("tok", g.token.van(c)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                int fl = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE;
                 PendingIntent pend = PendingIntent.getActivity(c, 7, back, fl);
                 s.commit(pend.getIntentSender());
             }

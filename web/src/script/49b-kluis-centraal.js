@@ -69,7 +69,7 @@ window.onKluisStored = function(r){
   if (!kc.bezig && !kc.rij.length) klDichtBuiten();
 };
 /** Alleen het kluisscherm houdt de kluis open: was hij voor iets anders even open, dan meteen weer op slot */
-function klDichtBuiten(){ if (current !== 'kluis' && typeof Android.kluisClose === 'function') Android.kluisClose(); }
+function klDichtBuiten(){ if (current !== 'kluis') Android.kluisClose(); }
 function kcVernieuw(){ if (typeof pdfScr === 'function' && pdfScr(current)) pdfRender(); if (current === 'kluis') klRender(); kcRender(); }
 /* Op Gemaakt: de schakelaar en wat er nog niet in de kluis staat */
 function kcRender(){

@@ -4,8 +4,7 @@
 // resultaten, links) is gegevens: esc/textContent en translate="no"; een link alleen https via Android.openUrl.
 const MC_SCHERMEN = ['mcp', 'mcpserver', 'mcptool'];
 let mc = { lijst: [], id: '', s: null, tool: '', bezig: '', browser: '', fout: {}, nr: 0, cb: {}, zoekNr: '', roepNr: '', nw: { q: '', nr: '', r: null, id: '' }, ai: null };
-function mcOud(){ return typeof Android.mcpLijst !== 'function'; }
-function mcLaad(){ const r = mcOud() ? {} : rdJson(Android.mcpLijst(), {}); mc.lijst = (r && r.servers) || []; return mc.lijst; }
+function mcLaad(){ const r = rdJson(Android.mcpLijst(), {}); mc.lijst = (r && r.servers) || []; return mc.lijst; }
 function mcObj(j){ return (typeof j === 'string' ? rdJson(j, {}) : j) || {}; }
 function mcServer(id){ return mc.lijst.find(s => s.id === id) || null; }
 /* Kan Tools ermee zoeken? Verbonden, of ingelogd (de tools komen dan vanzelf opnieuw als Android de cache opruimde).
@@ -44,10 +43,7 @@ function mcSamenvatting(){
 
 /* ---------- het overzicht ---------- */
 function mcRender(){
-  const oud = mcOud();
-  $('#mc-oud').hidden = !oud; $('#mc-nieuw').hidden = oud;
   const box = $('#mc-lijst');
-  if (oud) { box.innerHTML = ''; return; }
   box.innerHTML = mc.lijst.map(s => '<button class="strow" type="button" data-id="' + esc(s.id) + '"><span class="stic">' + uiIcon(s.vrij ? 'globe' : 'plug') + '</span><span class="sttxt"><b translate="no">' + esc(s.naam) + '</b><small>'
     + esc(mcStand(s)) + (s.eigen ? ' · <span translate="no">' + esc(s.host) + '</span>' : '') + '</small></span><span class="ui-icon stchev" data-icon="chevron-right" aria-hidden="true"></span></button>').join('');
   box.querySelectorAll('.strow').forEach(b => b.addEventListener('click', () => mcOpen(b.dataset.id)));
@@ -66,7 +62,7 @@ function mcToevoegen(){
 
 /* ---------- één koppeling ---------- */
 function mcsRender(){
-  const r = mcOud() ? null : rdJson(Android.mcpServer(mc.id), null);
+  const r = rdJson(Android.mcpServer(mc.id), null);
   if (!r || !r.ok) { mc.s = null; toast((r && r.fout) || t('Deze koppeling bestaat niet meer')); setTimeout(() => { if (current === 'mcpserver') show('mcp'); }, 0); return; }
   mc.s = r;
   const wacht = mc.bezig === r.id || mc.browser === r.id, fout = !wacht && (mc.fout[r.id] || r.fout);
@@ -111,7 +107,7 @@ function mcsRender(){
 }
 function mcsVerbind(id){
   id = id || mc.id;
-  if (!id || mcOud()) return;
+  if (!id) return;
   const s = mcServer(id);
   if (s && s.vrij && !mcVrijMag()) { mcVrijVraag(s, () => mcsVerbind(id)); return; }
   mc.bezig = id; mc.browser = ''; delete mc.fout[id];
@@ -181,7 +177,7 @@ function mcsZoek(){
 /* ---------- een tool gebruiken ---------- */
 function mcTool(){ return mc.s && Array.isArray(mc.s.tools) ? mc.s.tools.find(x => x.naam === mc.tool) || null : null; }
 function mctRender(){
-  if (!mc.s || mc.s.id !== mc.id) { const r = mcOud() ? null : rdJson(Android.mcpServer(mc.id), null); mc.s = r && r.ok ? r : null; }
+  if (!mc.s || mc.s.id !== mc.id) { const r = rdJson(Android.mcpServer(mc.id), null); mc.s = r && r.ok ? r : null; }
   const x = mcTool();
   if (!x) { toast(t('Deze tool is er niet meer')); setTimeout(() => { if (current === 'mcptool') show('mcpserver'); }, 0); return; }
   $('#mct-h1').textContent = x.titel || x.naam;
@@ -261,7 +257,7 @@ window.onMcpRoep = mcAntwoord;
 function mcOpenLink(id, url){
   if (!/^https:\/\//i.test(url || '')) return;
   const s = mcServer(id) || (mcLaad(), mcServer(id));
-  if (s && s.nieuws && typeof Android.nieuwsLees === 'function' && Android.nieuwsLees(s.nieuws, url) === '') return;
+  if (s && s.nieuws && Android.nieuwsLees(s.nieuws, url) === '') return;
   Android.openUrl(url);
 }
 function mcDatum(d){
@@ -306,7 +302,7 @@ function mcItemEl(it, id, bron){
 
 /* ---------- Nieuws: zoeken in het archief van een bron met een koppeling (AI Report) ---------- */
 function nwMcpServer(){
-  if (mcOud() || typeof nwBronnen !== 'function') return null;
+  if (typeof nwBronnen !== 'function') return null;
   const bron = $('#nw-bron') ? $('#nw-bron').value : '', aan = nwBronnen().filter(b => b && b.aan).map(b => b.id);
   if (!mc.lijst.length) mcLaad();
   return mc.lijst.find(s => s.nieuws && aan.includes(s.nieuws) && (!bron || bron === s.nieuws)) || null;
@@ -350,7 +346,6 @@ function nwMcpZoek(s){
 // (dan leert de assistent niets en stelt hij geen acties voor), de links staan onder het antwoord.
 const reMc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function aiMcpFor(q){
-  if (mcOud()) return null;
   const s0 = String(q || '').trim().replace(/[?.!]+$/, '');
   if (s0.length < 6) return null;
   for (const s of mcLaad()) {
@@ -405,9 +400,9 @@ function aiMcpEigenZin(q){
 /* ---------- de knop Connector bij het invoerveld: een koppeling of internet voor dit gesprek (keuze van Rene, 22-12-2026) ----------
  * aiChat.kop = het id van de koppeling. Alleen in het geheugen van dit gesprek: een nieuw of opnieuw geopend gesprek begint
  * zonder, zodat er nooit ongemerkt een vraag naar buiten gaat. Alleen Rene zet hem aan, nooit de assistent. */
-function mcAan(){ return !mcOud() && !(typeof playWeg === 'function' && playWeg('mcp')); }
+function mcAan(){ return !(typeof playWeg === 'function' && playWeg('mcp')); }
 /* De knop heeft een app nodig die eigen opdrachten herkent (aiEigenQ): anders kon zo'n zin naar buiten gaan */
-function aiMcpKan(){ return mcAan() && typeof Android.aiEigenQ === 'function'; }
+function aiMcpKan(){ return mcAan(); }
 /* De koppeling van dit gesprek, of null (ook als hij intussen weg of uitgelogd is) */
 function aiMcpNu(){
   if (!aiChat || !aiChat.kop || !aiMcpKan()) return null;
@@ -452,7 +447,7 @@ function aiMcpEigen(q, qc){
   if (q.length > 500) return true; // geplakte tekst: geen zoekvraag
   if (aiMcpEigenZin(q) || Android.aiEigenQ(q) || (qc !== q && Android.aiEigenQ(qc))) return true;
   const n = norm2(qc), mijn = /\b(ik|mij|mijn|m'n|melding|meldingen)\b/.test(n);
-  const d = typeof Android.aiData === 'function' ? rdJson(Android.aiData(qc), null) : null;
+  const d = rdJson(Android.aiData(qc), null);
   if (d && d.topic && (d.text || d.off || d.solo || mijn)) return true; // je eigen gegevens (aiDataFor)
   const it = typeof setIntent === 'function' ? setIntent(qc) : null; // een instelling van Tools
   if (!it || it.kind === 'vraag') return false;

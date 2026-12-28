@@ -9,7 +9,6 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 
@@ -133,7 +132,6 @@ public class VpnBridge extends SpotifyBridge {
 
     /** Tegel "VPN" aan de snelle instellingen toevoegen (Android 13+ vraagt het zelf; anders uitleg). Geeft "" of "manual". */
     @JavascriptInterface public String vpnAddTile() {
-        if (Build.VERSION.SDK_INT < 33) return "manual";
         a.h.post(() -> {
             try {
                 android.app.StatusBarManager sb = ctx.getSystemService(android.app.StatusBarManager.class);

@@ -12,8 +12,7 @@ eerst naar een prullenbak, standaard 30 dagen, instelbaar). Schermen `s-bestande
   stuurtekens of de naam van de prullenbak). Een lijst geeft hooguit `MAX_LIJST` items; de interface toont ze in pagina's (`uiPagDeel`, sleutels `bs` en `bsp`).
   Een map lezen en Eigenschappen (een map tellen) gaan op een eigen draad (`bestandenLijstLos`/`bestandenInfoLos` →
   `onBestandenLijst`/`onBestandenInfo`, met `nr`; een achterhaalde vraag leest niets meer, `nieuwste`, per venster): een map met duizenden
-  foto's liet de interface anders seconden stilstaan (prestaties, 24-12-2026). Laden… pas na `BS_LADEN_MS`; een app zonder die
-  functies: meteen (`bestandenLijst`/`bestandenInfo`).
+  foto's liet de interface anders seconden stilstaan (prestaties, 24-12-2026). Laden… pas na `BS_LADEN_MS`.
 - **Openen** (`bestandenOpen`, `Bestanden.openMet`): PDF en foto's in `PdfViewActivity`, documenten in de Documentlezer
   (`DocLezerBridge.opGekozen`; de interface gaat met `jumpTo('doclezer')`, terug = dezelfde map), audio en video in
   `MediaKijkActivity`, de rest met een andere app. Het bestand gaat via `Bron.bestand` (bron "bestand", 30 minuten) en een

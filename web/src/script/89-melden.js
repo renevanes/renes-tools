@@ -36,12 +36,10 @@ function pmTitel(scherm){
   const toolNaam = tool && TOOLS[tool] ? t(TOOLS[tool][0]) : '';
   return tekst && toolNaam && tekst !== toolNaam ? toolNaam + ': ' + tekst : tekst || toolNaam || scherm;
 }
-function pmKan(){ return typeof Android.meldingMaak === 'function'; }
-function pmStaat(){ return stJson(typeof Android.meldingStaat === 'function' ? Android.meldingStaat() : '{}'); }
+function pmStaat(){ return stJson(Android.meldingStaat()); }
 
 /** Opent Probleem melden. Zonder argument: over het scherm dat nu open is (met het item dat daar open is). */
 function pmOpen(over){
-  if (!pmKan()) { toast(t('Werk de app bij om iets te melden')); return; }
   pm.logZelf = false;
   pmSoortZet(over && over.soort || 'probleem');
   const scherm = over && over.scherm || (current !== 'melden' ? current : pm.scherm || 'home');
@@ -85,15 +83,11 @@ function pmRender(){
   kies.value = pm.scherm;
   const tool = pmToolVan(pm.scherm), vraag = PM_SOORT()[pm.soort] || PM_SOORT().probleem;
   $('#pm-soort').value = pm.soort;
-  // Een oudere app kent de soort nog niet (die maakt er altijd een probleem van): dan geen keuze tonen
-  const soortKan = typeof Android.meldingStand === 'function';
-  $('#pm-soort-rij').hidden = !soortKan;
-  if (!soortKan && pm.soort !== 'probleem') pmSoortZet('probleem');
   $('#pm-tekst-kop').textContent = vraag[0];
   $('#pm-tekst').placeholder = vraag[1];
   $('#pm-item').hidden = !pm.item;
   if (pm.item) {
-    const k = typeof Android.meldingKenmerk === 'function' ? Android.meldingKenmerk(pm.item.soort, pm.item.id) : '';
+    const k = Android.meldingKenmerk(pm.item.soort, pm.item.id);
     $('#pm-item').textContent = (pm.item.soort === 'factuur' ? t('Over deze factuur') : t('Over deze leverancier')) + (k ? ' (' + t('kenmerk {k}', { k }) + ')' : '');
   }
   const kan = pmGegKan(tool), sgNu = pmSchermGegNu();
@@ -173,7 +167,7 @@ function pmMaak(){
 }
 window.onMeldingKlaar = function(r){
   r = typeof r === 'string' ? stJson(r) : r || {};
-  if (!pm.wacht || (r.vraag != null && r.vraag !== pm.wacht)) { if (r.code && typeof Android.meldingVergeet === 'function') Android.meldingVergeet(r.code); return; } // intussen opnieuw begonnen
+  if (!pm.wacht || (r.vraag != null && r.vraag !== pm.wacht)) { if (r.code) Android.meldingVergeet(r.code); return; } // intussen opnieuw begonnen
   pm.wacht = 0; pm.bezig = false;
   if (!r.code) { toast(t('Melding maken lukte niet')); pmRender(); return; }
   pm.klaar = { code: r.code, tekst: r.tekst, tool: pmToolVan(pm.scherm) };
@@ -196,12 +190,12 @@ window.onMeldingVerstuurd = function(r){
 };
 function pmKopieer(){ if (pm.klaar) Android.meldingKopieer(pm.klaar.code); }
 function pmCodeKopieer(){ if (pm.klaar) { Android.aiCopy(pm.klaar.code); toast(t('Code gekopieerd')); } }
-function pmAanpassen(){ pm.wacht = 0; pm.bezig = false; if (pm.klaar && typeof Android.meldingVergeet === 'function') Android.meldingVergeet(pm.klaar.code); pm.klaar = null; pmRender(); }
+function pmAanpassen(){ pm.wacht = 0; pm.bezig = false; if (pm.klaar) Android.meldingVergeet(pm.klaar.code); pm.klaar = null; pmRender(); }
 function pmNieuw(){ pm.wacht = 0; pm.bezig = false; pm.klaar = null; $('#pm-tekst').value = ''; pm.logZelf = false; pmSoortZet('probleem'); pmRender(); }
 /* De stand van de issues (Claude zet labels: bezig, vraag, klaar, versie-X.Y). Alleen met een app die meldingStand kent. */
 function pmRepoOk(r){ return /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(r || ''); }
 function pmStandHaal(){
-  if (pm.standBezig || typeof Android.meldingStand !== 'function' || (typeof SOLO !== 'undefined' && SOLO)) return;
+  if (pm.standBezig || (typeof SOLO !== 'undefined' && SOLO)) return;
   const s = pmStaat();
   if (!s.klaar || !(s.lijst || []).some(x => x.issue > 0)) return;
   pm.standBezig = true; Android.meldingStand();
@@ -254,7 +248,7 @@ function pmKnoppen(){
     b.setAttribute('aria-label', t('Melden of voorstellen'));
     b.innerHTML = uiIcon('message');
     b.addEventListener('click', () => pmOpen());
-    b.hidden = !pmKan();
+    b.hidden = false;
     row.appendChild(b);
   });
 }

@@ -9,7 +9,6 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
 
@@ -230,7 +229,6 @@ final class SelfTest {
 
     static JSONObject alarms(Context c) {
         String name = "Precieze wekkers";
-        if (Build.VERSION.SDK_INT < 31) return item("alarms", name, "ok", "Toegestaan.", null);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         boolean ok = am != null && am.canScheduleExactAlarms();
         return ok ? item("alarms", name, "ok", "Radiowekker en herinneringen gaan op tijd af.", null)

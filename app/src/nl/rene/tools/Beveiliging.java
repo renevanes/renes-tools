@@ -159,7 +159,7 @@ final class Beveiliging {
         if (toestel.optBoolean("servercontrole")) uit.put("server", "gecontroleerd");
         if (toestel.has("playProtect")) uit.put("playprotect", "gecontroleerd");
         if (toestel.has("onbekendeBronnen")) uit.put("onbekend", "gecontroleerd");
-        else if (toestel.optInt("sdk") >= 26) uit.put("onbekend", "zelf");
+        else uit.put("onbekend", "zelf");
         if (patchDagen(toestel.optString("patch"), nu) >= 0) uit.put("patch", "gecontroleerd");
         for (int i = 0; i < bev.length(); i++) {
             JSONObject b = bev.optJSONObject(i);

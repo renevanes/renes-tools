@@ -191,11 +191,9 @@ public class RegioTest {
 
         // Backup: regio.xml (met thuis en werk) nooit in de Android-backup, wel in "Alle appgegevens" (versleuteld)
         try {
-            String br = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/res/xml/backup_rules.xml")), "UTF-8");
             String dr = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/res/xml/data_rules.xml")), "UTF-8");
             String ex = "<exclude domain=\"sharedpref\" path=\"regio.xml\" />";
             int cb = dr.indexOf("<cloud-backup>"), dt = dr.indexOf("<device-transfer>");
-            check(br.contains(ex), "Android-backup (7–11): regio.xml uitgesloten");
             check(cb >= 0 && dt > cb && dr.substring(cb, dt).contains(ex), "cloudbackup (12+): regio.xml uitgesloten");
             check(dt >= 0 && dr.substring(dt).contains(ex), "overzetten naar een nieuwe telefoon: regio.xml uitgesloten");
         } catch (Exception e) { check(false, "backupregels te lezen: " + e); }

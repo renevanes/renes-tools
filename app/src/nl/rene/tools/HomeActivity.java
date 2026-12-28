@@ -18,7 +18,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -81,9 +80,8 @@ public class HomeActivity extends Activity {
         Window w = getWindow();
         w.setStatusBarColor(Color.TRANSPARENT);
         w.setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false);
-        else w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        if (Build.VERSION.SDK_INT >= 29) w.setNavigationBarContrastEnforced(false);
+        w.setDecorFitsSystemWindows(false);
+        w.setNavigationBarContrastEnforced(false);
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
 
         // Vangnet: kwam de vorige start niet tot rust, dan telt dat als mislukt.
@@ -117,10 +115,8 @@ public class HomeActivity extends Activity {
             web = makeWeb("legacy");
             frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
         }
-        if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                    (OnBackInvokedCallback) this::back);
-        }
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                (OnBackInvokedCallback) this::back);
         new Thread(App.veilig(() -> pruneIcons(getApplicationContext())), "icon-prune").start();
         // Vangnet: pas als er echt iets getekend is (en het daarna even goed blijft gaan) is de start gelukt.
         frame.getViewTreeObserver().addOnDrawListener(() -> {
@@ -136,8 +132,7 @@ public class HomeActivity extends Activity {
         f.addAction(Intent.ACTION_PACKAGE_CHANGED);
         f.addAction(Intent.ACTION_PACKAGE_REPLACED);
         f.addDataScheme("package");
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(pkgReceiver, f, Context.RECEIVER_EXPORTED);
-        else registerReceiver(pkgReceiver, f);
+        registerReceiver(pkgReceiver, f, Context.RECEIVER_EXPORTED);
     }
 
     /** Echte launcher opbouwen: werkblad met Vandaag-pagina, plus de overlay (verborgen tot nodig). */
@@ -158,10 +153,8 @@ public class HomeActivity extends Activity {
     void onInsets(android.view.WindowInsets ins) {
         float d = getResources().getDisplayMetrics().density;
         int top = Math.round(ins.getSystemWindowInsetTop() / d), bottom = Math.round(ins.getStableInsetBottom() / d), kb;
-        if (Build.VERSION.SDK_INT >= 30) {
-            bottom = Math.round(ins.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom / d);
-            kb = Math.round(ins.getInsets(android.view.WindowInsets.Type.ime()).bottom / d);
-        } else kb = Math.max(0, Math.round(ins.getSystemWindowInsetBottom() / d) - bottom);
+        bottom = Math.round(ins.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom / d);
+        kb = Math.round(ins.getInsets(android.view.WindowInsets.Type.ime()).bottom / d);
         insTop = top; insBottom = bottom; insKb = kb;
         if (desk != null) {
             desk.setInsets(Math.round(top * d), Math.round(bottom * d));
@@ -503,8 +496,7 @@ public class HomeActivity extends Activity {
         try {
             android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
             if (v == null) return;
-            if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(Math.max(5, Math.min(ms, 60)), android.os.VibrationEffect.DEFAULT_AMPLITUDE));
-            else v.vibrate(Math.max(5, Math.min(ms, 60)));
+            v.vibrate(android.os.VibrationEffect.createOneShot(Math.max(5, Math.min(ms, 60)), android.os.VibrationEffect.DEFAULT_AMPLITUDE));
         } catch (Exception ignored) { }
     }
 
@@ -518,7 +510,7 @@ public class HomeActivity extends Activity {
         /** Weergaveproces vastgelopen of door Android gestopt: niet de hele app laten vallen, opnieuw opbouwen. */
         @Override
         public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
-            App.log(ctx, "START", "weergave gestopt" + (Build.VERSION.SDK_INT >= 26 && d != null && d.didCrash() ? " (vastgelopen)" : ""));
+            App.log(ctx, "START", "weergave gestopt" + (d != null && d.didCrash() ? " (vastgelopen)" : ""));
             // Eenvoudigst en veiligst: de hele activiteit opnieuw opbouwen (werkblad, pagina's en widgets).
             try { ((android.view.ViewGroup) v.getParent()).removeView(v); } catch (Exception ignored) { }
             if (v == act.web) act.web = null;
@@ -756,8 +748,7 @@ public class HomeActivity extends Activity {
             try {
                 android.os.Vibrator v = (android.os.Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
                 if (v == null) return;
-                if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(Math.max(5, Math.min(ms, 60)), android.os.VibrationEffect.DEFAULT_AMPLITUDE));
-                else v.vibrate(Math.max(5, Math.min(ms, 60)));
+                v.vibrate(android.os.VibrationEffect.createOneShot(Math.max(5, Math.min(ms, 60)), android.os.VibrationEffect.DEFAULT_AMPLITUDE));
             } catch (Exception ignored) { }
         }
         @JavascriptInterface public boolean hasPerm(String which) {

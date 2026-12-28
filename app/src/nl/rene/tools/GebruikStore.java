@@ -115,8 +115,7 @@ final class GebruikStore {
             AppOpsManager ops = (AppOpsManager) c.getSystemService(Context.APP_OPS_SERVICE);
             if (ops == null) return false;
             int mode;
-            if (Build.VERSION.SDK_INT >= 29) mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.getPackageName());
-            else mode = ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.getPackageName());
+            mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.getPackageName());
             if (mode == AppOpsManager.MODE_DEFAULT) return c.checkCallingOrSelfPermission("android.permission.PACKAGE_USAGE_STATS") == PackageManager.PERMISSION_GRANTED;
             return mode == AppOpsManager.MODE_ALLOWED;
         } catch (Throwable e) { return false; }
@@ -354,7 +353,7 @@ final class GebruikStore {
         try {
             o.put("access", usageAccess(c)).put("admin", adminActive(c)).put("a11y", a11yOn());
             o.put("notifOn", NotificationHistory.enabled(c) && NotificationHistory.allowed(c));
-            o.put("overlay", Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(c));
+            o.put("overlay", android.provider.Settings.canDrawOverlays(c));
             o.put("sdk", Build.VERSION.SDK_INT);
             o.put("set", settings(c));
             o.put("photoCaps", GebruikShot.caps(c));

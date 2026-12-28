@@ -52,10 +52,6 @@ for(const colorScheme of ['light','dark']){
   // Backup uitzetten zegt dat er geen automatische backups meer komen
   await p.evaluate(()=>tpZet('backup',false));assert.match(await p.textContent('#modal'),/geen automatische backups/);
   await p.evaluate(()=>closeModal(null));
-  // Een oudere app zonder de brugfuncties: een melding, geen schakelaars
-  await p.evaluate(()=>{window._mz=Android.modulesZet;delete Android.modulesZet;show('toepassingen');});
-  assert.equal(await p.isVisible('#tp-oud'),true);assert.equal(await p.isVisible('#tp-lijst'),false);
-  await p.evaluate(()=>{Android.modulesZet=window._mz;tpRender();});assert.equal(await p.isVisible('#tp-oud'),false);
   await p.close();
   // De losse app van een toepassing die uit staat: nooit het startscherm; niet aanzetten = zeggen dat hij uit staat, met Aanzetten
   const q=await b.newPage({viewport:{width:390,height:844},colorScheme});q.on('pageerror',e=>errors.push(e.message));

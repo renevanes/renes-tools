@@ -11,8 +11,7 @@ function erStatus(text){const e=$('#er-status');e.textContent=text||'';e.hidden=
 let erToonKey='';
 function enterEreader(prev){
   if(!['erbook','ercontents','erset'].includes(prev))uiPagNul('er');
-  const ready=typeof Android.ereaderList==='function';$('#er-add').disabled=erBusy||!ready;
-  if(!ready){erStatus(t('Installeer de nieuwste APK om de e-reader te gebruiken'));return;}
+  $('#er-add').disabled=erBusy;
   const r=erData(Android.ereaderList());if(r.error){erStatus(r.error);return;}
   erBooks=r.books||[];$('#er-sort').value=store.get('erSort','recent');erRender();
 }
@@ -34,7 +33,7 @@ function erLoadCovers(){
   const images=[...document.querySelectorAll('#s-ereader img[data-er-cover]')].filter(img=>{const r=img.parentElement.getBoundingClientRect();return !img.src && r.bottom>-300 && r.top<innerHeight+300;});
   const next=()=>{
     if(generation!==erCoverGeneration)return;const img=images.shift();if(!img)return;const id=img.dataset.erCover;
-    if(!(id in erCoverCache)&&typeof Android.ereaderCover==='function'){
+    if(!(id in erCoverCache)){
       const src=Android.ereaderCover(id);erCoverCache[id]=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src)?src:'';
       if(Object.keys(erCoverCache).length>40)delete erCoverCache[Object.keys(erCoverCache)[0]];
     }
@@ -61,15 +60,15 @@ function erFilter(value){store.set('erFilter',value);erRender();}
 function erSort(value){store.set('erSort',value);erRender();}
 function erLayout(){store.set('erLayout',store.get('erLayout','grid')==='list'?'grid':'list');erRender();}
 /* nieuw = een nieuwe versie van het open boek (74b); dat geldt pas als er echt iets gekozen wordt */
-function erPick(nieuw){if(erBusy||typeof Android.ereaderPick!=='function')return;bronKies({titel:t('Boek toevoegen'),soort:'boek',kiezer:'boek',bestand:()=>erKiezer(nieuw===true)});}
+function erPick(nieuw){if(erBusy)return;bronKies({titel:t('Boek toevoegen'),soort:'boek',kiezer:'boek',bestand:()=>erKiezer(nieuw===true)});}
 function erKiezer(nieuw){if(erBusy)return;erUpgrading=nieuw;erBusy=true;$('#er-add').disabled=true;erStatus(t('Boek toevoegen…'));Android.ereaderPick();}
 window.onEreaderImport=function(r){const upgrading=erUpgrading,opened=erBook&&erBook.id;erUpgrading=false;erBusy=false;$('#er-add').disabled=false;erStatus(r.error||'');if(r.error||r.cancelled){if(r.error&&current!=='ereader')toast(r.error);return;}if(r.book)erAdopt(r.book);if(upgrading&&r.book&&r.book.id===opened){erOpen(opened,true);toast(t('Afbeeldingen en opmaak hersteld'));}else if(current==='ereader'){enterEreader();if(r.book)erOpen(r.book.id);}else toast(t('Boek toegevoegd aan de e-reader'));};
 function erAdopt(b){if(b.error){toast(b.error);return false;}const i=erBooks.findIndex(x=>x.id===b.id);if(i>=0)erBooks[i]=b;else erBooks.push(b);if(erBook&&erBook.id===b.id)erBook=b;return true;}
-function erUpdate(id,patch){if(typeof Android.ereaderUpdate!=='function'){toast(t('Installeer de nieuwste APK om alle leesfuncties te gebruiken'));return false;}return erAdopt(erData(Android.ereaderUpdate(id,JSON.stringify(patch))));}
+function erUpdate(id,patch){return erAdopt(erData(Android.ereaderUpdate(id,JSON.stringify(patch))));}
 function erFavorite(id){const b=erBooks.find(x=>x.id===id);if(b&&erUpdate(id,{favorite:!b.favorite})){if(current==='ereader')erRender();}}
 function erOpen(id,skipSave){
   erSpeakJump(id);if(!skipSave)erSave();let b=erBooks.find(x=>x.id===id);if(!b)return;
-  if(typeof Android.ereaderDetails==='function'){b=erData(Android.ereaderDetails(id));if(b.error){toast(b.error);return;}erAdopt(b);}
+  b=erData(Android.ereaderDetails(id));if(b.error){toast(b.error);return;}erAdopt(b);
   const index=Math.max(0,Math.min(b.chapters.length-1,b.chapter||0)),r=erData(Android.ereaderChapter(id,index));if(r.error){toast(r.error);return;}
   erBook=b;erIndex=index;erHit=null;erText=r.text||'';erDoc=r;erLinks=[];erLinkButton();erUpgradeBanner();$('#er-title').textContent=b.title;$('#er-author').textContent=b.author||'';
   show('erbook');erDisplay(b.offset||0,b.anchor);
@@ -137,7 +136,7 @@ function erSave(){
   clearTimeout(erTimer);if(!erBook||current!=='erbook'||erRestoring||erUpgrading||erFollowing)return; // erFollowing: de voorleesfunctie zet het boek op haar plek
   const offset=erPendingLocation?erPendingLocation.offset:erOffset(),anchor=erPendingLocation?erPendingLocation.anchor:erText.length?erAnchor():-1;let error;
   if(erSpeakOwns())error='';// tijdens voorlezen bewaart de voorleesfunctie de plek van de zin die klinkt
-  else if(typeof Android.ereaderReadPosition==='function')error=Android.ereaderReadPosition(erBook.id,erIndex,offset,anchor);else error=Android.ereaderPosition(erBook.id,erIndex,offset);
+  else error=Android.ereaderReadPosition(erBook.id,erIndex,offset,anchor);
   if(error){toast(error);return;}Object.assign(erBook,{chapter:erIndex,offset,anchor,last:Date.now()});erCurrentAnchor=anchor;erCurrentOffset=offset;if(erLinear(erBook,erIndex))erBook.reading={chapter:erIndex,offset,anchor};
 }
 function erLeave(next){
@@ -181,7 +180,7 @@ function erContents(tab){
   else if(erTab==='marks')erMarks();
   else{box.replaceChildren();$('#er-find-status').textContent=t('Typ minimaal twee tekens.');if($('#er-find').value.trim().length>=2)erFind();}
 }
-function erAnnotation(p){if(!erBook||typeof Android.ereaderAnnotation!=='function'){toast(t('Installeer de nieuwste APK om alle leesfuncties te gebruiken'));return false;}return erAdopt(erData(Android.ereaderAnnotation(erBook.id,JSON.stringify(p))));}
+function erAnnotation(p){return !!erBook&&erAdopt(erData(Android.ereaderAnnotation(erBook.id,JSON.stringify(p))));}
 function erBookmark(){
   if(!erBook)return;const anchor=erAnchor(),start=Math.max(0,anchor),old=(erBook.annotations||[]).find(x=>x.kind==='bookmark'&&x.chapter===erIndex&&(erText.length&&anchor>=0&&!x.visual?Math.abs(x.start-start)<100:Math.abs((x.offset||0)-erOffset())<.05));
   if(erAnnotation(old?{id:old.id,remove:true}:{kind:'bookmark',chapter:erIndex,start,end:start,offset:erOffset(),visual:anchor<0||!erText.length})){erProgress();toast(t(old?'Bladwijzer verwijderd':'Bladwijzer bewaard'));}
@@ -206,11 +205,10 @@ function erMarks(){
 function erJumpMark(id){const a=(erBook.annotations||[]).find(x=>x.id===id);if(a){erHit=a.kind==='highlight'?a:null;if(erChapter(a.chapter,a.visual?-1:a.start)&&(!erText.length||a.visual)){erRestoreLocation({anchor:-1,offset:a.offset||0});erSave();erProgress();}}}
 function erEditMark(id){const a=(erBook.annotations||[]).find(x=>x.id===id);if(!a)return;askInput(t('Notitie bij je leeswijzer'),'',a.note||'',t('Bewaren'),note=>{if(erAnnotation(Object.assign({},a,{note}))){if(current==='ercontents')erMarks();else{const pos=erLocation();erPaint();erRestoreLocation(pos);}}});}
 function erRemoveMark(id){askConfirm(t('Leeswijzer verwijderen?'),t('De bladwijzer of markering en de bijbehorende notitie worden verwijderd.'),t('Verwijderen'),()=>{if(erAnnotation({id,remove:true})){if(current==='ercontents')erMarks();else{const pos=erLocation();erPaint();erRestoreLocation(pos);erProgress();}}});}
-function erCancelSearch(){clearTimeout(erFindTimer);erRequest='';if(typeof Android.ereaderSearchCancel==='function')Android.ereaderSearchCancel();}
+function erCancelSearch(){clearTimeout(erFindTimer);erRequest='';Android.ereaderSearchCancel();}
 function erFindInput(){erCancelSearch();$('#er-browse-list').replaceChildren();$('#er-find-status').textContent=t('Typ minimaal twee tekens.');if($('#er-find').value.trim().length>=2)erFindTimer=setTimeout(erFind,350);}
 function erFind(){
   if(!erBook)return;const query=$('#er-find').value.trim();erCancelSearch();if(query.length<2||query.length>80){$('#er-find-status').textContent=t('Typ minimaal twee tekens.');return;}
-  if(typeof Android.ereaderSearch!=='function'){$('#er-find-status').textContent=t('Installeer de nieuwste APK om alle leesfuncties te gebruiken');return;}
   erRequest=Date.now()+'-'+Math.random().toString(36).slice(2);uiWachtTekst($('#er-find-status'),t('Zoeken in het hele boek…'));Android.ereaderSearch(erBook.id,query,erRequest);
 }
 window.onEreaderSearch=function(r){

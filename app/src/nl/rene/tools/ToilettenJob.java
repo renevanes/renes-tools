@@ -8,7 +8,6 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -76,7 +75,7 @@ public class ToilettenJob extends JobService {
         JobInfo.Builder b = new JobInfo.Builder(id, new ComponentName(c, ToilettenJob.class))
                 .setMinimumLatency(Math.max(0, op - nu)).setOverrideDeadline(Math.max(0, op - nu) + 12 * 3_600_000L)
                 .setRequiredNetworkType(net).setPersisted(true);
-        if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
+        b.setRequiresBatteryNotLow(true);
         js.schedule(b.build());
     }
 
@@ -94,7 +93,7 @@ public class ToilettenJob extends JobService {
                 .setPeriodic(86_400_000L)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPersisted(true);
-        if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
+        b.setRequiresBatteryNotLow(true);
         js.schedule(b.build());
     }
 }

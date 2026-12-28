@@ -5,7 +5,6 @@ import nl.rene.kern.Taal;
 import android.app.Activity;
 import android.content.pm.LauncherApps;
 import android.content.pm.ShortcutInfo;
-import android.os.Build;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -22,7 +21,7 @@ public class PinShortcutActivity extends Activity {
         super.onCreate(b);
         boolean waiting = false;
         try {
-            if (Build.VERSION.SDK_INT >= 26) waiting = handle();
+            waiting = handle();
         } catch (Exception e) { App.log(this, "START", "snelkoppeling vastzetten: " + e); }
         if (!waiting) finish();
     }

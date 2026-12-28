@@ -30,7 +30,7 @@ function klOmhoog(){
    van de kluis zelf), als map in de verkenner (beheren doe je bij Facturen).
    Niet als Facturen op slot staat (Extra ontgrendelen) en niet in de kluis als losse app. */
 let klFac=null; // het dossier zoals het bij binnenkomen of navigeren was (niet bij elke toets opnieuw ophalen); null = nog niet gelezen
-function klFacMag(){ return !(typeof SOLO!=='undefined'&&SOLO)&&typeof Android.facturenDossier==='function'&&!(typeof isPlay==='function'&&isPlay())&&!(typeof tsVerborgen==='function'&&tsVerborgen('facturen')); } // niet in een losse app: die toont geen gegevens van een andere tool
+function klFacMag(){ return !(typeof SOLO!=='undefined'&&SOLO)&&!(typeof isPlay==='function'&&isPlay())&&!(typeof tsVerborgen==='function'&&tsVerborgen('facturen')); } // niet in een losse app: die toont geen gegevens van een andere tool
 function klFacLaad(){
   klFac=[]; if(!klFacMag()) return;
   let d; try{ d=JSON.parse(Android.facturenDossier()); }catch(e){ d={}; }
@@ -178,18 +178,9 @@ function klMapHernoem(){
     klRender(); // de kluis kan intussen op slot zijn gegaan: dan is de lijst leeg en staat het slotscherm er
     const lijst=(klRender.docs||[]).filter(d=>klOnder(klPad(d.category),oud)); if(!lijst.length) return;
     if(lijst.some(d=>(v+klPad(d.category).slice(oud.length)).length>60)){toast(t('Die naam is te lang voor de mappen die erin zitten'));return;}
-    if(typeof Android.kluisMapHernoem==='function'){ // in één keer (een oudere app: per document, hieronder)
-      let r; try{r=JSON.parse(Android.kluisMapHernoem(oud,v));}catch(e){r={error:'Document ordenen lukt niet'};}
+    let r; try{r=JSON.parse(Android.kluisMapHernoem(oud,v));}catch(e){r={error:'Document ordenen lukt niet'};}
       if(!r.error) klMap='map:'+v;
       klRender(); toast(r.error?t(r.error):t('Map hernoemd')); return;
-    }
-    let err='',n=0;
-    for(const d of lijst){
-      try{err=Android.kluisOrganize(d.id,JSON.stringify({category:v+klPad(d.category).slice(oud.length)}));}catch(e){err='Document ordenen lukt niet';}
-      if(err)break; n++;
-    }
-    if(n) klMap='map:'+v;
-    klRender(); toast(!err?t('Map hernoemd'):n?t('{n} van {m} documenten verplaatst: {fout}',{n:fmtNum(n),m:fmtNum(lijst.length),fout:t(err)}):t(err));
   });
 }
 /* ---------- Documentkaart: één document met zijn eigenschappen en acties, in plaats van de lijst ---------- */

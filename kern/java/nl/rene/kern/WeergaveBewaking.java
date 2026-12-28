@@ -5,10 +5,9 @@ import android.os.SystemClock;
 import android.webkit.WebView;
 
 /**
- * Reageert het weergaveproces van de WebView niet meer (Android 10+): een regel in het logboek (soort WEERGAVE), en
+ * Reageert het weergaveproces van de WebView niet meer: een regel in het logboek (soort WEERGAVE), en
  * blijft het zo terwijl dit venster in beeld is en de focus heeft, dan na HERSTART_MS opnieuw starten (daarna bouwt
- * het venster zich opnieuw op, onRenderProcessGone: zie {@link Weergave#gestopt}). Kern, sinds 2.5.0. Een eigen klasse,
- * zodat een venster op Android 7–9 niets hoeft te laden wat daar niet bestaat: roep {@link #zet} alleen vanaf Android 10 aan.
+ * het venster zich opnieuw op, onRenderProcessGone: zie {@link Weergave#gestopt}). Kern, sinds 2.5.0.
  * De regel zegt ook in welk scherm het was (als de app dat geeft) en of de pagina op de brug wachtte ({@link #brug}):
  * dan staat de plek in de eigen code erbij; anders rekende de pagina zelf of had de telefoon het te druk.
  */
@@ -52,7 +51,6 @@ public final class WeergaveBewaking {
         return null;
     }
 
-    @android.annotation.TargetApi(29)
     static final class Klant extends android.webkit.WebViewRenderProcessClient {
         private final Activity a;
         private long sinds;

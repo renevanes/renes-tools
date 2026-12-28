@@ -2,7 +2,6 @@ package nl.rene.kern;
 
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -100,7 +99,7 @@ public final class Doorwerken {
         synchronized (LOCK) { if (bezig == 0 || c == null || d == null) return; }
         try {
             Intent i = new Intent(c, d);
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+            c.startForegroundService(i);
         } catch (Throwable e) {
             // Android 12+ weigert dit soms vanaf de achtergrond; de wakelock houdt de processor dan in elk geval wakker.
             Kern.log(c, "APP", "doorwerken: dienst geweigerd (" + e.getClass().getSimpleName() + ")");

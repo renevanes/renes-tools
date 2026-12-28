@@ -1,6 +1,5 @@
 // Fijner volume met de volumeknoppen: dezelfde instelling bij Podcasts → Instellingen en bij Spraak, een schuif van 1,25 tot 4
-// keer zo fijn, een grote stap op een telefoon met veel stappen (160), de uitleg, de melding bij een knop terwijl Tools speelt, Engels, een app die 1,5 nog niet kent, en een
-// oudere app zonder deze functie (kaart weg).
+// keer zo fijn, een grote stap op een telefoon met veel stappen (160), de uitleg, de melding bij een knop terwijl Tools speelt en Engels.
 const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
@@ -72,10 +71,6 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     await pg.evaluate(() => { Android._fvStappen = 0; }); await schuif('#ps-fvstap', 6);
     await schuif('#ps-fvstappct', 0); await schuif('#ps-fvsnelpct', 7); await pg.selectOption('#ps-fvsnelna', '2'); await schuif('#ps-fvmax', 100);
 
-    // Oudere app zonder fijnVolumeOpties: terugval op keuzelijst klein/gemiddeld/groot
-    await pg.evaluate(() => { Android._fvOptOud = Android.fijnVolumeOpties; delete Android.fijnVolumeOpties; fvRender('ps'); });
-    ok(await pg.isVisible('#ps-fvdruk') && !(await pg.isVisible('#ps-fvopties')), 'oudere app: terugval op klein/gemiddeld/groot');
-    await pg.evaluate(() => { Android.fijnVolumeOpties = Android._fvOptOud; fvRender('ps'); });
 
     // Uit: knoppen-keuzes grijs, maximumvolume blijft instelbaar voor de schuif, uitleg zegt Uit
     await pg.click('#ps-fv'); await pg.waitForTimeout(80);
@@ -96,14 +91,6 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
       r1.set('0'); r2.set('100'); r3.set('pct');
       return ok1;
     }), 'register: stapPct, maxPct en volumetoon');
-    // Een app die 1,5 nog niet kent: die keuze staat er niet en het register zegt dat het pas met de nieuwe app kan
-    const oudeKeuzes = await pg.evaluate(() => {
-      const echt = Android.fijnVolume; Android.fijnVolume = () => JSON.stringify({ aan: true, fijn: 2, keuzes: [2, 3, 4], stappen: 15 });
-      const uit = SET_REG.find(x => x.id === 'podcast.fijnstap').set('1.5'); fvRender('ps');
-      const r = document.querySelector('#ps-fvstap'), o = r.max + '/' + r.value + '/' + document.querySelector('#ps-fvst').textContent;
-      Android.fijnVolume = echt; fvRender('ps'); return { uit, o, fijn: Android._fv.fijn };
-    });
-    ok(oudeKeuzes.uit === 'Dat kan pas met de nieuwe app' && oudeKeuzes.o === '2/0/30 stappen (2 keer zo fijn); gewoon is 15' && oudeKeuzes.fijn === 2, 'oudere app zonder 1,5 (' + JSON.stringify(oudeKeuzes) + ')');
     ok(await pg.evaluate(() => { const r = SET_REG.find(x => x.id === 'voorlezen.fijnvolume'); const ok1 = r.set('uit') === '' && Android._fv.aan === false && r.get() === 'uit'; r.set('aan'); return ok1 && Android._fv.aan === true && Android._fv.fijn === 2; }), 'register bij Spraak: aan en uit');
     // De assistent: "zet het volume uit" is niet deze instelling
     ok(await pg.evaluate(() => { const r = setHandle('zet het volume uit'); return !(r && /volumeknoppen/i.test(r.text || '')) && Android._fv.aan === true; }), 'volume uit raakt de volumeknoppen niet');
@@ -121,13 +108,6 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     await pg.evaluate(() => rgSave({ lang: 'nl' }));
     await pg.close();
 
-    // Oudere app zonder fijn volume: geen kaart Volumeknoppen
-    const oud = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
-    oud.on('pageerror', e => errs.push(e.message));
-    await oud.goto(URL); await oud.waitForTimeout(300);
-    await oud.evaluate(() => { delete Android.fijnVolume; show('podsetvolume'); }); await oud.waitForTimeout(150);
-    ok(!(await oud.isVisible('#ps-fvk')), 'oudere app: geen kaart');
-    await oud.close();
   }
   console.log('errors', errs);
   await b.close();

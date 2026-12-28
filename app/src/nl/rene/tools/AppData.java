@@ -495,38 +495,13 @@ final class AppData {
         return new String(ci.doFinal(unb64(sealed.substring(c + 1))), StandardCharsets.UTF_8);
     }
 
-    private static final char[] B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".toCharArray();
-
-    /** Standaard-base64 met opvulling (zoals android.util.Base64 NO_WRAP); java.util.Base64 kan pas vanaf Android 8. */
-    static String b64(byte[] b) {
-        StringBuilder s = new StringBuilder((b.length + 2) / 3 * 4);
-        for (int i = 0; i < b.length; i += 3) {
-            int n = (b[i] & 0xff) << 16 | (i + 1 < b.length ? (b[i + 1] & 0xff) << 8 : 0) | (i + 2 < b.length ? b[i + 2] & 0xff : 0);
-            s.append(B64[n >> 18 & 63]).append(B64[n >> 12 & 63]);
-            s.append(i + 1 < b.length ? B64[n >> 6 & 63] : '=').append(i + 2 < b.length ? B64[n & 63] : '=');
-        }
-        return s.toString();
-    }
+    /** Standaard-base64 met opvulling (zoals android.util.Base64 NO_WRAP). */
+    static String b64(byte[] b) { return java.util.Base64.getEncoder().encodeToString(b); }
 
     static byte[] unb64(String s) {
         String t = s.trim();
         if (t.length() % 4 != 0) throw new IllegalArgumentException("base64");
-        int pad = t.endsWith("==") ? 2 : t.endsWith("=") ? 1 : 0;
-        byte[] out = new byte[t.length() / 4 * 3 - pad];
-        int o = 0;
-        for (int i = 0; i < t.length(); i += 4) {
-            int n = 0;
-            for (int j = 0; j < 4; j++) {
-                char ch = t.charAt(i + j);
-                int v = ch == '=' ? 0 : ch >= 'A' && ch <= 'Z' ? ch - 'A' : ch >= 'a' && ch <= 'z' ? ch - 'a' + 26 : ch >= '0' && ch <= '9' ? ch - '0' + 52 : ch == '+' ? 62 : ch == '/' ? 63 : -1;
-                if (v < 0 || (ch == '=' && i + j < t.length() - pad)) throw new IllegalArgumentException("base64");
-                n = n << 6 | v;
-            }
-            if (o < out.length) out[o++] = (byte) (n >> 16);
-            if (o < out.length) out[o++] = (byte) (n >> 8);
-            if (o < out.length) out[o++] = (byte) n;
-        }
-        return out;
+        return java.util.Base64.getDecoder().decode(t);
     }
 
     // ---------- backup-namen ----------

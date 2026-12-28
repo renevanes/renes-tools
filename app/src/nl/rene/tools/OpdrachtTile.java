@@ -17,7 +17,7 @@ public class OpdrachtTile extends TileService {
         t.setState(Tile.STATE_INACTIVE);
         t.setLabel(Taal.t(this, "Opdracht"));
         t.setIcon(Icon.createWithResource(this, R.drawable.ic_mic));
-        if (Build.VERSION.SDK_INT >= 29) t.setSubtitle(Taal.t(this, "Tik en praat"));
+        t.setSubtitle(Taal.t(this, "Tik en praat"));
         t.updateTile();
     }
 

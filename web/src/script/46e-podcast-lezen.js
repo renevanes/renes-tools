@@ -32,7 +32,7 @@ function pcEpFill(){
 /* De hele beschrijving: de lijst heeft alleen het begin bij zich (Java bewaart de hele tekst apart, podEpDesc) */
 function pcEpHeel(ep, pod){
   let desc = String((ep && ep.desc) || '');
-  if (ep && ep.key && pod && pod.id && typeof Android.podEpDesc === 'function') {
+  if (ep && ep.key && pod && pod.id) {
     const heel = String(Android.podEpDesc(pod.id, ep.key) || '');
     if (heel.length > desc.length) desc = heel;
   }

@@ -16,7 +16,6 @@ const DL_SOORT = () => ({ docx: t('Word-document'), doc: t('Word-document (oud f
   odp: t('OpenDocument-presentatie'), rtf: t('RTF-document'), txt: t('Tekst'), md: t('Markdown'), csv: t('CSV-tabel'), tsv: t('Tabel (tabs)'),
   json: t('JSON'), xml: t('XML'), svg: t('SVG-afbeelding'), html: t('Webpagina'), eml: t('E-mail'), msg: t('Outlook-bericht'), zip: t('Zip-bestand'),
   epub: t('E-boek'), pdf: t('PDF'), beeld: t('Afbeelding'), media: t('Audio of video') });
-function dlKan(){ return typeof Android.docLezer === 'function'; }
 function dlEnter(name, prev){
   if (name === 'doclezer') { dl.blijf = false; dlLaad(); return; }
   if (prev === 'doclezer') { dlZoekSluit(true); dlVol(false); }
@@ -27,8 +26,7 @@ function dlEnter(name, prev){
 }
 /** Ophalen wat open staat (na kiezen, Openen met, een item uit een zip) en tekenen als het iets anders is. */
 function dlLaad(){
-  if (!dlKan()) { dl.r = null; dlRender(); return; }
-  const w = typeof Android.docLezerWacht === 'function' ? rdJson(Android.docLezerWacht() || '{}', {}) : {};
+  const w = rdJson(Android.docLezerWacht() || '{}', {});
   const s = Android.docLezer() || '';
   const r = s ? rdJson(s, null) : null;
   if (r && r.error) { dl.r = null; dlRender(); dlFout(r.error, true); return; }
@@ -39,7 +37,6 @@ function dlLaad(){
 /** Na terugkomen in beeld: staat er nog hetzelfde open? (kan in een ander venster veranderd of gesloten zijn). Goedkoop:
  *  alleen naam, diepte en grootte; pas bij een verschil het hele document opnieuw (dlLaad). */
 function dlNaTerug(){
-  if (!dlKan() || typeof Android.docLezerBoven !== 'function') return;
   const b = rdJson(Android.docLezerBoven() || 'null', null), r = dl.r;
   const zelfde = b ? !!r && r.naam === b.naam && r.diepte === b.diepte && r.grootte === b.grootte : !r;
   if (!zelfde) dlLaad();
@@ -60,9 +57,8 @@ function dlFout(melding, sluiten){
   dialogFocus.sync($('#modal-ok'));
 }
 function dlRender(){
-  const kan = dlKan(), r = dl.r;
-  $('#dl-oud').hidden = kan;
-  const leeg = $('#dl-leeg'); leeg.hidden = !kan || !!r;
+  const r = dl.r;
+  const leeg = $('#dl-leeg'); leeg.hidden = !!r;
   if (!leeg.hidden) leeg.innerHTML = dl.bezig ? '<p class="note wacht">' + esc(t('Openen…')) + '</p>'
     : uiEmpty('document', t('Open een document, spreadsheet, presentatie, e-mail of zip-bestand.'), t('Bestand openen'), 'dlKies()');
   $('#dl-kop').hidden = !r; $('#dl-zoekknop').hidden = !r || !dlHeeftTekst();
@@ -238,7 +234,7 @@ function dlPlat(){
 
 /* ---------- kiezen en openen ---------- */
 function dlKies(){
-  if (dl.bezig || !dlKan()) return;
+  if (dl.bezig) return;
   bronKies({ titel: t('Bestand openen'), soort: 'alles', kiezer: 'doclezer', zonder: ['kluis'], bestand: () => { dl.bezig = true; dl.item = false; if (dl.r) dl.r.houden = false; dl.diepte = 0; dlRender(); Android.docLezerKies(); } });
 }
 window.onDocLezer = function(r){
@@ -261,11 +257,11 @@ function dlItem(i){
 }
 /** Terug naar het bestand eronder (zip of e-mail). true = gedaan. */
 function dlTerug(){
-  if (!dl.r || !(dl.r.diepte > 1) || typeof Android.docLezerTerug !== 'function' || !Android.docLezerTerug()) return false;
+  if (!dl.r || !(dl.r.diepte > 1) || !Android.docLezerTerug()) return false;
   dlLaad(); return true;
 }
 function dlSluit(){
-  if (typeof Android.docLezerSluit === 'function') Android.docLezerSluit();
+  Android.docLezerSluit();
   dl.r = null; dl.sleutel = ''; dlRender();
 }
 function dlElders(){
@@ -277,8 +273,8 @@ window.onDocLezerElders = function(r){
   if (r && r.error) { toast(t(r.error)); return; }
   if (r && r.ereader) {
     if (typeof SOLO !== 'undefined' && SOLO && typeof soloOk === 'function' && !soloOk('ereader')) {
-      // Losse app (ook via Openen met): Tools zelf opent bij de e-reader met dit boek; een oudere app zegt alleen dat het erin staat
-      if (typeof Android.docLezerNaarEreader === 'function') Android.docLezerNaarEreader(r.ereader); else toast(t('Boek toegevoegd aan de e-reader'));
+      // Losse app (ook via Openen met): Tools zelf opent bij de e-reader met dit boek
+      Android.docLezerNaarEreader(r.ereader);
       return;
     }
     dlNaarEreader(r.ereader);
@@ -329,7 +325,6 @@ function dlVol(aan){
 }
 /** De balken van Android weg of terug (zoals de e-reader); sessionStorage onthoudt het voor als de pagina opnieuw laadt. */
 function dlVenster(aan){
-  if (typeof Android.ereaderWindow !== 'function') return;
   try { Android.ereaderWindow(aan ? '{"full":true}' : '{}'); if (aan) sessionStorage.setItem('rt.dlVol', '1'); else sessionStorage.removeItem('rt.dlVol'); } catch (e) { }
 }
 // De pagina laadde opnieuw terwijl het volle scherm aan stond: de balken terug (de interface begint zonder volledig scherm)
@@ -402,7 +397,7 @@ window.addEventListener('resize', () => { if (dl.vol) dlVoortgang(); });
 { let wacht = false; window.addEventListener('scroll', () => { if (!dl.vol || wacht) return; wacht = true; requestAnimationFrame(() => { wacht = false; dlVoortgang(); }); }, { passive: true }); }
 function dlNaarBoven(){ window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function dlHouden(aan){
-  if (!dl.r || typeof Android.docLezerHouden !== 'function') return;
+  if (!dl.r) return;
   dl.r.houden = !!Android.docLezerHouden(!!aan);
   toast(dl.r.houden ? t('Dit document blijft open als je de Documentlezer verlaat') : t('Dit document gaat dicht als je de Documentlezer verlaat'));
 }
@@ -410,7 +405,7 @@ function dlMenu(){
   const acts = [[t('Bestand openen'), () => dlKies(), 'folder']];
   if (dl.r) {
     const tegels = [];
-    if (typeof Android.docLezerHouden === 'function') tegels.push(sheetSchakel(t('Open houden'), dl.r.houden, () => dlHouden(!dl.r.houden), 'pin'));
+    tegels.push(sheetSchakel(t('Open houden'), dl.r.houden, () => dlHouden(!dl.r.houden), 'pin'));
     tegels.push(sheetSchakel(t('Meteen volledig scherm'), store.get('dlVolMeteen') === true, () => store.set('dlVolMeteen', store.get('dlVolMeteen') !== true), 'fullscreen'));
     acts.unshift({ tegels, opnieuw: () => { if (current === 'doclezer' && !dl.vol) dlMenu(); } });
     if (dl.r.model.blokken.length) {

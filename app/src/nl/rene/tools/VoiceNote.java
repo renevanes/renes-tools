@@ -6,7 +6,6 @@ import android.content.pm.PackageManager;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
-import android.os.Build;
 
 import nl.rene.kern.Taal;
 
@@ -55,7 +54,7 @@ final class VoiceNote {
             run++;
             file = new File(c.getCacheDir(), "spraaknotitie-" + run + ".m4a");
             file.delete();
-            rec = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(c) : new MediaRecorder();
+            rec = new MediaRecorder(c);
             rec.setAudioSource(MediaRecorder.AudioSource.MIC);
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);

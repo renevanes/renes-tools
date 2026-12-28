@@ -14,12 +14,11 @@ public class DoorgevenTest {
         StringBuilder groot = new StringBuilder(); while (groot.length() <= Doorgeven.MAX_BYTES) groot.append("xxxxxxxxxx");
         check(!Doorgeven.stuur("https://a.nl/", groot.toString()), "te groot: niet versturen");
         // Stil installeren
-        check(Updater.magStil(true, true, 31, false, true, false), "stil: alles klopt");
-        check(!Updater.magStil(false, true, 34, false, true, false), "stil: niet als de app het niet toestaat (Tools)");
-        check(!Updater.magStil(true, false, 34, false, true, false), "stil: niet zonder keuze van de gebruiker");
-        check(!Updater.magStil(true, true, 30, false, true, false), "stil: niet voor Android 12");
-        check(!Updater.magStil(true, true, 34, true, true, false) && !Updater.magStil(true, true, 34, false, false, false), "stil: niet via Play of zonder recht");
-        check(!Updater.magStil(true, true, 34, false, true, true), "stil: niet met de app in beeld");
+        check(Updater.magStil(true, true, false, true, false), "stil: alles klopt");
+        check(!Updater.magStil(false, true, false, true, false), "stil: niet als de app het niet toestaat (Tools)");
+        check(!Updater.magStil(true, false, false, true, false), "stil: niet zonder keuze van de gebruiker");
+        check(!Updater.magStil(true, true, true, true, false) && !Updater.magStil(true, true, false, false, false), "stil: niet via Play of zonder recht");
+        check(!Updater.magStil(true, true, false, true, true), "stil: niet met de app in beeld");
         if (fails > 0) { System.out.println(fails + " mislukt"); System.exit(1); }
     }
 }

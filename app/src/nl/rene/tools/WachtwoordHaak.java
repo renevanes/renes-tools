@@ -2,7 +2,6 @@ package nl.rene.tools;
 
 import android.app.Activity;
 import android.content.Context;
-import android.os.Build;
 
 /** Haken van de Wachtwoordkluis en de Authenticator in de basis ({@link ModuleHaak}): de Bitwarden-kopie en het herstelbestand bijwerken. */
 final class WachtwoordHaak extends ModuleHaak {
@@ -15,7 +14,7 @@ final class WachtwoordHaak extends ModuleHaak {
     @Override boolean losVenster(Activity a, String tool) {
         boolean auth = "authenticator".equals(tool);
         if (!auth && !"wachtwoordkluis".equals(tool)) return false;
-        if (Build.VERSION.SDK_INT < 26 || !PlayPolicy.allows(a, "wachtwoordkluis") || !Modules.aan(a, id)) return false;
+        if (!PlayPolicy.allows(a, "wachtwoordkluis") || !Modules.aan(a, id)) return false;
         WachtwoordenActivity.openLos(a, auth);
         return true;
     }

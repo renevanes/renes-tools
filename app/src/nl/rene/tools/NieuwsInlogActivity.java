@@ -87,7 +87,7 @@ public class NieuwsInlogActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle b) {
-        setTheme(Build.VERSION.SDK_INT >= 29 ? android.R.style.Theme_DeviceDefault_DayNight : android.R.style.Theme_DeviceDefault_Light);
+        setTheme(android.R.style.Theme_DeviceDefault_DayNight);
         super.onCreate(b);
         Intent in = getIntent();
         String id = in.getStringExtra("bron"), url = in.getStringExtra("url");
@@ -156,7 +156,7 @@ public class NieuwsInlogActivity extends Activity {
             extern.setImageResource(R.drawable.ic_extern);
             extern.setImageTintList(new Button(this, null, android.R.attr.borderlessButtonStyle).getTextColors()); // dezelfde kleur als ✕ en ?
             extern.setContentDescription(Taal.t(this, "Openen in de browser"));
-            if (Build.VERSION.SDK_INT >= 26) extern.setTooltipText(Taal.t(this, "Openen in de browser"));
+            extern.setTooltipText(Taal.t(this, "Openen in de browser"));
             extern.setMinimumWidth(dp(48));
             extern.setMinimumHeight(dp(48));
             extern.setOnClickListener(v -> inBrowser());
@@ -208,8 +208,7 @@ public class NieuwsInlogActivity extends Activity {
         // het script voor video's alvast klaarzetten, niet op de hoofdthread (NieuwsVideo)
         if (lezen) new Thread(() -> { try { videoScript(); } catch (Throwable ignored) { } }, "nieuws-video").start();
         log("start", soort + ", derden " + (derden ? "aan" : "uit") + ", sites " + sites + ", " + NieuwsDiagnose.schoon(url));
-        if (Build.VERSION.SDK_INT >= 33)
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, (android.window.OnBackInvokedCallback) this::terug);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, (android.window.OnBackInvokedCallback) this::terug);
         wv.loadUrl(url);
     }
 
@@ -274,10 +273,8 @@ public class NieuwsInlogActivity extends Activity {
     String kop() {
         StringBuilder sb = new StringBuilder("Tools " + Version.NAME + " (" + Version.NATIVE_LEVEL + "), Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
         try {
-            if (Build.VERSION.SDK_INT >= 26) {
-                android.content.pm.PackageInfo pi = WebView.getCurrentWebViewPackage();
-                if (pi != null) sb.append(", WebView ").append(pi.packageName).append(' ').append(pi.versionName);
-            }
+            android.content.pm.PackageInfo pi = WebView.getCurrentWebViewPackage();
+            if (pi != null) sb.append(", WebView ").append(pi.packageName).append(' ').append(pi.versionName);
         } catch (Throwable ignored) { }
         try { if (wv != null) sb.append("\nUA ").append(wv.getSettings().getUserAgentString()); } catch (Throwable ignored) { }
         sb.append("\nbron ").append(naam).append(", ").append(soort).append(", cookies van derden ").append(derden ? "aan" : "uit")
@@ -458,23 +455,21 @@ public class NieuwsInlogActivity extends Activity {
     /* ---------- video op volledig scherm (de site vraagt het, bijv. de knop rechtsonder in een videospeler) ---------- */
     android.view.View volView;
     WebChromeClient.CustomViewCallback volTerug;
-    int volStand = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, volUi;
+    int volStand = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     static final android.graphics.Bitmap LEEG_BEELD = leegBeeld();
     static android.graphics.Bitmap leegBeeld() { try { return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888); } catch (Throwable e) { return null; } }
 
-    @SuppressWarnings("deprecation")
     void toonVolscherm(android.view.View v, WebChromeClient.CustomViewCallback terug) {
         if (volView != null) { verlaatVolscherm(true); }
         if (v == null) { if (terug != null) terug.onCustomViewHidden(); return; }
         volView = v; volTerug = terug;
         v.setBackgroundColor(android.graphics.Color.BLACK);
         // Niet onder de camera-uitsparing (Android 15+ tekent tot de rand): de knoppen van de speler blijven te bedienen
-        if (Build.VERSION.SDK_INT >= 28) v.setOnApplyWindowInsetsListener((x, i) -> {
+        v.setOnApplyWindowInsetsListener((x, i) -> {
             android.view.DisplayCutout c = i.getDisplayCutout();
             x.setPadding(c == null ? 0 : c.getSafeInsetLeft(), c == null ? 0 : c.getSafeInsetTop(), c == null ? 0 : c.getSafeInsetRight(), c == null ? 0 : c.getSafeInsetBottom());
             return i;
         });
-        volUi = getWindow().getDecorView().getSystemUiVisibility();
         ((ViewGroup) getWindow().getDecorView()).addView(v, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         v.requestApplyInsets();
         balken(false);
@@ -498,27 +493,21 @@ public class NieuwsInlogActivity extends Activity {
         if (zelf && terug != null) try { terug.onCustomViewHidden(); } catch (Throwable ignored) { }
     }
 
-    /** Android 7–10: de balken komen terug na een melding of venster; tijdens het volle scherm weer weg. */
+    /** Komen de balken terug na een melding of venster, dan tijdens het volle scherm weer weg. */
     @Override
     public void onWindowFocusChanged(boolean f) {
         super.onWindowFocusChanged(f);
         if (f && volView != null) balken(false);
     }
 
-    @SuppressWarnings("deprecation")
     void balken(boolean zien) {
         android.view.Window w = getWindow();
-        if (Build.VERSION.SDK_INT >= 30) {
-            android.view.WindowInsetsController c = w.getInsetsController();
-            if (c == null) return;
-            if (zien) c.show(android.view.WindowInsets.Type.systemBars());
-            else {
-                c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                c.hide(android.view.WindowInsets.Type.systemBars());
-            }
-        } else {
-            w.getDecorView().setSystemUiVisibility(zien ? volUi : volUi | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        android.view.WindowInsetsController c = w.getInsetsController();
+        if (c == null) return;
+        if (zien) c.show(android.view.WindowInsets.Type.systemBars());
+        else {
+            c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(android.view.WindowInsets.Type.systemBars());
         }
     }
 

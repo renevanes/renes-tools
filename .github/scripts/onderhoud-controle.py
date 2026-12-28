@@ -190,7 +190,7 @@ def main():
         ant_nieuwst = None
     item("Apache Ant-codecs (voorlezen)", ANT[0], huidig, ant_nieuwst,
          osv({"package": {"name": "org.apache.ant:ant", "ecosystem": "Maven"}, "version": huidig}),
-         "Alleen TAR/BZip2 en encodings; bijwerken = URL en SHA-256 in deps.json, daarna de Android-voorleestest (API 24/36).")
+         "Alleen TAR/BZip2 en encodings; bijwerken = URL en SHA-256 in deps.json, daarna de Android-voorleestest (API 33/36).")
     # Wachtwoordkluis: kotpass leest KeePass-bestanden van buiten en doet Argon2id; daarom ook OSV.
     for naam, (groep, artefact, waar) in KEEPASS.items():
         huidig = lees(*waar)
@@ -215,7 +215,7 @@ def main():
         nieuwst = max(een, key=versie_tuple) if een else None
         alles = max(tags, key=versie_tuple) if tags else None
         opm = ("Bijwerken: URL's en SHA-256 in tools/voorlezen/deps.json, licenties in app/voorlezen/, "
-               "VoiceEngine.ENGINE; daarna de Android-voorleestest (Play-controle, API 24 en 36)."
+               "VoiceEngine.ENGINE; daarna de Android-voorleestest (Play-controle, API 33 en 36)."
                + (f" Nieuwste overall: {alles} (versie 2+ eerst nagaan: eSpeak/Piper-ondersteuning)." if alles and alles != nieuwst else ""))
     except Exception as e:
         nieuwst, opm = None, f"GitHub niet bereikbaar ({e}); controleer met de hand"

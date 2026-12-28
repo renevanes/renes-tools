@@ -3,7 +3,6 @@ package nl.rene.tools;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.webkit.JavascriptInterface;
 
 import nl.rene.kern.Taal;
@@ -31,9 +30,9 @@ public class SleepBridge extends CheckinBridge {
                     .put("live", new JSONObject().put("talk", SleepService.liveTalk).put("noise", SleepService.liveNoise).put("open", SleepService.liveOpen)
                             .put("text", SleepService.liveText).put("at", SleepService.liveAt).put("wait", SleepService.directWait).put("busy", SleepService.directBusy).put("fin", SleepService.finishing))
                     .put("hearing", SleepService.hearingNow).put("probeHits", SleepService.probeHits).put("probeLeft", Math.max(0, SleepService.probeUntil - System.currentTimeMillis()))
-                    .put("notifOk", Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
+                    .put("notifOk", ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
             o.put("mic", ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-                    .put("notif", Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
+                    .put("notif", ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED);
             Transcribe.Model m = SleepTalk.model(ctx);
             o.put("model", m == null ? "" : m.label);
             // Welke spraakmodellen er zijn (voor de keuze van het uitschrijfmodel)
@@ -58,7 +57,7 @@ public class SleepBridge extends CheckinBridge {
     /** "" of een melding (de interface vraagt dan om toestemming of legt uit wat er in de weg zit). */
     @JavascriptInterface public String sleepStart() {
         if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return "mic";
-        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return "notif";
+        if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return "notif";
         if ("luistert".equals(SleepService.phase)) return "";
         if (CallRecorderService.busy) return "Stop eerst de gespreksopname";
         if ("recording".equals(Music.state)) return "Stop eerst muziekherkenning";
@@ -68,7 +67,7 @@ public class SleepBridge extends CheckinBridge {
         a.h.post(() -> {
             try {
                 Intent i = new Intent(a, SleepService.class).setAction("start");
-                if (Build.VERSION.SDK_INT >= 26) a.startForegroundService(i); else a.startService(i);
+                a.startForegroundService(i);
             } catch (Exception e) { SleepService.message = "Android kon Slaappraat niet starten. Probeer het opnieuw."; a.js("onSleep", "{}"); }
         });
         return "";
@@ -77,7 +76,7 @@ public class SleepBridge extends CheckinBridge {
     /** Proefronde van 30 seconden (niets wordt bewaard). "" of een melding zoals bij sleepStart. */
     @JavascriptInterface public String sleepProbe() {
         if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return "mic";
-        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return "notif";
+        if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return "notif";
         if (SleepService.running()) return "Slaappraat is al bezig";
         if (CallRecorderService.busy) return "Stop eerst de gespreksopname";
         if ("recording".equals(Music.state)) return "Stop eerst muziekherkenning";
@@ -88,7 +87,7 @@ public class SleepBridge extends CheckinBridge {
         a.h.post(() -> {
             try {
                 Intent i = new Intent(a, SleepService.class).setAction("probe");
-                if (Build.VERSION.SDK_INT >= 26) a.startForegroundService(i); else a.startService(i);
+                a.startForegroundService(i);
             } catch (Exception e) { SleepService.phase = ""; SleepService.message = "Android kon de proef niet starten. Probeer het opnieuw."; a.js("onSleep", "{}"); }
         });
         return "";
@@ -158,7 +157,7 @@ public class SleepBridge extends CheckinBridge {
         a.h.post(() -> {
             try {
                 Intent i = new Intent(a, SleepService.class).setAction("transcribe").putExtra("night", id);
-                if (Build.VERSION.SDK_INT >= 26) a.startForegroundService(i); else a.startService(i);
+                a.startForegroundService(i);
             } catch (Exception e) { SleepService.phase = ""; SleepService.message = "Uitschrijven kon niet starten. Probeer het opnieuw."; a.js("onSleep", "{}"); }
         });
         return "";

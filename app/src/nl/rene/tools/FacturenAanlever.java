@@ -7,7 +7,6 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -563,7 +562,7 @@ final class FacturenAanlever {
             String titel = ok ? "Facturen aangeleverd aan " + ontv.optString("naam") : "Aanleveren aan " + ontv.optString("naam") + " mislukt";
             String tekst = r.optString("msg");
             Facturen.kanaal(c);
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, Facturen.CHANNEL)) : new Notification.Builder(c);
+            Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, Facturen.CHANNEL));
             Intent i = new Intent(c, MainActivity.class).putExtra("open", "facturen").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             int nr = 4490 + (Math.abs(ontv.optString("id").hashCode()) % 9);
             NotifCenter.post(c, nr, b.setSmallIcon(R.drawable.ic_backup).setContentTitle(titel).setContentText(tekst)

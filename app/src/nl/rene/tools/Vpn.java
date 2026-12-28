@@ -17,7 +17,6 @@ import android.net.NetworkRequest;
 import android.net.VpnService;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -193,7 +192,6 @@ final class Vpn {
     /** De verbinding voor één tunnel uit de rij (VpnSvc). */
     static VpnBackend backend(VpnSvc s, String id, int gen) throws Exception {
         if (DnsWacht.ID.equals(id)) {
-            if (Build.VERSION.SDK_INT < 29) throw new Exception("De Servercontrole werkt vanaf Android 10");
             return new DnsWachtTunnel(s, gen);
         }
         JSONObject t = tunnel(s, id);
@@ -258,7 +256,7 @@ final class Vpn {
         }
         Intent i = new Intent(c, VpnSvc.class).setAction(VpnSvc.START).putExtra("id", id).putExtra("reason", reason).putExtra("restart", restart);
         try {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+            c.startForegroundService(i);
             return OK;
         } catch (IllegalStateException e) { // ook ForegroundServiceStartNotAllowedException
             App.log(c, "VPN", "starten vanaf de achtergrond geweigerd (" + reason + ")");
@@ -330,7 +328,7 @@ final class Vpn {
             if (d != null) o.put("rx", d.rx()).put("tx", d.tx()).put("handshake", d.lastOkWall()).put("endpoint", d.endpoint()).put("kind", d.kind());
             if (VpnSvc.activeId != null) o.put("activeId", VpnSvc.activeId).put("activeName", VpnSvc.activeName == null ? "" : VpnSvc.activeName);
             VpnSvc s = VpnSvc.inst;
-            if (s != null && Build.VERSION.SDK_INT >= 29) o.put("alwaysOn", s.isAlwaysOn()).put("lockdown", s.isLockdownEnabled());
+            if (s != null) o.put("alwaysOn", s.isAlwaysOn()).put("lockdown", s.isLockdownEnabled());
             o.put("auto", autoCfg(c)).put("ssid", currentSsid(c) == null ? "" : currentSsid(c)).put("wifi", onWifi(c))
                     .put("locOk", Auto.fineOk(c)).put("bgLocOk", Auto.bgLocOk(c)).put("locOn", locationOn(c));
         } catch (Exception ignored) { }
@@ -385,8 +383,7 @@ final class Vpn {
     @SuppressWarnings("deprecation")
     static boolean locationOn(Context c) {
         try {
-            if (Build.VERSION.SDK_INT >= 28) return c.getSystemService(android.location.LocationManager.class).isLocationEnabled();
-            return android.provider.Settings.Secure.getInt(c.getContentResolver(), android.provider.Settings.Secure.LOCATION_MODE) != 0;
+            return c.getSystemService(android.location.LocationManager.class).isLocationEnabled();
         } catch (Exception e) { return true; }
     }
 
@@ -405,7 +402,7 @@ final class Vpn {
 
     private static PendingIntent netOp(Context c, int code, int flags) {
         Intent i = new Intent(c, VpnNet.class).setAction(ACTION_NET);
-        int mut = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0; // Android vult het netwerk in
+        int mut = PendingIntent.FLAG_MUTABLE; // Android vult het netwerk in
         return PendingIntent.getBroadcast(c, code, i, mut | flags);
     }
 
@@ -431,9 +428,9 @@ final class Vpn {
                     .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), 4711);
             if (wantM) {
                 // Mobiel blijft vaak op de achtergrond verbonden terwijl je op wifi zit: dan pas melden als mobiel het
-                // netwerk wordt dat de telefoon gebruikt (FOREGROUND, Android 9+). Lukt dat niet, dan zonder.
+                // netwerk wordt dat de telefoon gebruikt (FOREGROUND). Lukt dat niet, dan zonder.
                 boolean ok = false;
-                if (Build.VERSION.SDK_INT >= 28) try {
+                try {
                     register(c, cm, new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
                             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addCapability(NetworkCapabilities.NET_CAPABILITY_FOREGROUND).build(), 4712);
                     ok = true;
@@ -492,14 +489,13 @@ final class Vpn {
             tap = PendingIntent.getActivity(c, 4703, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         } else {
             Intent i = new Intent(c, VpnSvc.class).setAction(VpnSvc.START).putExtra("id", activeId(c)).putExtra("reason", "melding");
-            tap = Build.VERSION.SDK_INT >= 26 ? PendingIntent.getForegroundService(c, 4704, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)
-                    : PendingIntent.getService(c, 4704, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            tap = PendingIntent.getForegroundService(c, 4704, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         }
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+        Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
         b.setSmallIcon(R.drawable.ic_vpn).setContentTitle(where + ": VPN aanzetten?")
                 .setContentText(consent ? "Android vraagt eerst toestemming. Tik om te openen." : "Tik om de VPN aan te zetten.")
                 .setContentIntent(tap).setAutoCancel(true);
-        if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(30 * 60_000L);
+        b.setTimeoutAfter(30 * 60_000L);
         try { c.getSystemService(android.app.NotificationManager.class).notify(NOTIF_ASK, Taal.n(c, b.build())); } catch (Exception ignored) { }
     }
 
@@ -509,6 +505,6 @@ final class Vpn {
 
     /** Snelle-instellingen-tegel bijwerken. */
     static void refreshTile(Context c) {
-        if (Build.VERSION.SDK_INT >= 24) try { android.service.quicksettings.TileService.requestListeningState(c, new ComponentName(c, VpnTile.class)); } catch (Exception ignored) { }
+        try { android.service.quicksettings.TileService.requestListeningState(c, new ComponentName(c, VpnTile.class)); } catch (Exception ignored) { }
     }
 }

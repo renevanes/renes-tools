@@ -34,18 +34,18 @@ function bronMag(o, bron){
 }
 /* Gemaakte PDF's (Gemaakt) die passen */
 function bronGemaakt(o){
-  if (!bronMag(o, 'gemaakt') || typeof Android.pdfOutputs !== 'function') return [];
+  if (!bronMag(o, 'gemaakt')) return [];
   return rdJson(Android.pdfOutputs(), []).filter(x => x && x.name && bronPast(o, x.name, ''));
 }
 /* Facturen waarvan de app zelf een kopie heeft (in de documentenkluis, of nog een oud bestand) */
 function bronFacturen(o){
-  if (!bronMag(o, 'factuur') || typeof Android.facturenDossier !== 'function' || !bronPast(o, 'x.pdf', 'application/pdf')) return [];
+  if (!bronMag(o, 'factuur') || !bronPast(o, 'x.pdf', 'application/pdf')) return [];
   return (rdJson(Android.facturenDossier(), {}).items || []).filter(s => s && s.sha && s.plekken && s.plekken.app && !s.plekken.app.weg)
     .sort((a, b) => (b.opgehaald || 0) - (a.opgehaald || 0));
 }
 function bronKies(o){
   const keuzes = [...(o.voor || []), [t('Bestand op de telefoon'), () => bronTelefoon(o), 'smartphone']];
-  if (bronMag(o, 'kluis') && typeof Android.kluisList === 'function') keuzes.push([t('Uit de documentenkluis'), () => bronUitKluis(o), 'lock']);
+  if (bronMag(o, 'kluis')) keuzes.push([t('Uit de documentenkluis'), () => bronUitKluis(o), 'lock']);
   const gemaakt = bronGemaakt(o), facturen = bronFacturen(o);
   if (gemaakt.length) keuzes.push([t('Uit Gemaakt (PDF-tools)'), () => bronLijst(o, t('Uit Gemaakt (PDF-tools)'), gemaakt.slice(0, BRON_MAX).map(x => [x.name, () => bronVanGemaakt(o, x.name)])), 'document']);
   if (facturen.length) keuzes.push([t('Uit het facturendossier'), () => bronLijst(o, t('Uit het facturendossier'), facturen.slice(0, BRON_MAX).map(s => [

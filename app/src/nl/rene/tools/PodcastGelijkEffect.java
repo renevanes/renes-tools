@@ -4,12 +4,10 @@ import android.media.audiofx.AudioEffect;
 import android.media.audiofx.DynamicsProcessing;
 
 /**
- * Het geluidseffect achter Volume gelijk houden (PodcastGelijk): DynamicsProcessing van Android 9+ aan de audiosessie
+ * Het geluidseffect achter Volume gelijk houden (PodcastGelijk): DynamicsProcessing aan de audiosessie
  * van de speler, met één compressorband over alle tonen (langzaam gelijktrekken, stiltes niet opblazen, versterking
- * erna) en een begrenzer voor pieken. Een eigen klasse, zodat PodcastService op Android 7 en 8 niets laadt wat daar niet
- * bestaat: alleen {@link #maak} en {@link #zet} worden aangeroepen, en dat alleen vanaf Android 9.
+ * erna) en een begrenzer voor pieken.
  */
-@android.annotation.TargetApi(28)
 final class PodcastGelijkEffect {
     private PodcastGelijkEffect() { }
 
@@ -17,7 +15,7 @@ final class PodcastGelijkEffect {
     /** De begrenzer: snel, hoge verhouding, zodat pieken onder de grens blijven. */
     static final float PIEK_AANSLAG = 1f, PIEK_LOSLATEN = 60f;
 
-    /** Heeft dit toestel het effect (Android 9+, en de fabrikant heeft het niet weggelaten)? */
+    /** Heeft dit toestel het effect (de fabrikant kan het weggelaten hebben)? */
     static boolean beschikbaar() {
         try {
             for (AudioEffect.Descriptor d : AudioEffect.queryEffects()) if (AudioEffect.EFFECT_TYPE_DYNAMICS_PROCESSING.equals(d.type)) return true;

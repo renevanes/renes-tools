@@ -6,7 +6,6 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
-import android.os.Build;
 
 /**
  * Taak die geregeld (elke paar uur) de gebeurtenissen uit UsageStatsManager overneemt naar de eigen opslag, zodat er een
@@ -36,7 +35,7 @@ public class GebruikJob extends JobService {
             if (!GebruikStore.collecting(c)) { js.cancel(JOB_ID); return; }
             if (js.getPendingJob(JOB_ID) != null) return;
             JobInfo.Builder b = new JobInfo.Builder(JOB_ID, new ComponentName(c, GebruikJob.class)).setPeriodic(EVERY).setPersisted(true);
-            if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(false);
+            b.setRequiresBatteryNotLow(false);
             js.schedule(b.build());
         } catch (Exception e) { App.misLog(c, "GEBRUIK", "taak plannen", e); }
     }

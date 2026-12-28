@@ -6,7 +6,6 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.session.MediaSession;
 import android.media.session.MediaSessionManager;
-import android.os.Build;
 
 /**
  * Waar een pauze vandaan komt die niet uit Tools zelf kwam (de mediasessie, of oordopjes die wegvielen). Een oortje, de auto
@@ -43,9 +42,9 @@ final class PauzeBron {
     /** Zuiver: de telefoon zelf (de bel-app of het systeem). */
     static boolean telefoon(String bron) { return TELEFOON.equals(bron) || SYSTEEM.equals(bron); }
 
-    /** Wie de opdracht stuurt die de mediasessie nu verwerkt (alleen binnen de terugroep; Android 9+). */
+    /** Wie de opdracht stuurt die de mediasessie nu verwerkt (alleen binnen de terugroep). */
     static String vanSessie(Context c, MediaSession s) {
-        if (Build.VERSION.SDK_INT < 28 || s == null) return ONBEKEND;
+        if (s == null) return ONBEKEND;
         try {
             MediaSessionManager.RemoteUserInfo i = s.getCurrentControllerInfo();
             return van(i.getPackageName(), c.getPackageName());
@@ -55,12 +54,9 @@ final class PauzeBron {
     /** Zit er nog iets op de oren, of ging het oortje echt los? */
     static boolean opOor(AudioManager am) {
         try {
-            if (Build.VERSION.SDK_INT >= 33) { // waar de podcast nu echt heen gaat
-                for (AudioDeviceInfo d : am.getAudioDevicesForAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())) if (opOor(d.getType())) return true;
-                return false;
-            }
-            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) // een horloge dat alleen kan bellen (SCO) telt niet
-                if (d.getType() != AudioDeviceInfo.TYPE_BLUETOOTH_SCO && opOor(d.getType())) return true;
+            // waar de podcast nu echt heen gaat
+            for (AudioDeviceInfo d : am.getAudioDevicesForAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())) if (opOor(d.getType())) return true;
+            return false;
         } catch (Throwable ignored) { }
         return false;
     }

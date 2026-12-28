@@ -5,7 +5,6 @@ import nl.rene.kern.Regio;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -159,7 +158,6 @@ public final class Taal {
 
     /** Na een andere taal: de namen van de meldingskanalen (Instellingen → Meldingen van Android) mee laten gaan. */
     public static void channels(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;

@@ -47,13 +47,13 @@ final class DnsWacht {
     /**
      * Na een herstart of een nieuwe versie van Tools: stond hij aan, dan weer aan. Niet als er al een VPN draait (van
      * Tools of van een andere app): Android zou de VPN van die andere app dan stil uitzetten. Lukt het niet, dan zegt het
-     * scherm het. Staat hier (niet in DnsWachtTunnel), zodat Android 7-9 niets laadt wat daar niet bestaat.
+     * scherm het.
      */
     static void naHerstart(Context c) {
         try {
             // Alleen als hij draaide toen de telefoon of Tools stopte ("draait" bleef staan): stond hij aan maar draaide hij
             // niet (bijv. een andere VPN-app nam het over zonder dat Android het meldde), dan niet vanzelf
-            if (android.os.Build.VERSION.SDK_INT < 29 || !aan(c) || !prefs(c).getBoolean("draait", false) || VpnSvc.on() || andereVpn(c)) return;
+            if (!aan(c) || !prefs(c).getBoolean("draait", false) || VpnSvc.on() || andereVpn(c)) return;
             String r = Vpn.start(c, ID, "herstart");
             if (!r.isEmpty()) App.log(c, "VEILIG", "servercontrole: weer aanzetten lukt niet (" + (Vpn.NEED_CONSENT.equals(r) ? "toestemming" : Vpn.BACKGROUND.equals(r) ? "achtergrond" : "anders") + ")");
         } catch (Throwable t) { App.log(c, "VEILIG", "servercontrole: weer aanzetten mislukt (" + t.getClass().getSimpleName() + ")"); }

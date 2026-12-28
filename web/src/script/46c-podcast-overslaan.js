@@ -4,7 +4,7 @@
 const PK_SEC = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300];
 let pkPod = null, pkGezien = 0;
 
-function pkInst(){ return typeof Android.podOverslaan === 'function' ? rdJson(Android.podOverslaan(), {}) : null; }
+function pkInst(){ return rdJson(Android.podOverslaan(), {}); }
 
 /** "45 seconden", "1 minuut", "1 min 30 s"; 0 = Niet. */
 function pkSecTxt(s){
@@ -163,7 +163,7 @@ const PG_VELD = () => [
   ['piek', t('Piekgrens'), t('Harde pieken worden rond dit niveau afgevlakt.'), 0.5, 'db']];
 let pgInfoCache = null;
 function pgInfo(){
-  if (!pgInfoCache && typeof Android.podGelijkInfo === 'function') pgInfoCache = rdJson(Android.podGelijkInfo(), null);
+  if (!pgInfoCache) pgInfoCache = rdJson(Android.podGelijkInfo(), null);
   return pgInfoCache;
 }
 /** De waarden die nu gelden voor een sterkte (eigen = de eigen waarden). */
@@ -197,7 +197,7 @@ function psGelijkRender(){
   $('#ps-gelijk-meer').style.display = info.kan ? '' : 'none';
   const w = pgWaarden(inst, st), u = $('#ps-gelijk-u');
   const nu = $('#pg-nu'); if (nu) nu.textContent = t('Sterkte nu: {s}', { s: PG_STERKTE()[st] || st });
-  if (!info.kan) u.textContent = t('Dit kan op deze telefoon niet (het heeft Android 9 of nieuwer nodig, met het geluidseffect van Android).');
+  if (!info.kan) u.textContent = t('Dit kan op deze telefoon niet (het geluidseffect van Android ontbreekt).');
   else if (!w) u.textContent = t('Uit: het geluid blijft zoals het is.');
   else {
     const hard = pgUit(w, -10) + 10, zacht = pgUit(w, -40) + 40;
@@ -253,7 +253,7 @@ function pgSpelerAct(st){
   const info = pgInfo();
   if (!st || !st.pod || !st.pod.id || !info || !info.kan || st.cast) return null;
   const g = st.gelijk || {}, namen = PG_STERKTE();
-  const stand = g.stand === 'fout' ? t('lukt niet op deze telefoon') : g.stand === 'oud' ? t('kan pas vanaf Android 9') : (namen[g.sterkte] || namen.uit);
+  const stand = g.stand === 'fout' ? t('lukt niet op deze telefoon') : (namen[g.sterkte] || namen.uit);
   return [t('Volume gelijk houden'), () => setTimeout(() => pgSpelerKies(st.pod), 0), 'volume', { stand }];
 }
 function pgSpelerKies(pod){

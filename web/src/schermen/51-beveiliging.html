@@ -5,7 +5,6 @@
   </div>
   <main data-kaarttabs>
     <p class="hint" id="bv-priv">Tools kijkt op je telefoon zelf welke apps en instellingen iemand kunnen laten meekijken. De scan blijft op je telefoon. Een scanrapport bevat alleen categorieën en aantallen en wordt pas verstuurd als je daarvoor kiest. Zo'n scan vindt bekende sporen; hij kan niet bewijzen dat je telefoon schoon is.</p>
-    <p class="note" id="bv-oud" hidden>Installeer de nieuwste versie van Tools om de Beveiligingscheck te gebruiken.</p>
     <div class="card bv-kaart" id="bv-kaart">
       <b id="bv-stand" role="status"></b>
       <small id="bv-wanneer"></small>
@@ -109,7 +108,7 @@
   <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Servercontrole</h1></div>
   <main data-kaarttabs>
     <p class="hint">Een VPN op je telefoon zelf ziet welke servers apps opzoeken, en Tools vergelijkt die met lijsten van bekende spyware en stalkerware. Er hoort geen server bij: je internetverkeer gaat er gewoon buitenom en alles blijft op je telefoon.</p>
-    <p class="note" id="bvd-oud" hidden>De Servercontrole werkt vanaf Android 10, met de nieuwste versie van Tools.</p>
+    <p class="note" id="bvd-oud" hidden>Dit kan niet in deze versie van de app</p>
     <div class="card" id="bvd-kaart" data-tab="Servercontrole">
       <div class="sw"><span>Servercontrole<small id="bvd-stand"></small></span><button class="tg" id="bvd-aan" role="switch" aria-checked="false" aria-label="Servercontrole" onclick="bvdZet(this)"></button></div>
       <p class="note" id="bvd-cijfers" role="status"></p>
@@ -214,10 +213,10 @@
 
     <details class="card setup bvz-stap">
       <summary><span class="setup-h" role="heading" aria-level="2">Wie gebruikte je microfoon, camera en locatie?</span><small class="bvz-stand">Nog te doen</small></summary>
-      <p>Vanaf Android 12 houdt je telefoon bij welke app wanneer je microfoon, camera en locatie gebruikte. Trek toegang in bij apps die die niet nodig hebben. Controleer ook welke apps toegankelijkheid of meldingstoegang hebben.</p>
+      <p>Je telefoon houdt bij welke app wanneer je microfoon, camera en locatie gebruikte. Trek toegang in bij apps die die niet nodig hebben. Controleer ook welke apps toegankelijkheid of meldingstoegang hebben.</p>
       <div class="bvz-acties">
         <button class="big tonal" id="bvz-privacy" type="button" onclick="bvOpen('privacy')">Privacy-instellingen openen</button>
-        <button class="big ghost" id="bvz-installeren" type="button" onclick="bvOpen('installeren')" hidden>Installatiebronnen nakijken</button>
+        <button class="big ghost" id="bvz-installeren" type="button" onclick="bvOpen('installeren')">Installatiebronnen nakijken</button>
       </div>
       <label class="chk"><input type="checkbox" data-bvz="toegang" onchange="bvZelfBewaar(this)">App-toegang nagekeken</label>
     </details>

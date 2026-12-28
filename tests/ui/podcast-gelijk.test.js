@@ -72,9 +72,6 @@ const path=require('path');
   assert.equal(await p.isDisabled('#ps-gelijk-st'),true);assert.equal(await p.isHidden('#ps-gelijk-meer'),true);
   assert.match(await p.textContent('#ps-gelijk-u'),/kan op deze telefoon niet/);
   assert.equal(await p.evaluate(()=>pgSpelerAct({pod:{id:'p1'},gelijk:{}})),null);
-  // Een oudere app zonder podGelijkInfo: alles weg
-  await p.evaluate(()=>{pgInfoCache=null;delete Android.podGelijkInfo;show('podsetvolume');psOvRender();});
-  assert.equal(await p.isHidden('#ps-gelijk'),true);
   await p.close();
  }
  await browser.close();

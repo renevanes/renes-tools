@@ -1,7 +1,7 @@
 /* ---------- Podcasts: spoelknoppen, verder na een pauze, bijwerken, meldingen, de lijst van een podcast en de slaaptimer ----------
  * Wens van Rene (06-12-2026): meer in te stellen, voor alle podcasts en per podcast. Spoelknoppen, terug na een pauze,
  * een melding bij nieuwe afleveringen en per podcast een eigen snelheid staan in podcasts/overslaan.json
- * (PodcastOverslaan.schoon, PodcastEigen); een app die ze nog niet kent laat die velden weg, dan blijven de kaarten weg.
+ * (PodcastOverslaan.schoon, PodcastEigen).
  * Op de achtergrond bijwerken: podDlPrefs().bijwerkenUur (PodcastDownloadJob). Bijwerken bij openen, de volgorde van de
  * lijst en de standaardtijd van de slaaptimer zijn alleen interface (store podBijwerken, podLijst en sleepStd). */
 const PS_SPOEL = [5, 10, 15, 20, 30, 45, 60, 90, 120];
@@ -15,14 +15,12 @@ function pcSpoel(){
 }
 
 /* ---------- Afspelen: spoelknoppen en verder na een pauze (voor alle podcasts) ---------- */
-function psEigenKan(inst){ return !!inst && 'spoelTerug' in inst; }
 function psSpoelVul(sel, lijst, v, txt, std){ pkAfVul(sel, lijst, v, txt, std); }
 function psEigenRender(){
-  const inst = pkInst(), kan = psEigenKan(inst);
+  const inst = pkInst();
   const sp = $('#ps-spoel'), pz = $('#ps-pauze');
   if (!sp || !pz) return;
-  sp.hidden = pz.hidden = !kan;
-  if (kan) {
+  {
     psSpoelVul($('#ps-spoel-terug'), PS_SPOEL, +inst.spoelTerug || 15, psSpoelTxt, null);
     psSpoelVul($('#ps-spoel-vooruit'), PS_SPOEL, +inst.spoelVooruit || 30, psSpoelTxt, null);
     const terug = +inst.pauzeTerug || 0, na = inst.pauzeNa == null ? 300 : +inst.pauzeNa;
@@ -47,7 +45,7 @@ function psPauzeUitleg(terug, na){
     : t('Na elke pauze begint de speler {terug} eerder, zodat je de draad weer oppakt.', { terug: psSpoelTxt(terug) }), t('Niet op een Chromecast.')].join(' ');
 }
 function psEigenZet(o){
-  const inst = pkInst(); if (!psEigenKan(inst)) return;
+  const inst = pkInst();
   Object.assign(inst, o);
   const fout = Android.podOverslaanZet(JSON.stringify(inst));
   if (fout) toast(t(fout));
@@ -69,14 +67,12 @@ function psBwRender(inst){
   $('#ps-bw-achter-k').hidden = !achter;
   if (achter) {
     psKies($('#ps-bw-achter'), +pr.bijwerkenUur || 6, u => tn(u, 'Elk uur', 'Elke {n} uur'));
-    const meld = psEigenKan(inst) && psMeldErgens(inst), auto = 'auto' in pr ? !!pr.auto : pr.periode !== false;
+    const meld = psMeldErgens(inst), auto = 'auto' in pr ? !!pr.auto : pr.periode !== false;
     $('#ps-bw-u').textContent = auto || meld
       ? t(pr.wifiOnly ? 'Op de achtergrond alleen via wifi, voor {wat}.' : 'Op de achtergrond ook via mobiele data, voor {wat}.', { wat: auto && meld ? t('vanzelf downloaden en meldingen') : auto ? t('vanzelf downloaden') : t('meldingen') })
       : t('Op de achtergrond alleen als Vanzelf downloaden of een melding aan staat.');
   }
-  const kanMeld = psEigenKan(inst);
-  $('#ps-meld-rij').hidden = !kanMeld;
-  if (kanMeld) { const b = $('#ps-meld'), on = !!inst.melding; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  { const b = $('#ps-meld'), on = !!inst.melding; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
 }
 function psMeldErgens(inst){ return !!inst.melding || Object.values(inst.per || {}).some(p => p && p.melding === true); }
 function psBwOpen(v){ store.set('podBijwerken', PS_BW_OPEN.includes(+v) ? +v : 180); psBwRender(); }
@@ -86,14 +82,14 @@ function psBwAchter(v){
   psBwRender();
 }
 function psMeldZet(){
-  const inst = pkInst(); if (!psEigenKan(inst)) return;
+  const inst = pkInst();
   const aan = !inst.melding;
   psEigenZet({ melding: aan });
   if (aan) psMeldMag();
 }
 /** Na aanzetten: mag Tools deze melding wel geven? Anders zeggen en de vraag van Android, of de instelling van deze soort. */
 function psMeldMag(){
-  const n = typeof Android.notifState === 'function' ? rdJson(Android.notifState(), {}) : null;
+  const n = rdJson(Android.notifState(), {});
   const k = n && (n.kinds || []).find(x => x.id === 'podcast-nieuw');
   if (!n || (!n.muted && n.allowed !== false && (!k || k.on))) { toast(t('Je krijgt een melding als een podcast die je volgt een nieuwe aflevering heeft')); return; }
   if (n.muted) { toast(t('Alle meldingen van Tools staan uit (Instellingen → Meldingen); zet ze weer aan om deze melding te krijgen')); return; }
@@ -103,7 +99,7 @@ function psMeldMag(){
 /** Kort voor de rij Downloaden en bijwerken. */
 function psBwSamen(inst){
   const m = psBwOpenMin(), deel = [m < 0 ? t('Bijwerken met ↻') : !m ? t('Bijwerken bij elke keer openen') : null];
-  if (psEigenKan(inst) && psMeldErgens(inst)) deel.push(t('Meldingen aan'));
+  if (psMeldErgens(inst)) deel.push(t('Meldingen aan'));
   return deel.filter(Boolean).join(' · ');
 }
 
@@ -139,11 +135,10 @@ function pwlOnthoud(id, v){ const c = pwlCfg(); pwlZetPod(id, v === c.volg ? '' 
 
 /* ---------- Instellingen van deze podcast: snelheid, spoelknoppen, na een aflevering, volgorde en melding ---------- */
 function pkEigenRender(inst, eigen){
-  const kan = psEigenKan(inst), id = pkPod && pkPod.id;
-  $('#pk-spelen-k').hidden = !kan;
+  const id = pkPod && pkPod.id;
   const volgt = !!$('#pd-sub').dataset.on;
-  $('#pk-meld-k').hidden = !kan || !volgt;
-  if (kan) {
+  $('#pk-meld-k').hidden = !volgt;
+  {
     const nu = rdJson(Android.podState(), {}), alle = nu.speedEigen ? 0 : +nu.speed || 1, sel = $('#pk-snel');
     pkAfVul(sel, PS_SNEL, 'snelheid' in eigen ? +eigen.snelheid : '', pcSpeedTxt, pcSpeedTxt(alle));
     if (!alle) sel.options[0].textContent = t('Zoals bij alle podcasts');
@@ -181,11 +176,10 @@ function pkLijstZet(v){
 }
 
 /* ---------- Na een aflevering: welke aflevering er vanzelf komt (PodcastVolgende) ----------
- * Eén keuzelijst. De stap (podNa().na: stop, hierna, podcast, nieuw) blijft zoals hij was; een app die naBinnen kent
- * heeft er "meteen de nieuwste van een andere podcast" bij (bewaard als nieuw met naBinnen "niet"), een grens voor oude
- * afleveringen en per podcast een eigen volgorde. */
+ * Eén keuzelijst. De stap (podNa().na: stop, hierna, podcast, nieuw) staat in de speler; "meteen de nieuwste van een
+ * andere podcast" is nieuw met naBinnen "niet". Daarnaast een grens voor oude afleveringen en per podcast een eigen
+ * volgorde. */
 const PS_NA_BINNEN = ['nieuwer', 'nieuwste', 'ouder', 'oudste', 'niet'];
-function psNaKan(inst){ return !!inst && 'naBinnen' in inst; }
 function psNaBinnenTxt(b){
   return b === 'nieuwste' ? t('Meteen de nieuwste die je nog niet hoorde') : b === 'ouder' ? t('De vorige, oudere aflevering')
     : b === 'oudste' ? t('Vanaf de oudste die je nog niet hoorde (voor series)') : b === 'niet' ? t('Niet verder in dezelfde podcast')
@@ -195,22 +189,22 @@ function psNaOudTxt(d){
   return d === 7 ? t('1 week') : d === 14 ? t('2 weken') : d === 30 ? t('1 maand') : d === 90 ? t('3 maanden') : d === 365 ? t('1 jaar') : t('Geen grens');
 }
 /** De keuze in de lijst: de bewaarde stap, of "ander" (nieuw zonder eerst dezelfde podcast). */
-function psNaKeuze(na, inst){ return na === 'nieuw' && psNaKan(inst) && inst.naBinnen === 'niet' ? 'ander' : na || 'podcast'; }
-function psNaOpties(kan){
-  const s = $('#ps-na'), sig = kan ? 'nieuw' : 'oud';
-  if (s.dataset.sig === sig) return;
-  s.dataset.sig = sig;
+function psNaKeuze(na, inst){ return na === 'nieuw' && inst.naBinnen === 'niet' ? 'ander' : na || 'podcast'; }
+function psNaOpties(){
+  const s = $('#ps-na');
+  if (s.dataset.gevuld) return;
+  s.dataset.gevuld = '1';
   const o = [['stop', t('Stoppen')], ['hierna', t('Verder met Hierna')], ['podcast', t('Hierna, daarna de volgende van dezelfde podcast')],
-    ['nieuw', t('Hierna, de volgende van de podcast, daarna nieuwe afleveringen')]].concat(kan ? [['ander', t('Hierna, daarna meteen de nieuwste van een andere podcast')]] : []);
+    ['nieuw', t('Hierna, de volgende van de podcast, daarna nieuwe afleveringen')], ['ander', t('Hierna, daarna meteen de nieuwste van een andere podcast')]];
   s.innerHTML = o.map(([v, x]) => '<option value="' + v + '">' + esc(x) + '</option>').join('');
 }
 function psNaRender(n){
-  const inst = pkInst(), kan = psNaKan(inst), k = psNaKeuze((n && n.na) || 'podcast', inst);
-  psNaOpties(kan);
+  const inst = pkInst(), k = psNaKeuze((n && n.na) || 'podcast', inst);
+  psNaOpties();
   $('#ps-na').value = k;
-  $('#ps-na-verder').hidden = !kan || k === 'stop' || k === 'hierna';
-  $('#ps-na-uitleg').textContent = kan ? psNaUitleg(k, inst) : psUitleg(k);
-  if (kan) psKies($('#ps-na-oud'), +inst.naOudDagen || 0, psNaOudTxt);
+  $('#ps-na-verder').hidden = k === 'stop' || k === 'hierna';
+  $('#ps-na-uitleg').textContent = psNaUitleg(k, inst);
+  psKies($('#ps-na-oud'), +inst.naOudDagen || 0, psNaOudTxt);
 }
 /** De uitleg bij de keuze, met de grens en hoeveel podcasts een eigen volgorde hebben. */
 function psNaUitleg(k, inst){
@@ -224,10 +218,10 @@ function psNaUitleg(k, inst){
 /** Bewaart wat bij de keuze hoort (naBinnen) en geeft de stap voor podNaSet. */
 function psNaKies(k){
   const inst = pkInst();
-  if (psNaKan(inst)) { const b = k === 'ander' ? 'niet' : 'nieuwer'; if (inst.naBinnen !== b) psEigenZet({ naBinnen: b }); }
+  { const b = k === 'ander' ? 'niet' : 'nieuwer'; if (inst.naBinnen !== b) psEigenZet({ naBinnen: b }); }
   return k === 'ander' ? 'nieuw' : k;
 }
-function psNaZet(){ if (!psNaKan(pkInst())) return; psEigenZet({ naOudDagen: +$('#ps-na-oud').value || 0 }); psSave(); }
+function psNaZet(){ psEigenZet({ naOudDagen: +$('#ps-na-oud').value || 0 }); psSave(); }
 /** Kort voor het overzicht. */
 function psNaSamen(na, inst){
   const k = psNaKeuze(na, inst);
@@ -239,9 +233,6 @@ function psNaSamen(na, inst){
 
 /* Instellingen van deze podcast: welke aflevering van deze podcast er vanzelf komt */
 function pkNaRender(inst, eigen){
-  const kan = psNaKan(inst);
-  $('#pk-na-k').hidden = !kan;
-  if (!kan) return;
   const std = psNaKeuze(psNa().na, inst) === 'ander' ? 'niet' : 'nieuwer', sel = $('#pk-na-binnen');
   sel.innerHTML = '<option value="">' + esc(t('Zoals bij alle podcasts ({wat})', { wat: psNaBinnenTxt(std) })) + '</option>'
     + PS_NA_BINNEN.map(b => '<option value="' + b + '">' + esc(psNaBinnenTxt(b)) + '</option>').join('');
@@ -259,9 +250,6 @@ function sleepStd(){ const v = +store.get('sleepStd', 0); return SL_SNEL.include
 function psSltRender(){
   if (!$('#ps-slt')) return;
   $('#ps-slt-min').value = String(sleepStd() || '');
-  const kan = typeof Android.sleepFade === 'function';
-  $('#ps-slt-fade-k').hidden = !kan;
-  if (!kan) return;
   const l = sleepFadeLijst(), nu = +Android.sleepFade();
   $('#ps-slt-fade').innerHTML = l.keuzes.map(s => '<option value="' + s + '">' + esc(sleepFadeNaam(s, l.std)) + '</option>').join('');
   $('#ps-slt-fade').value = String(nu);

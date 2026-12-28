@@ -60,8 +60,7 @@
   met een zichtbare waarschuwing, ook bij Controleren), kleur, dekking, grootte, dikte, plek (midden/boven/onder/herhaald, hooguit `MAX_HERHAALD`) en richting,
   als `merk` in het plan van `idCopySave`; Java weigert elke andere waarde. `IdCopy.stamp` en `idCopyMerkTeken` rekenen
   hetzelfde (`basis`, `pas`, `plekken`). Dekking (10–100%), grootte (50–300%) en dikte (1–10; tot 3 licht/gewoon, 4–5 vet, daarboven vet met een rand: `gewicht`, `rand`) zijn
-  getallen met een schuif (`ID_MERK_GETAL`, grenzen in `IdMerk`); Java leest ook de oude woorden. Een app zonder `idCopyMerkVrij`
-  krijgt de dichtstbijzijnde oude waarde (`idCopyMerkPlan`). Een app zonder `idCopyMerkKan` krijgt geen keuzes en het standaard watermerk.
+  getallen met een schuif (`ID_MERK_GETAL`, grenzen in `IdMerk`); Java leest ook de oude woorden.
   **Eén pagina** (wens van Rene, 17-12-2026: vaak alleen de voorkant): `IdCopy.weg` (brug `idCopyWeg`, nieuwe revision, hooguit tot
   één pagina; het bestand weg tenzij een andere pagina het deelt) via de prullenbak `#id-weg` (`idCopyWegVraag`); komen uit Stamgegevens
   twee kanten, dan eerst de vraag welke kant meegaat (`idCopyKantKiezen`). Test: `tests/ui/id-kopie-pagina.test.js`.

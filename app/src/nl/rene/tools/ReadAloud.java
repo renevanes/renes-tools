@@ -132,12 +132,11 @@ final class ReadAloud {
     }
     static boolean requestFocus(Job j){
         try{AudioManager audio=(AudioManager)j.context.getSystemService(Context.AUDIO_SERVICE);int gain=j.background?AudioManager.AUDIOFOCUS_GAIN:AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,granted;
-            if(Build.VERSION.SDK_INT>=26){AudioFocusRequest r=new AudioFocusRequest.Builder(gain).setAudioAttributes(j.attrs).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(j.listener,new Handler(Looper.getMainLooper())).build();j.focusRequest=r;granted=audio.requestAudioFocus(r);}
-            else granted=audio.requestAudioFocus(j.listener,AudioManager.STREAM_MUSIC,gain);
+            AudioFocusRequest r=new AudioFocusRequest.Builder(gain).setAudioAttributes(j.attrs).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(j.listener,new Handler(Looper.getMainLooper())).build();j.focusRequest=r;granted=audio.requestAudioFocus(r);
             return granted==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         }catch(Throwable e){return false;}
     }
-    static void abandonFocus(Job j){try{AudioManager audio=(AudioManager)j.context.getSystemService(Context.AUDIO_SERVICE);if(Build.VERSION.SDK_INT>=26){if(j.focusRequest!=null)audio.abandonAudioFocusRequest((AudioFocusRequest)j.focusRequest);}else audio.abandonAudioFocus(j.listener);}catch(Throwable ignored){ }}
+    static void abandonFocus(Job j){try{AudioManager audio=(AudioManager)j.context.getSystemService(Context.AUDIO_SERVICE);if(j.focusRequest!=null)audio.abandonAudioFocusRequest((AudioFocusRequest)j.focusRequest);}catch(Throwable ignored){ }}
     /** Wacht tijdens een pauze (zonder CPU-slot); na PAUSE_KEEP_MS stopt de sessie (gesprek: FOCUS_KEEP_MS). False = sessie voorbij. */
     static boolean waitFor(Job job)throws InterruptedException {
         while(true){
@@ -160,7 +159,7 @@ final class ReadAloud {
 
     /** Alleen wat de stem kan uitspreken: geen besturingstekens, emoji of andere tekens buiten het basisvlak. */
     static String speakable(String text){StringBuilder out=new StringBuilder(text.length());for(int i=0;i<text.length();){int cp=text.codePointAt(i);i+=Character.charCount(cp);if(cp<=0xffff&&(cp<0xd800||cp>0xdfff)&&(cp=='\n'||cp=='\t'||!Character.isISOControl(cp)&&Character.getType(cp)!=Character.FORMAT))out.append((char)cp);}return out.toString();}
-    /** Bevat een Latijnse letter of een cijfer (zonder \p{IsLatin}: dat kent de reguliere expressie van Android 7 niet). */
+    /** Bevat een Latijnse letter of een cijfer. */
     static boolean sayable(String text){for(int i=0;i<text.length();){int cp=text.codePointAt(i);i+=Character.charCount(cp);if(Character.isDigit(cp)||Character.isLetter(cp)&&latin(cp))return true;}return false;}
     static boolean latin(int cp){return cp<0x250||cp>=0x1d00&&cp<=0x1dbf||cp>=0x1e00&&cp<=0x1eff||cp>=0x2c60&&cp<=0x2c7f||cp>=0xa720&&cp<=0xa7ff||cp>=0xab30&&cp<=0xab6f||cp>=0xff21&&cp<=0xff5a;}
     /** Zinnen als [begin, eind): zie {@link nl.rene.kern.Zinnen#plekken}. */
@@ -241,12 +240,12 @@ final class ReadAloud {
             engine=await(job,loading);if(engine==null){if(job.alive())throw new IOException("motor");return;}loading=null; // null: finally geeft de motor vrij zodra hij geladen is
             // Pauze of stoppen tijdens het laden: niet alsnog gaan praten.
             if(!waitFor(job))return;
-            int usage=job.source.equals("ai")&&Build.VERSION.SDK_INT>=26?AudioAttributes.USAGE_ASSISTANT:AudioAttributes.USAGE_MEDIA;
+            int usage=job.source.equals("ai")?AudioAttributes.USAGE_ASSISTANT:AudioAttributes.USAGE_MEDIA;
             job.attrs=new AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
             // Een boek op de achtergrond heeft hier al een voorgronddienst (ReadAloudService vóór run): nodig op Android 15+.
             if(!requestFocus(job))throw new Exception(Taal.T("Voorlezen kan nu niet: er is iets anders bezig met geluid (bijvoorbeeld een gesprek)."));
             noisy=new Noisy(job);IntentFilter nf=new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
-            if(Build.VERSION.SDK_INT>=33)job.context.registerReceiver(noisy,nf,Context.RECEIVER_NOT_EXPORTED);else job.context.registerReceiver(noisy,nf);
+            job.context.registerReceiver(noisy,nf,Context.RECEIVER_NOT_EXPORTED);
             int rate=engine.rate;if(rate<8000||rate>48000)throw new IOException("samplerate");
             // Klein buffer (±0,25 s): snel starten. Een stream-AudioTrack begint pas als het buffer vol is, dus aan het eind
             // komt stilte erachter (zie hieronder), anders blijft een kort antwoord als "Ja." stil hangen.

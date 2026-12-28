@@ -173,10 +173,6 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     // Camera: geen toestemming
     await pg.evaluate(() => { Android._kb.cam = false; }); await pg.click('#kb-scan'); await pg.waitForTimeout(60);
     ok(/Zonder toestemming voor de camera/.test(await pg.textContent('#toast')), 'camera geweigerd: een melding');
-    // Een oudere app zonder Klembord delen
-    await pg.evaluate(() => { window._kbStaat = Android.klembordStaat; delete Android.klembordStaat; Android.klembordStaat = undefined; kbRender(); });
-    ok(await pg.isVisible('#kb-oud') && !(await pg.isVisible('#kb-start')), 'oudere app: uitleg om bij te werken');
-    await pg.evaluate(() => { Android.klembordStaat = window._kbStaat; });
     await pg.close();
   }
 

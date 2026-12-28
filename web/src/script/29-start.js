@@ -9,7 +9,7 @@ if (!SOLO && stJson(Android.lockState()).locked) showLock();
 schermKlaarStraks(); // ook het eerste scherm (zonder show) blijft nooit hangen in het infaden
 uiWachtAuto(); // vanaf nu krijgt elke regel die zegt dat de app bezig is vanzelf een laadanimatie
 // Pas nu mag de app zichtbaar worden (met app-slot staat het slotscherm er dan al; geen flits van het startscherm)
-setTimeout(() => { try { if (typeof Android.uiReady === 'function') Android.uiReady(); } catch(e){} }, 0); // (geen requestAnimationFrame: die loopt niet in een verborgen WebView)
+setTimeout(() => { try { Android.uiReady(); } catch(e){} }, 0); // (geen requestAnimationFrame: die loopt niet in een verborgen WebView)
 (function(){
   const owc = window.onWaChanged;
   window.onWaChanged = function(){ if (owc) owc(); if (stOn()) enterSettings(); if (bkOn()) enterBackup(); if (current === 'spotify') spRender(); if(current==='sms')enterSms(); };

@@ -280,8 +280,6 @@
       <div class="sw"><span>ID-kopie afschermen<small id="sa-idkopie-st"></small></span><button class="tg" role="switch" aria-checked="false" id="sa-idkopie" aria-label="Schermafbeeldingen bij ID-kopie afschermen" onclick="saZet('idkopie', this)"></button></div>
       <div class="sw"><span>Stamgegevens<small id="sa-stamgegevens-st"></small></span><button class="tg" role="switch" aria-checked="false" id="sa-stamgegevens" aria-label="Schermafbeeldingen bij Stamgegevens" onclick="saZet('stamgegevens', this)"></button></div>
       <div class="sw"><span>Bankzaken<small id="sa-bank-st"></small></span><button class="tg" role="switch" aria-checked="false" id="sa-bank" aria-label="Schermafbeeldingen bij Bankzaken" onclick="saZet('bank', this)"></button></div>
-      <p class="note warn" id="sa-android" hidden>Dit kan pas vanaf Android 13. Op oudere versies zou toestaan deze schermen ook in "recente apps" laten zien.</p>
-      <p class="note warn" id="sa-oud" hidden>Deze versie van de app kan dit nog niet. Installeer eerst de nieuwe app.</p>
     </div>
   </main>
 </section>
@@ -509,7 +507,7 @@
       <label class="f" for="sv-fvstap">Hoe fijn</label>
       <input type="range" id="sv-fvstap" min="0" max="6" step="1" value="5" oninput="fvStapTxt('sv')" onchange="fvZet('sv', 'fijn', this.value)" aria-describedby="sv-fvst" style="width:100%">
       <p class="hint" id="sv-fvst"></p>
-      <div id="sv-fvopties" hidden>
+      <div id="sv-fvopties">
         <label class="f" for="sv-fvstappct">Stap per druk</label>
         <input type="range" id="sv-fvstappct" min="0" max="25" step="1" value="0" oninput="fvOptieTxt('sv')" onchange="fvOptieZet('sv', 'stapPct', this.value)" aria-describedby="sv-fvstappct-t" style="width:100%">
         <p class="hint" id="sv-fvstappct-t"></p>
@@ -527,12 +525,6 @@
         <input type="range" id="sv-fvmax" min="20" max="100" step="5" value="100" oninput="fvOptieTxt('sv')" onchange="fvOptieZet('sv', 'maxPct', this.value)" aria-describedby="sv-fvmax-t" style="width:100%">
         <p class="hint" id="sv-fvmax-t"></p>
       </div>
-      <div id="sv-fvdrukw" hidden><label class="f" for="sv-fvdruk">Eén druk op de knop</label>
-      <select class="sel" id="sv-fvdruk" onchange="fvZet('sv', 'druk', this.value)">
-        <option value="klein">Klein: hoorbaar (±1 dB)</option>
-        <option value="gemiddeld">Gemiddeld</option>
-        <option value="groot">Groot</option>
-      </select></div>
       <p class="hint" id="sv-fvu" role="status"></p>
     </div>
     <div id="sv-cats" data-tab="Stemmen en modellen"></div>

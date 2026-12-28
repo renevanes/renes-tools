@@ -103,7 +103,7 @@ omhoog en een regel in `kern/WIJZIGINGEN.md`), `modules/` een blad per toepassin
 - Achtergrondwerk van een toepassing kijkt eerst of die aan staat (`Modules.taakUit`, `Modules.aan`).
 
 **Java** ([java](docs/agents/java.md)):
-- Java 8-bron, minSdk 24, targetSdk 36. API's die nieuwer zijn achter `Build.VERSION.SDK_INT >= …`.
+- Java 8-bron, minSdk 33, targetSdk 36. API's die nieuwer zijn achter `Build.VERSION.SDK_INT >= …`.
 - Geen anonieme inner classes en geneste classes altijd `static`: D8 crasht er anders op. Lambda's mogen wel.
 - Een achtergrondthread vangt `Throwable`: `new Thread(App.veilig(() -> …), "naam")`. Werk dat Rene start en dat langer dan een
   paar tellen kan duren, loopt met `Doorwerken`. Taken plannen gaat via `App.plannen(…)`.

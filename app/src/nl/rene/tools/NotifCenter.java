@@ -13,7 +13,6 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.provider.Settings;
 
 import org.json.JSONArray;
@@ -76,16 +75,14 @@ final class NotifCenter {
         if (!on) return;
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 23) {
-                for (android.service.notification.StatusBarNotification sb : nm.getActiveNotifications())
-                    if ((sb.getNotification().flags & Notification.FLAG_FOREGROUND_SERVICE) == 0) nm.cancel(sb.getTag(), sb.getId());
-            }
+            for (android.service.notification.StatusBarNotification sb : nm.getActiveNotifications())
+                if ((sb.getNotification().flags & Notification.FLAG_FOREGROUND_SERVICE) == 0) nm.cancel(sb.getTag(), sb.getId());
         } catch (Exception ignored) { }
     }
 
     /** Kanaal voor een melding: het eigen kanaal, of het stille als alles uit staat. */
     static String ch(Context c, String id) {
-        if (Build.VERSION.SDK_INT < 26 || !muted(c)) return id;
+        if (!muted(c)) return id;
         try {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             if (nm.getNotificationChannel(QUIET) == null) {
@@ -112,7 +109,6 @@ final class NotifCenter {
     }
 
     static void ensureAll(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         try {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             if (!Updater.viaPlay(c)) SleepService.quietChannel(c); // met eigen instellingen (geen geluid, geen stip, niet op het vergrendelscherm)
@@ -129,7 +125,7 @@ final class NotifCenter {
     }
 
     static boolean permissionOk(Context c) {
-        return Build.VERSION.SDK_INT < 33 || c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        return c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
 
     /** {allowed, perm, kinds:[{id, name, desc, on, level}]}; level: 0 uit, 1 stil, 2 laag, 3 normaal, 4 met geluid/pop-up. */
@@ -143,10 +139,8 @@ final class NotifCenter {
             for (String[] k : KINDS) {
                 if (!available(c.getPackageName(), k[0])) continue;
                 int level = Integer.parseInt(k[3]);
-                if (Build.VERSION.SDK_INT >= 26) {
-                    NotificationChannel ch = nm.getNotificationChannel(k[0]);
-                    if (ch != null) level = ch.getImportance();
-                }
+                NotificationChannel ch = nm.getNotificationChannel(k[0]);
+                if (ch != null) level = ch.getImportance();
                 a.put(new JSONObject().put("id", k[0]).put("name", k[1]).put("desc", k[2]).put("on", level > 0).put("level", Math.max(0, Math.min(level, 4))));
             }
             o.put("kinds", a);
@@ -156,12 +150,9 @@ final class NotifCenter {
 
     /** Android-scherm van één soort (of van alle meldingen van de app als id leeg is). */
     static Intent settingsIntent(Context c, String id) {
-        if (Build.VERSION.SDK_INT >= 26) {
-            Intent i = id == null || id.isEmpty()
-                    ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    : new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, id);
-            return i.putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
-        }
-        return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", c.getPackageName(), null));
+        Intent i = id == null || id.isEmpty()
+                ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                : new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, id);
+        return i.putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
     }
 }

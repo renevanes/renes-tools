@@ -68,10 +68,8 @@ telefoon en versleuteld; de sleutel zit in de Android Keystore.
   (herkomst `scan`, de map waar Rene stond); nooit een bestand op schijf, in de galerij of onder Gemaakt. Op slot (ook
   vanzelf), weg van het kluisscherm of annuleren = alles weg (`ksWis`, en `Kluis.close` wist `KluisScan`); dat geldt ook
   tijdens het bewaren (weg van de kluis = op slot, zoals overal in de kluis). Java neemt de pagina's bij `kluisScanBewaar` meteen over
-  (hooguit `MAX_PAGINAS` en `MAX_TOTAAL` bytes samen); zolang het bewaart, negeert de interface annuleren en schuiven. De knop verschijnt pas met een app die
-  `kluisScanCamera` kent. Tests: `KluisScanTest`, `tests/ui/brief-scannen.test.js`.
-- **Map hernoemen** gaat in één keer (`kluisMapHernoem` → `KluisIndex.mapHernoem`, één keer de index schrijven); een
-  oudere app zonder die brugfunctie doet het nog per document.
+  (hooguit `MAX_PAGINAS` en `MAX_TOTAAL` bytes samen); zolang het bewaart, negeert de interface annuleren en schuiven. Tests: `KluisScanTest`, `tests/ui/brief-scannen.test.js`.
+- **Map hernoemen** gaat in één keer (`kluisMapHernoem` → `KluisIndex.mapHernoem`, één keer de index schrijven).
 - **Zoeken in de tekst** (`KluisTekst`, `kluisZoek`/`kluisTekstBijwerken`): per document staat de tekst (uit de PDF, anders de lokale
   tekstherkenning; hooguit `MAX_BLZ` pagina's) in `kluis/<id>.tekst`, versleuteld met de kluissleutel. Lezen en zoeken alleen met de
   kluis open; het werkbestand staat kort in `cache/kluis-tekst` en gaat direct weg. De tekst is af te leiden: niet in backups, na

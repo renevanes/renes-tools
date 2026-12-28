@@ -81,13 +81,13 @@ function show(name){
   if (typeof plIsOpen !== 'undefined' && plIsOpen) plClose(); // naar een ander scherm: de speler verkleint
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id==='s-'+name));
   schermKlaarStraks();
-  if (Android.schermNu) Android.schermNu(name); // alleen voor het logboek als de weergave vastloopt
+  Android.schermNu(name); // alleen voor het logboek als de weergave vastloopt
   const current_prev = current;
   if (current_prev==='idcopy' && name!=='idcopy') idCopyLeave();
   if (name==='idcopy') idCopyEnter();
   if ((name==='idcopy' || name==='setscherm') && typeof saRender === 'function') saRender(); // Schermafbeeldingen (26c)
   if (current_prev==='pdfcmp' && name!=='pdfcmp') cmpLeave(); // de te vergelijken bestanden weg uit de cache
-  if (typeof pdfScr === 'function' && pdfScr(current_prev) && !pdfScr(name) && pdfIn && pdfIn.kluis && typeof Android.pdfKluisSluit === 'function') { Android.pdfKluisSluit(); pdfIn = {}; } // kluisdocument uit de bewerker
+  if (typeof pdfScr === 'function' && pdfScr(current_prev) && !pdfScr(name) && pdfIn && pdfIn.kluis) { Android.pdfKluisSluit(); pdfIn = {}; } // kluisdocument uit de bewerker
   if (name==='pdfcmp') enterPdfCmp();
   if (current_prev === 'aisetpers' && name !== 'aisetpers' && typeof aicLeavePers === 'function') aicLeavePers(); // concept niet kwijtraken
   if ((current_prev === 'home' || current_prev === 'search') && !jumpTo.busy) gsResetTool(name);
@@ -119,7 +119,7 @@ function show(name){
   if (name==='recorder') enterRecorder(); else stopRecorderPoll();
   if (name==='sleep') enterSleep(); else if (name==='sleepnight') enterSleepNight(); else if (typeof stopSleepPoll === 'function') stopSleepPoll();
   if (name==='sleepset') enterSleepSet();
-  if (current_prev==='sleepnight' && name!=='sleepnight' && typeof Android.sleepStopPlay === 'function') { Android.sleepStopPlay(); slPlaying = ''; }
+  if (current_prev==='sleepnight' && name!=='sleepnight') { Android.sleepStopPlay(); slPlaying = ''; }
   if (name==='checkin') enterCheckin(); else if (name==='checkined') enterCheckinEd(); else if (name==='checkinq') enterCheckinQ(); else if (name==='checkincmp') enterCheckinCmp();
   if (name==='gebruik') enterGebruik(); else if (name==='gebruikset' || name==='gebruikontgr') enterGebruikSet();
   if (name==='models') enterModels(); else if (name==='spraak') enterSpraak(); else if (typeof mdLeave === 'function') mdLeave();
@@ -161,21 +161,10 @@ function show(name){
   if (current_prev==='vpnedit' && name!=='vpnedit') { const tt = $('#ve-text'); if (tt) tt.value = ''; } // privésleutel niet laten staan
   if (current_prev==='vpn' && name!=='vpn' && typeof vpScanOpen === 'function' && vpScanOpen()) vpScanClose();
   if (name === 'wachtwoordkluis') {
-    const beschikbaar = typeof Android.bitwardenTestOpen === 'function';
-    $('#wk-bitwarden').disabled = !beschikbaar;
-    $('#wk-update').hidden = beschikbaar;
-    const kanImporteren = typeof Android.keepassOpen === 'function';
-    $('#wk-keepass').disabled = !kanImporteren;
-    $('#wk-keepass-update').hidden = kanImporteren;
-    const samen = typeof Android.wachtwoordenOpen === 'function';
-    $('#wk-alles-blok').hidden = !samen;
   }
   if (name === 'authenticator') {
-    const kan = typeof Android.authenticatorOpen === 'function';
-    $('#auth-open').hidden = !kan;
-    $('#auth-update').hidden = kan;
   }
-  if (name==='kluis') enterKluis(); else if (current_prev === 'kluis' && typeof Android.kluisClose === 'function') { Android.kluisClose(); if (typeof klVergeet === 'function') klVergeet(); }
+  if (name==='kluis') enterKluis(); else if (current_prev === 'kluis') { Android.kluisClose(); if (typeof klVergeet === 'function') klVergeet(); }
   if (name==='history') enterHistory(); else stopHistoryPoll();
   if (name==='calls') enterCalls(current_prev==='home'); else stopCallsPoll();
   if (current_prev==='note' && name!=='note') leaveNote();
@@ -209,15 +198,13 @@ function show(name){
   if (name==='home' && typeof updTryReload === 'function') setTimeout(() => updTryReload(false), 0);
 }
 /** Wachtwoordkluis (wens van Rene, 14-12-2026): de tegel opent meteen de wachtwoordmanager (eigen venster, met de
- * schermvergrendeling); importeren en bronnen zitten daarin onder Importeren. Het scherm s-wachtwoordkluis blijft alleen als
- * terugval: een oudere app (geeft nog geen true terug; daar staan KeePass en Bitwarden nog niet in de manager) en de
- * losse app van een oudere app (nu opent de losse app de manager zelf, zonder interface: ModuleHaak.losVenster). De Authenticator (23-12-2026) is hetzelfde venster met alleen de codes. */
+ * schermvergrendeling); importeren en bronnen zitten daarin onder Importeren. Het scherm s-wachtwoordkluis is alleen de
+ * terugval als dat venster niet opent (de losse app opent de manager zelf, zonder interface: ModuleHaak.losVenster). De Authenticator (23-12-2026) is hetzelfde venster met alleen de codes. */
 function wkManager(auth){
-  if (typeof (auth ? Android.authenticatorOpen : Android.wachtwoordenOpen) !== 'function') return false;
   const r = auth ? Android.authenticatorOpen(taalId() === 'en') : Android.wachtwoordenOpen(taalId() === 'en');
   return r === true && !(typeof SOLO !== 'undefined' && SOLO);
 }
-function authOpen(){ if (typeof Android.authenticatorOpen === 'function') Android.authenticatorOpen(taalId() === 'en'); }
+function authOpen(){ Android.authenticatorOpen(taalId() === 'en'); }
 const BACK = {authenticator:'home', bezig:'home', klembord:'home', klembordset:'klembord', bestanden:'home', bestandenprul:'bestanden', bestandenruimte:'bestanden', bestandenset:'bestanden', melden:'home', veiligopenen:'home', pakketten:'home', pakket:'pakketten', pakketset:'pakketten', doclezer:'home', veilig:'home', veiligitem:'veilig', veiligapps:'veilig', veilignet:'veilig', veiligzelf:'veilig', veiligset:'veilig', veiligdns:'veilig', veiligdnsapp:'veiligdns', veiliggebruik:'veilig', foto:'home', cpap:'home', cpapnacht:'cpap', ereader:'home', erbook:'ereader', ercontents:'erbook', erset:'erbook', nieuws:'home', nieuwsart:'nieuws', nieuwsset:'nieuws', nieuwsbron:'nieuwsset', agenda:'home', agafspraak:'agenda', agaset:'agenda', agsync:'agaset', signalen:'home', snitem:'signalen', snset:'signalen', snbron:'snset', masterdata:'home', cmedit:'masterdata', cmlog:'masterdata', cmwis:'masterdata', cmlijst:'masterdata', cmkaart:'masterdata', cmai:'masterdata',idcopy:'pdf', formulieren:'pdf', reisteken:'formulieren', pdfedit:'pdf', pdfimg:'pdf', pdfsplit:'pdf', pdffoto:'pdf', pdftext:'pdf', pdfmade:'pdf', pdfcmp:'pdf', bank:'home', betalen:'home', betaling:'betalen', betalenset:'betalen', facturen:'home', faclev:'facturen', facoverz:'facturen', facset:'facturen', facneg:'facset', facgeen:'facset', facopslag:'facset', fackopp:'facset', faclok:'facopslag', facgoogle:'fackopp', facec:'fackopp', facsmtp:'fackopp', facdos:'facturen', facstuk:'facdos', facaanl:'facturen', facontv:'facaanl', facbon:'facturen', models:'aiset', aisetmodel:'aiset', aisetmem:'aiset', aisetdata:'aiset', aisetanswer:'aiset', aisetpers:'aiset', aisetvoice:'aiset', aisetsearch:'aiset', aisetperf:'aiset', aisetpriv:'aiset', setnotif:'settings', setlook:'settings', setregio:'settings', setregioplek:'setregio', setregiotz:'setregio', setskin:'settings', setlock:'settings', setsolo:'settings', toepassingen:'settings', setslot:'settings', setscherm:'settings', setperm:'settings', setmusic:'settings', setkopp:'settings', mcp:'setkopp', mcpserver:'mcp', mcptool:'mcpserver', spraak:'settings', setcrash:'settings', setcrashdoel:'setcrash', setcrashlog:'setcrash', setcrashstat:'setcrash', setcrashdiag:'setcrash', setcrashrap:'setcrash', setcrashweg:'setcrash', github:'info', ai:'home', aiset:'ai', aichats:'ai', aizeggen:'ai', search:'home', redial:'home', wa:'home', wasel:'wa', waauto:'wa', warestore:'wa', info:'home', chats:'wa', chat:'chats', tracks:'home', track:'tracks', sms:'home', smschat:'sms', calls:'home', history:'home', recorder:'home', sleep:'home', sleepnight:'sleep', sleepset:'sleep', checkin:'home', checkined:'checkin', checkinq:'checkin', checkincmp:'checkin', gebruik:'home', gebruikset:'gebruik', gebruikontgr:'gebruikset', apparaten:'home', apdev:'apparaten', apset:'apparaten', car:'home', carset:'car', kluis:'home', wachtwoordkluis:'home', pdf:'home', podcasts:'home', podcast:'podcasts', podspotify:'podcasts', podlijst:'podcasts', podep:'podcasts', podset:'podcasts', podsetspelen:'podset', podsetreclame:'podset', podsetvolume:'podset', podsetavond:'podset', podsetdl:'podset', podsetabo:'podset', podsetweergave:'podset', podskip:'podcast', podgelijk:'podsetvolume', spotify:'home', vpn:'home', vpnedit:'vpn', loc:'home', wc:'home', wcplek:'wc', wcbewerk:'wcplek', wcdeel:'wcplek', wcset:'wc', wcbronnen:'wcset', wcbron:'wcbronnen', wceigen:'wcset', wcgedeeld:'wcset', notes:'home', note:'notes', contacts:'home', contact:'contacts', cversions:'contacts', cversion:'cversions', transcripts:'home', txd:'transcripts', radio:'home', music:'home', settings:'home', backup:'home', bkparts:'backup', bkset:'backup', bkrestore:'backup', bkmap:'backup', herstel:'home', homeedit:'home', ralarm:'radio', radiogids:'radio', selftest:'settings', auto:'home', autoed:'auto'};
 /* Wat er bovenop het scherm ligt, één laag. 'lock' = de app mag sluiten. Zelfde volgorde voor de pijl en voor Start. */
 function navSluit(){

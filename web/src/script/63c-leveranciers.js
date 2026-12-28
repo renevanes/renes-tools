@@ -43,7 +43,7 @@ function faUitZoekQ(n){
 /** Past de leverancier bij de zoekvraag: naam, afzenders, domeinen en namen waaraan hij herkend wordt. */
 function faUitPast(l, q){
   if (!q) return true;
-  if (/^l[0-9a-f]{6}$/.test(q) && typeof Android.meldingKenmerk === 'function') return faKenmerk(l.id).toLowerCase() === q; // kenmerk uit een melding
+  if (/^l[0-9a-f]{6}$/.test(q)) return faKenmerk(l.id).toLowerCase() === q; // kenmerk uit een melding
   const h = l.herken || {};
   return [faNaam(l), l.naam, ...(h.afzenders || []), ...(h.domeinen || []), ...(h.namen || [])].some(x => String(x || '').toLowerCase().includes(q));
 }

@@ -259,9 +259,6 @@ const QR_EPC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQAAAAAVtj
     await page.evaluate(() => { Android._tslot.aan = Android._tslot.aan.filter(t => t !== 'betalen'); tsLaad(); goBack(); });
     await page.waitForFunction(() => current === 'betalen');
 
-    // ---- Een oudere app zonder Betalen
-    await page.evaluate(() => { for (const k of Object.keys(Android)) if (/^betalen/.test(k)) Android['oud_' + k] = Android[k]; Android.betalenStaat = undefined; show('home'); show('betalen'); }); await wacht(80);
-    ok(await page.isVisible('#bt-oud') && await page.isHidden('#bt-nieuw'), 'oudere app: uitleg in plaats van een knop die niets doet');
     await page.evaluate(() => clearInterval(window.__camTimer));
     await page.close();
   }

@@ -7,7 +7,6 @@ import nl.rene.kern.Taal;
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.drawable.Icon;
-import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
@@ -31,7 +30,7 @@ public class AvondTile extends TileService {
         t.setState(Updater.viaPlay(this) ? Tile.STATE_UNAVAILABLE : aan ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         t.setLabel(Taal.t(this, "Avondmodus"));
         t.setIcon(Icon.createWithResource(this, R.drawable.ic_bedtime));
-        if (Build.VERSION.SDK_INT >= 29) t.setSubtitle(aan ? Taal.t(this, "Volume en scherm zacht") : Taal.t(this, "Uit"));
+        t.setSubtitle(aan ? Taal.t(this, "Volume en scherm zacht") : Taal.t(this, "Uit"));
         t.updateTile();
     }
 

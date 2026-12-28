@@ -4,7 +4,6 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PersistableBundle;
@@ -485,7 +484,7 @@ public class KlembordBridge extends FeatureBridge {
             ClipData clip = ClipData.newPlainText("", tekst);
             if (gevoelig) {
                 PersistableBundle x = new PersistableBundle();
-                x.putBoolean(Build.VERSION.SDK_INT >= 33 ? ClipDescription.EXTRA_IS_SENSITIVE : "android.content.extra.IS_SENSITIVE", true);
+                x.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
                 clip.getDescription().setExtras(x);
             }
             cm.setPrimaryClip(clip);
@@ -506,7 +505,7 @@ public class KlembordBridge extends FeatureBridge {
         try {
             ClipboardManager cm = c.getSystemService(ClipboardManager.class);
             if (cm == null) return;
-            if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip(); else cm.setPrimaryClip(ClipData.newPlainText("", ""));
+            cm.clearPrimaryClip();
         } catch (Exception ignored) { /* klembord niet bereikbaar */ }
     }
 }

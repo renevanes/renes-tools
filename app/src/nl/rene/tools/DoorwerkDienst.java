@@ -12,7 +12,6 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.os.Build;
 import android.os.IBinder;
 
 /**
@@ -32,7 +31,7 @@ public class DoorwerkDienst extends Service {
         laatste = startId;
         maakKanaal(this);
         // Altijd eerst de melding (Android eist dat binnen enkele seconden na het starten), dan pas kijken of er nog werk is.
-        boolean ok = Fg.start(this, Doorwerken.NOTIF_ID, melding(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, 29);
+        boolean ok = Fg.start(this, Doorwerken.NOTIF_ID, melding(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         actief = this;
         Doorwerken.handler().removeCallbacks(vangnet);
         Doorwerken.handler().postDelayed(vangnet, Doorwerken.MAX_MS);
@@ -66,7 +65,7 @@ public class DoorwerkDienst extends Service {
     public void onDestroy() { if (actief == this) actief = null; meldStand(); Doorwerken.handler().removeCallbacks(vangnet); super.onDestroy(); }
 
     private Notification melding() {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, Doorwerken.CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, Doorwerken.CHANNEL));
         // Een tik opent het scherm Bezig: wat Tools nu afmaakt (en wat net klaar is)
         Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("open", "bezig");
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(Taal.t(this, "Tools maakt iets af"))
@@ -78,7 +77,6 @@ public class DoorwerkDienst extends Service {
     }
 
     static void maakKanaal(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
             if (nm.getNotificationChannel(Doorwerken.CHANNEL) != null) return;

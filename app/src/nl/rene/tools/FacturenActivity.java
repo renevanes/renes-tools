@@ -4,7 +4,6 @@ import nl.rene.kern.Taal;
 
 import android.app.Activity;
 import android.graphics.Typeface;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -35,7 +34,7 @@ public class FacturenActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
-        setTheme(Build.VERSION.SDK_INT >= 29 ? android.R.style.Theme_DeviceDefault_DayNight : android.R.style.Theme_DeviceDefault_Light);
+        setTheme(android.R.style.Theme_DeviceDefault_DayNight);
         super.onCreate(b);
         String id = getIntent().getStringExtra("id");
         JSONObject lev = id == null ? null : Facturen.leverancier(this, id);

@@ -3,7 +3,6 @@
 const nw = { data: null, filter: 'alles', open: null, scroll: 0, bezig: false, nogEens: false, toevoegen: false, gelezen: new Set(),
   ouder: [], ouderOp: false, ouderBezig: false, ouderBron: '' }; // ouder = oudere artikelen uit het archief (Nieuws.ouder)
 function nwData(raw){ try { return JSON.parse(raw); } catch(e){ return { error: t('Nieuws lezen lukt niet') }; } }
-function nwKlaar(){ return typeof Android.nieuwsLijst === 'function'; }
 function nwBeeldenAan(){ return store.get('nwBeelden', true) !== false; }
 function nwLaad(){
   const r = nwData(Android.nieuwsLijst());
@@ -14,7 +13,6 @@ function nwLaad(){
 }
 /* Een bijwerkronde die al liep (bijv. vanuit een ander venster): kijken tot hij klaar is. */
 function nwWachtOpAnder(){
-  if (!nwKlaar()) return;
   const r = nwData(Android.nieuwsLijst());
   if (r.bezig) { setTimeout(nwWachtOpAnder, 2000); return; }
   window.onNieuws({});
@@ -39,14 +37,13 @@ function nwWanneer(ms){
 
 /* ---------- overzicht ---------- */
 function enterNieuws(prev){
-  if (!nwKlaar()) { nwStand(t('Installeer de nieuwste APK om Nieuws te gebruiken')); $('#nw-lijst').innerHTML = ''; return; }
   if (prev !== 'nieuwsart') { uiPagNul('nw'); nwOuderWeg(); }
   if (!nwLaad()) return;
   nwRender();
   if (prev === 'nieuwsart') window.scrollTo(0, nw.scroll || 0);
   if (nwOud()) nwVerversen(false);
 }
-function nwResume(){ if (current === 'nieuws' && nwKlaar() && nwLaad()) { nwRender(); if (nwOud()) nwVerversen(false); } }
+function nwResume(){ if (current === 'nieuws' && nwLaad()) { nwRender(); if (nwOud()) nwVerversen(false); } }
 function nwStand(tekst){ $('#nw-stand').textContent = tekst || ''; }
 function nwStandBij(){
   if (nw.bezig) { uiWachtTekst($('#nw-stand'), t('Bijwerken…')); return; }
@@ -118,7 +115,7 @@ function nwRender(){
 
 /* ---------- oudere berichten (het archief in Java, en bij een sitemap verder terug op de site) ---------- */
 function nwOuderWeg(){ nw.ouder = []; nw.ouderOp = false; }
-function nwOuderKan(){ return typeof Android.nieuwsOuder === 'function' && nw.filter !== 'bewaard' && !$('#nw-zoek').value.trim(); }
+function nwOuderKan(){ return nw.filter !== 'bewaard' && !$('#nw-zoek').value.trim(); }
 /* De artikelen van nu met de oudere erachter (elk één keer: wat weer in de feed staat, telt daar). */
 function nwMetOuder(lijst){
   if (!nw.ouder.length) return lijst;
@@ -140,7 +137,7 @@ function nwOuder(halen){
   nw.ouder = nw.ouder.concat(nieuw);
   if (nieuw.length) nw.naarOud = nieuw[0].id; // naar de pagina met het eerste oudere bericht
   // niets (meer) in het archief: een bron met een sitemap kan verder terug op de site zelf
-  if (nieuw.length < 60 && r.halen && halen !== false && typeof Android.nieuwsOuderHalen === 'function') {
+  if (nieuw.length < 60 && r.halen && halen !== false) {
     nw.ouderBezig = true; nwRender();
     Android.nieuwsOuderHalen(bron);
     return;
@@ -156,7 +153,6 @@ window.onNieuwsOuder = function(r){
   else if (current !== 'nieuwsart') nwOuderWeg();
 };
 function nwVerversen(alles){
-  if (!nwKlaar()) return;
   if (nw.bezig) { nw.nogEens = alles || nw.nogEens === 'alles' ? 'alles' : true; return; } // bijv. een bron aangezet tijdens het bijwerken: daarna nog een ronde
   if (alles && !nwBronnen().some(b => b.aan)) { toast(t('Zet eerst een bron aan')); show('nieuwsset'); return; }
   nw.bezig = true;
@@ -234,7 +230,7 @@ function nwBewaarArt(){
 /** Opent "Lees op de website" het artikel in Tools zelf (bron met inloggen en Lezen in Tools)? */
 function nwInApp(a){
   const b = a && nwBronnen().find(x => x.id === a.bron);
-  return !!(b && b.inlog && b.lezen === 'app' && typeof Android.nieuwsLees === 'function');
+  return !!(b && b.inlog && b.lezen === 'app');
 }
 /* Lees op de website: bij een bron met inloggen (en Lezen in Tools) in het venster van de bron, anders in de browser. */
 function nwWeb(){
@@ -262,7 +258,6 @@ function nwArtMenu(){
 function enterNieuwsSet(){
   const b = $('#nws-img'), on = nwBeeldenAan();
   b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
-  if (!nwKlaar()) { nwSetStatus(t('Installeer de nieuwste APK om Nieuws te gebruiken')); $('#nws-add').disabled = true; return; }
   $('#nws-add').disabled = nw.toevoegen;
   if (nwLaad()) nwSetRender();
 }
@@ -379,7 +374,7 @@ function nwVerwijder(id, daarna){
   });
 }
 function nwToevoegen(){
-  if (nw.toevoegen || !nwKlaar()) return;
+  if (nw.toevoegen) return;
   const v = $('#nws-url').value.trim();
   if (!v) { nwSetStatus(t('Vul het adres van een nieuwssite of feed in')); $('#nws-url').focus(); return; }
   nw.toevoegen = true; $('#nws-add').disabled = true; $('#nws-status').hidden = false; uiWachtTekst($('#nws-status'), t('Feed zoeken…'));
@@ -400,13 +395,11 @@ function nwBeelden(on){ store.set('nwBeelden', !!on); if (nw.data) nwCookieRende
 /* ---------- één bron: alle instellingen, voor elke bron op dezelfde manier (ook inloggen) ---------- */
 function nwBronOpen(id){ nw.bron = id; show('nieuwsbron'); }
 function nwbBron(){ return nwBronnen().find(b => b.id === nw.bron); }
-function nwbKlaar(){ return nwKlaar() && typeof Android.nieuwsInstellen === 'function'; }
 function nwbStatus(tekst){ const e = $('#nwb-status'); e.textContent = tekst || ''; e.hidden = !tekst; }
 function enterNieuwsBron(){
   nwbStatus('');
-  if (!nwbKlaar()) { nwbStatus(t('Installeer de nieuwste APK om de bron in te stellen')); $('#nwb-opslaan').disabled = true; }
-  else $('#nwb-opslaan').disabled = !!nw.instellen;
-  if (!nwKlaar() || !nwLaad()) return;
+  $('#nwb-opslaan').disabled = !!nw.instellen;
+  if (!nwLaad()) return;
   nwbVul(true);
 }
 function nwbSchakel(sel, aan){ const b = $(sel); b.classList.toggle('on', !!aan); b.setAttribute('aria-checked', aan ? 'true' : 'false'); }
@@ -428,7 +421,7 @@ function nwbVul(velden){
   $('#nwb-lezen').value = b.lezen === 'app' ? 'app' : 'browser';
   if (b.inlog) {
     let n = 0;
-    try { n = typeof Android.nieuwsInlogStand === 'function' ? (JSON.parse(Android.nieuwsInlogStand(b.id)).koekjes || 0) : 0; } catch(e){ n = 0; }
+    try { n = JSON.parse(Android.nieuwsInlogStand(b.id)).koekjes || 0; } catch(e){ n = 0; }
     $('#nwb-inlog-st').textContent = n ? t('De site heeft je inlog bewaard (cookies op je telefoon).') : t('Nog niet ingelogd.');
     $('#nwb-uitloggen').disabled = !n;
   }
@@ -455,7 +448,7 @@ function nwbOpslaan(){
   nwbStuur(w, true);
 }
 function nwbStuur(wijz, velden){
-  if (nw.instellen || !nwbKlaar()) { nwbVul(false); return; } // een schakelaar die al omging, terug zoals hij is
+  if (nw.instellen) { nwbVul(false); return; } // een schakelaar die al omging, terug zoals hij is
   nw.instellen = { wijz, velden: !!velden };
   $('#nwb-opslaan').disabled = true; $('#nwb-status').hidden = false;
   uiWachtTekst($('#nwb-status'), 'url' in wijz ? t('Feed nakijken…') : t('Opslaan…'));

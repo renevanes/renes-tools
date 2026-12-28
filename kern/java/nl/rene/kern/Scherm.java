@@ -54,7 +54,7 @@ public final class Scherm {
             try {
                 a.getWindow().getDecorView().setBackgroundColor(c);
                 if (Build.VERSION.SDK_INT < 35) { a.getWindow().setStatusBarColor(c); a.getWindow().setNavigationBarColor(c); }
-                if (Build.VERSION.SDK_INT >= 30 && a.getWindow().getInsetsController() != null) {
+                if (a.getWindow().getInsetsController() != null) {
                     int f = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
                     a.getWindow().getInsetsController().setSystemBarsAppearance(licht(c) ? f : 0, f);
                 }
@@ -76,8 +76,7 @@ public final class Scherm {
         try {
             Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
             if (v == null || !v.hasVibrator()) return;
-            if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(trilMs(ms), VibrationEffect.DEFAULT_AMPLITUDE));
-            else v.vibrate(trilMs(ms));
+            v.vibrate(VibrationEffect.createOneShot(trilMs(ms), VibrationEffect.DEFAULT_AMPLITUDE));
         } catch (Throwable ignored) { }
     }
 }

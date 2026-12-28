@@ -9,7 +9,6 @@
     <button class="icon-btn" id="dl-menu" onclick="dlMenu()" aria-label="Meer"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
   </div>
   <main>
-    <p class="note warn" id="dl-oud" hidden>De Documentlezer kan pas met de nieuwe app. Installeer eerst de nieuwste versie (Instellingen → Versie en updates).</p>
     <div id="dl-leeg"></div>
     <div class="card dl-zoek" id="dl-zoek" hidden>
       <input class="search" id="dl-zoekin" type="search" placeholder="Zoeken in de tekst" aria-label="Zoeken in de tekst" autocomplete="off" oninput="dlZoekTyp()" onkeydown="if(event.key==='Enter'){event.preventDefault();dlZoekStap(event.shiftKey?-1:1);}">

@@ -8,7 +8,7 @@
    'stopped', 'error'. Snelheid: speechConfigure (geldt vanaf de volgende zin of de zin daarna). Zie docs/voorlezen.md. */
 const sp={active:null,seq:0,settings:false,models:{voices:[]},focus:null,origin:'',timer:null};
 function spReadModels(){try{return JSON.parse(Android.speechModels());}catch(_){return {voices:[],supported:false};}}
-function spAvailable(){if(typeof Android.speechStart!=='function'){toast(t('Installeer de nieuwste APK voor lokaal voorlezen'));return false;}sp.models=spReadModels();if(!sp.models.voice){spSettings();return false;}return true;}
+function spAvailable(){sp.models=spReadModels();if(!sp.models.voice){spSettings();return false;}return true;}
 function spText(text,source='text',markdown=false){if(!spAvailable())return;if(typeof text!=='string'||!text.trim()){toast(t('Er is geen tekst om voor te lezen'));return;}if(text.length>120000){toast(t('Deze tekst is te lang om in één keer voor te lezen'));return;}const request='lees-'+Date.now()+'-'+(++sp.seq);sp.active={request,source,state:'loading'};spSpeechRender();Android.speechStart(text,request,source,markdown);}
 /* Boek voorlezen vanaf een tekstplek (standaard: de leesplek); de e-reader kiest het begin van de zin (erSpeakStart). */
 function spBook(offset,chapter){if(!erBook||!spAvailable())return;const ch=Number.isInteger(chapter)?chapter:erIndex,at=Number.isInteger(offset)&&offset>=0?offset:Math.max(0,erAnchor()),request='boek-'+Date.now()+'-'+(++sp.seq);sp.active={request,source:'reader',state:'loading',book:erBook.id,chapter:ch,offset:at,end:at};spSpeechRender();Android.speechBook(erBook.id,ch,at,request);}
@@ -18,7 +18,7 @@ function spNote(){const n=noteById(noteCur);if(n)spText([n.title,n.text,...(n.it
 function spPreview(){sp.models=spReadModels();const voice=(sp.models.voices||[]).find(v=>v.id===sp.models.voice);spText(voice&&voice.language==='en'?'This voice reads your books and notes on your phone.':'Deze stem leest je boeken en notities voor op je telefoon.','preview');}
 function spStop(abandon=false){const active=sp.active;if(!active)return;
   // Heeft de app geen sessie (meer) voor deze aanvraag, dan komt er geen 'stopped': meteen loslaten.
-  let native=true;if(typeof Android.speechState==='function'){try{const st=JSON.parse(Android.speechState());native=!!st.active&&st.request===active.request;}catch(_){native=false;}}
+  let native=true;try{const st=JSON.parse(Android.speechState());native=!!st.active&&st.request===active.request;}catch(_){native=false;}
   if(active.source==='reader'&&!abandon&&native){active.stopping=true;setTimeout(()=>{if(sp.active===active&&active.stopping){sp.active=null;spSpeechRender();}},3000);}else sp.active=null;
   Android.speechStop(active.request);spSpeechRender();}
 function spPause(){const active=sp.active;if(!active)return;Android.speechPause(active.request,active.state!=='paused');}
@@ -41,9 +41,8 @@ window.onSpeech=function(e){
   if(e.state==='paused'&&e.error)toast(e.error); // verder lukte niet: een andere app (bijv. een gesprek) heeft het geluid
   spSpeechRender();
 };
-function spSync(){if(typeof Android.speechState!=='function')return;try{const e=JSON.parse(Android.speechState());if(e.active&&!['done','stopped','error'].includes(e.state)){sp.active=e;onSpeech(e);}else{sp.active=null;spSpeechRender();}}catch(_){ }}
+function spSync(){try{const e=JSON.parse(Android.speechState());if(e.active&&!['done','stopped','error'].includes(e.state)){sp.active=e;onSpeech(e);}else{sp.active=null;spSpeechRender();}}catch(_){ }}
 function spSettings(){
-  if(typeof Android.speechModels!=='function'){toast(t('Installeer de nieuwste APK voor lokaal voorlezen'));return;}
   if(!sp.settings){sp.origin=current;sp.focus=document.activeElement;dialogFocus.base($('#s-'+current),true);sp.settings=true;$('#speech-settings').hidden=false;$('#speech-heading').focus();}
   spModelsRender();clearInterval(sp.timer);sp.timer=setInterval(spModelsRender,1000);
 }
@@ -69,7 +68,7 @@ function spDownloadStop(id){Android.speechDownloadStop(id);spRefreshAll();}
 function spSave(voice,speed,background,light){const error=Android.speechConfigure(voice,speed,background);if(error)toast(error);if(!light){spRefreshAll();return;}spModelsRender();if(current==='spraak')spControlsRender(spReadModels(),'sv');if(typeof erSpeakRender==='function')erSpeakRender();}
 function spChoose(voice){sp.models=spReadModels();spStop();spSave(voice,sp.models.speed||1,sp.models.background!==false);}
 function spSpeed(value){sp.models=spReadModels();const voice=sp.models.voice||'';spSave(voice,Number(value),sp.models.background!==false,true);}
-function spBackground(){sp.models=spReadModels();const voice=sp.models.voice||'',on=sp.models.background===false;spSave(voice,sp.models.speed||1,on,true);if(on&&typeof Android.speechNotifAsk==='function')Android.speechNotifAsk();} // Android 13+: zonder meldingen geen pauzeknop in de melding
+function spBackground(){sp.models=spReadModels();const voice=sp.models.voice||'',on=sp.models.background===false;spSave(voice,sp.models.speed||1,on,true);if(on)Android.speechNotifAsk();} // Android 13+: zonder meldingen geen pauzeknop in de melding
 function spDelete(id){const open=sp.settings;if(open)spSettingsClose();askConfirm(t('Voorleesstem verwijderen?'),t('Het voorlezen stopt en de stem wordt van je telefoon verwijderd. Je kunt hem later opnieuw downloaden.'),t('Verwijderen'),()=>{Android.speechDelete(id);if(open)spSettings();spRefreshAll();});}
 
 /* ---------- Spraak (Instellingen → Spraak): één plek voor voorlezen en spraak naar tekst ----------
@@ -77,7 +76,6 @@ function spDelete(id){const open=sp.settings;if(open)spSettingsClose();askConfir
 function enterSpraak(){mdRefresh();} // laadt de stand en tekent Spraak (svRender), met verversen tijdens downloads
 function svRender(){
   if(current!=='spraak')return;
-  if(typeof Android.speechModels!=='function'){$('#sv-voice-card').hidden=true;}
   fvRender('sv');
   const model=spReadModels(),ready=mdVoiceSort(model.voices).filter(v=>v.state==='ready'),sel=$('#sv-voice');
   const opts=ready.length?ready.map(v=>[v.id,v.label+' · '+mdVoiceQ(v)]):[['',t('Nog geen stem gedownload')]],sig=JSON.stringify(opts);

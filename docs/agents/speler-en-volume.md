@@ -3,8 +3,7 @@
 
 ## Podcasts: volume gelijk houden
 Wens van Rene (04-12-2026): binnen één aflevering niet telkens het volume aanpassen (een reclameblok harder, een stem die
-wegvalt). `PodcastGelijk` (zuiver, `PodcastGelijkTest`) en `PodcastGelijkEffect` (Android 9+ en alleen als de fabrikant het effect heeft, een eigen klasse zodat
-`PodcastService` op Android 7/8 niets laadt wat daar niet bestaat): `DynamicsProcessing` aan de audiosessie van de speler,
+wegvalt). `PodcastGelijk` (zuiver, `PodcastGelijkTest`) en `PodcastGelijkEffect` (alleen als de fabrikant het effect heeft): `DynamicsProcessing` aan de audiosessie van de speler,
 één compressorband over alle tonen (drempel, verhouding, knie, aanslag, loslaten, versterking erna, stiltegrens met een
 expander zodat ruis niet opgeblazen wordt) en een begrenzer (piekgrens). Geen meting vooraf, niets opgeslagen of verstuurd.
 - **Instellingen** in `podcasts/overslaan.json` (`PodcastOverslaan.schoon`): `gelijk` = `{sterkte, eigen{…}}` (sterkte
@@ -107,8 +106,7 @@ interface `39c-bellen.js` (prefix `bel`), brug `bellenStaat`/`bellenZet`/`bellen
   de interface één keer (`belVraagKijk`): Nu toch afspelen (`bellenToch`, alleen dit gesprek), Voortaan altijd of instellen.
 - **Plekken** (`belBlad`: een blad met de losse schakelaars en Altijd doorspelen/Alles uit in één keer): de tegel in ⋯ van de speler
   (podcast, radio, klaargezet, gepauzeerd, casten), het menu van Radio, de knop Bij bellen van Speler indelen, en de kaarten
-  `#ps-bel`/`#ps-belander` op Instellingen van Podcasts → Afspelen → Bellen; register `speler.bel…`. Een oudere app zonder
-  `bellenStaat`: alles weg. Tijdens een gesprek kiest Android de uitgang, dus het kan anders klinken; dat staat in de uitleg.
+  `#ps-bel`/`#ps-belander` op Instellingen van Podcasts → Afspelen → Bellen; register `speler.bel…`. Tijdens een gesprek kiest Android de uitgang, dus het kan anders klinken; dat staat in de uitleg.
 - **Pauze van buiten** (Rene, 23-12-2026: met alles aan ging hij bij een oproep toch op pauze, en Afspelen werkte daarna wel):
   een oortje, de auto of de telefoon zelf stuurt bij een oproep soms een pauze naar de mediasessie, los van het geluid dat
   Android afneemt. `vanBuiten` in beide spelers (pauze, stoppen, oordopjes die wegvallen) vraagt `PauzeBron` wie het was

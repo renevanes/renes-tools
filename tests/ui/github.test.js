@@ -53,18 +53,16 @@ const { chromium } = require('playwright');
     console.log(scheme, 'errors', errs);
     await pg.close();
   }
-  // Play-versie en een app die het nog niet kan: geen rij
-  for (const geval of ['play', 'oud']) {
+  // Play-versie: geen rij
+  {
     const errs = [];
     const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.addInitScript(g => { if (g === 'play') window.__testPlay = true; }, geval);
+    await pg.addInitScript(() => { window.__testPlay = true; });
     await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
-    if (geval === 'oud') await pg.evaluate(() => { delete Android.githubStatus; Android.githubStatus = undefined; });
     await pg.evaluate(() => show('info')); await pg.waitForTimeout(150);
-    if (await pg.isVisible('#i-gh-kaart')) errs.push('✗ ' + geval + ': rij zichtbaar');
-    if (geval === 'oud' && await pg.evaluate(() => typeof snSoortenVrij === 'function' && snSoortenVrij().includes('github'))) errs.push('✗ oud: Signalen biedt GitHub aan');
-    console.log(geval, 'errors', errs);
+    if (await pg.isVisible('#i-gh-kaart')) errs.push('✗ Play: rij zichtbaar');
+    console.log('Play errors', errs);
     await pg.close();
   }
   await b.close();

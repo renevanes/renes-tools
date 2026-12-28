@@ -43,12 +43,10 @@ public class VpnTile extends TileService {
         t.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         t.setLabel("VPN");
         t.setIcon(Icon.createWithResource(this, R.drawable.ic_vpn));
-        if (Build.VERSION.SDK_INT >= 29) {
-            String sub;
-            if (!on) sub = Vpn.tunnels(this).length() == 0 ? "Instellen" : "Uit";
-            else sub = "connected".equals(VpnSvc.status) ? (VpnSvc.tunnelName == null ? "Aan" : VpnSvc.tunnelName) : "Verbinden…";
-            t.setSubtitle(sub);
-        }
+        String sub;
+        if (!on) sub = Vpn.tunnels(this).length() == 0 ? "Instellen" : "Uit";
+        else sub = "connected".equals(VpnSvc.status) ? (VpnSvc.tunnelName == null ? "Aan" : VpnSvc.tunnelName) : "Verbinden…";
+        t.setSubtitle(sub);
         t.updateTile();
     }
 }

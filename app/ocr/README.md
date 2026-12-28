@@ -6,7 +6,8 @@ Bitmap aan de herkenner; de afbeeldingslezers van libpng/libjpeg worden niet aan
 
 Meegeleverde onderdelen: Tesseract 5.5.1, Leptonica 1.85.0, libjpeg 9f, libpng 1.6.48.
 `metadata.json` legt de AAR-bron, broncommit en alle SHA-256-controlegetallen vast. `tools/ocr-verify.py` controleert
-deze bestanden, licenties en de 16 KB-uitlijning vóór elke bouw. Alle vier Android-processorsoorten zijn aanwezig.
+deze bestanden, licenties en de 16 KB-uitlijning vóór elke bouw. Aanwezig: arm64-v8a (telefoons) en x86_64 (de emulator en
+Play); de gepubliceerde APK heeft alleen arm64-v8a (`ABIS` in `build.sh`).
 
 Het Engelse Latin/LSTM-model komt uit `tesseract-ocr/tessdata_fast`, commit
 `87416418657359cb625c412a48b6e1d6d41c29bd`. Het is gebundeld: op de telefoon wordt niets gedownload.
@@ -20,5 +21,5 @@ Download de standaard-AAR van de vastgezette JitPack-versie in `metadata.json` e
 `classes.jar` wordt `tesseract4android.jar`; `jni/<abi>/*.so` gaan naar `app/lib/<abi>/` (uitsluitend de vier OCR-libs).
 Neem licenties uit de bijbehorende broncommit over. Download `eng.traineddata` uitsluitend van de vastgezette
 `tesseract-ocr/tessdata_fast`-commit. Bij een nieuwe versie: werk broncommit, componentversies, alle SHA-256-waarden,
-licenties en `RijbewijsOcr.MODEL_HASH` samen bij. Bouw beide apps en draai de Android-instrumentatie op API 24 en 36.
+licenties en `RijbewijsOcr.MODEL_HASH` samen bij. Bouw beide apps en draai de Android-instrumentatie op API 33 en 36.
 De onderhoudsworkflow controleert SDK, componenten (inclusief OSV) en de laatste wijziging van het modelbestand.

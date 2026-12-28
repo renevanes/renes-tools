@@ -189,10 +189,6 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { Android._dlz.traag = 300; Android._dlz.kies = 'Verslag.docx'; Android.docLezerKies(); show('home'); }); await pg.waitForTimeout(500);
     ok(await pg.evaluate(() => Android._dlz.stapel.length === 0), 'later klaar met openen na het verlaten: toch dicht');
     await pg.evaluate(() => { Android._dlz.traag = 30; Android._dlz.kies = ''; show('doclezer'); }); await pg.waitForTimeout(80);
-    // Oudere app zonder de brug
-    await pg.evaluate(() => { window._dlB = Android.docLezer; Android.docLezer = undefined; dlRender(); });
-    ok(await pg.isVisible('#dl-oud') && !(await pg.isVisible('#dl-leeg')), 'oudere app: melding');
-    await pg.evaluate(() => { Android.docLezer = window._dlB; dlRender(); });
     await pg.close();
   }
   await b.close();

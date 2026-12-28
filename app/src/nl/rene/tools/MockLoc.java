@@ -4,7 +4,6 @@ import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.os.Process;
 import android.provider.Settings;
 
@@ -48,7 +47,7 @@ final class MockLoc {
         addRecent(c, lat, lng, n);
         Intent i = new Intent(c, MockLocSvc.class).setAction(MockLocSvc.START);
         try {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+            c.startForegroundService(i);
             return "";
         } catch (Exception e) {
             return "Starten lukt niet: " + e.getClass().getSimpleName();
@@ -71,7 +70,7 @@ final class MockLoc {
         java.util.List<String> ps = new java.util.ArrayList<>();
         ps.add(android.location.LocationManager.GPS_PROVIDER);
         ps.add(android.location.LocationManager.NETWORK_PROVIDER);
-        if (Build.VERSION.SDK_INT >= 31) ps.add(android.location.LocationManager.FUSED_PROVIDER);
+        ps.add(android.location.LocationManager.FUSED_PROVIDER);
         for (String p : ps) {
             try { lm.setTestProviderEnabled(p, false); } catch (Exception ignored) { }
             try { lm.removeTestProvider(p); } catch (Exception ignored) { }

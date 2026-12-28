@@ -8,7 +8,6 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import java.util.Calendar;
 
@@ -74,8 +73,7 @@ public class WaBackupJob extends JobService {
 
     private static void notifyProblem(Context c, WaBackup.Status st) {
         WaBackupService.createChannel(c);
-        android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new android.app.Notification.Builder(c, NotifCenter.ch(c, WaBackupService.CHANNEL)) : new android.app.Notification.Builder(c);
+        android.app.Notification.Builder b = new android.app.Notification.Builder(c, NotifCenter.ch(c, WaBackupService.CHANNEL));
         NotifCenter.post(c, WaBackupService.DONE_ID,
                 b.setSmallIcon(R.drawable.ic_backup).setContentTitle("Automatische WhatsApp-backup: probleem")
                         .setContentText(st.message).setAutoCancel(true).setContentIntent(WaBackupService.open(c)).build());
@@ -102,7 +100,7 @@ public class WaBackupJob extends JobService {
                 .setRequiresCharging(p.getBoolean("autoCharging", true))
                 .setPersisted(true)
                 .setBackoffCriteria(5 * 60 * 1000L, JobInfo.BACKOFF_POLICY_LINEAR);
-        if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
+        b.setRequiresBatteryNotLow(true);
         js.schedule(b.build());
         p.edit().putLong("nextAuto", next).apply();
     }

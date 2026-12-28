@@ -315,7 +315,6 @@ final class Desk {
 
     /** Snelkoppeling weggehaald: bij Android losmaken (de overige van die app blijven vastgezet) en pictogram wissen. */
     void unpin(WsModel.Item it) {
-        if (android.os.Build.VERSION.SDK_INT < 25) return;
         try {
             List<String> keep = new ArrayList<>();
             for (WsModel.Page p : model.pages) for (WsModel.Item i : p.items) if (i.isShortcut() && i.key.equals(it.key) && !i.sid.equals(it.sid)) keep.add(i.sid);
@@ -678,8 +677,7 @@ final class Desk {
             } else {
                 title = label(it.key);
                 // Snelkoppelingen van de app zelf (bijv. "Nieuw bericht"); alleen als standaard-startscherm
-                if (android.os.Build.VERSION.SDK_INT >= 25)
-                    for (android.content.pm.ShortcutInfo s : LauncherShortcuts.forApp(ctx, pkgOf(it.key)))
+                for (android.content.pm.ShortcutInfo s : LauncherShortcuts.forApp(ctx, pkgOf(it.key)))
                         acts.put(new JSONArray().put("↗ " + LauncherShortcuts.label(s)).put("sc:" + s.getId()));
                 acts.put(new JSONArray().put("App-info").put("info"));
                 acts.put(new JSONArray().put("Van het startscherm halen").put("remove"));
@@ -875,7 +873,7 @@ final class Desk {
     int[] spanFor(AppWidgetProviderInfo i, float[] cell) {
         float cw = cell[0], ch = cell[1];
         int w = (int) Math.ceil(Math.max(i.minWidth, 40) / cw), h = (int) Math.ceil(Math.max(i.minHeight, 40) / ch);
-        if (android.os.Build.VERSION.SDK_INT >= 31 && i.targetCellWidth > 0) { w = i.targetCellWidth; h = Math.max(1, i.targetCellHeight); }
+        if (i.targetCellWidth > 0) { w = i.targetCellWidth; h = Math.max(1, i.targetCellHeight); }
         return new int[]{Math.max(1, Math.min(w, cols)), Math.max(1, Math.min(h, rows))};
     }
 
@@ -929,7 +927,7 @@ final class Desk {
     void afterBind(int id) {
         AppWidgetProviderInfo info = awm.getAppWidgetInfo(id);
         if (info == null) { cancelPending(); act.toast("Deze widget is niet beschikbaar"); return; }
-        boolean optional = android.os.Build.VERSION.SDK_INT >= 28 && (info.widgetFeatures & AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0;
+        boolean optional = (info.widgetFeatures & AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) != 0;
         if (info.configure != null && !optional) {
             try { host.startAppWidgetConfigureActivityForResult(act, id, 0, REQ_CONFIG, null); return; }
             catch (Exception e) { App.log(ctx, "START", "widget instellen: " + e); }
@@ -992,13 +990,9 @@ final class Desk {
     void updateWidgetSize(AppWidgetHostView v, int wPx, int hPx) {
         try {
             int wd = Math.round(wPx / dp), hd = Math.round(hPx / dp);
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                ArrayList<android.util.SizeF> sizes = new ArrayList<>();
-                sizes.add(new android.util.SizeF(wd, hd));
-                v.updateAppWidgetSize(new Bundle(), sizes);
-            } else {
-                v.updateAppWidgetSize(null, wd, hd, wd, hd);
-            }
+            ArrayList<android.util.SizeF> sizes = new ArrayList<>();
+            sizes.add(new android.util.SizeF(wd, hd));
+            v.updateAppWidgetSize(new Bundle(), sizes);
         } catch (Exception ignored) { }
     }
 
@@ -1527,10 +1521,8 @@ final class Desk {
                 int mh = info.minResizeHeight > 0 && info.minResizeHeight <= info.minHeight ? info.minResizeHeight : info.minHeight;
                 minW = Math.max(1, Math.min(w, (int) Math.ceil(mw / cl.cellW - .05f)));
                 minH = Math.max(1, Math.min(h, (int) Math.ceil(mh / cl.cellH - .05f)));
-                if (android.os.Build.VERSION.SDK_INT >= 31) {
-                    if (info.maxResizeWidth > 0) maxW = Math.max(Math.max(minW, w), Math.min(maxW, (int) Math.floor(info.maxResizeWidth / cl.cellW + .05f)));
-                    if (info.maxResizeHeight > 0) maxH = Math.max(Math.max(minH, h), Math.min(maxH, (int) Math.floor(info.maxResizeHeight / cl.cellH + .05f)));
-                }
+                if (info.maxResizeWidth > 0) maxW = Math.max(Math.max(minW, w), Math.min(maxW, (int) Math.floor(info.maxResizeWidth / cl.cellW + .05f)));
+                if (info.maxResizeHeight > 0) maxH = Math.max(Math.max(minH, h), Math.min(maxH, (int) Math.floor(info.maxResizeHeight / cl.cellH + .05f)));
             }
             line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(d.dp * 2.5f); line.setColor(0xFF60A5FA);
             knob.setColor(Color.WHITE);

@@ -14,7 +14,7 @@ function dynTokens(p){
   };
 }
 function dynPalette(){
-  if (!store.get('dynColor', false) || typeof Android.themeColors !== 'function') return null;
+  if (!store.get('dynColor', false)) return null;
   let p; try { const j = Android.themeColors(); if (!j) return null; p = JSON.parse(j); } catch(e){ return null; }
   const ok = h => typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h);
   for (const k of ['accent1', 'accent2', 'neutral1', 'neutral2'])

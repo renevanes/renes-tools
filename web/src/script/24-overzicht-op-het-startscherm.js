@@ -16,7 +16,6 @@ function renderNotePins(){
 /* "Sinds gisteravond": wat er gebeurde terwijl je sliep (gemiste oproepen, backup, automatiseringen, batterij). */
 function renderNight(){
   const box = $('#home-night'); if (!box) return;
-  if (typeof Android.overnight !== 'function') { box.style.display = 'none'; homeOvSync(); return; }
   const ov = homeOv(); // Startscherm aanpassen → Overzicht: Sinds gisteravond aan of uit, en welke regels
   if (!ov.nacht) { box.style.display = 'none'; homeOvSync(); return; }
   const aan = id => !ov.nachtUit.includes(id);
@@ -85,7 +84,7 @@ function renderDash(){
     if (bad) per.zelftest = ['shield', tn(bad, 'Zelftest: {n} probleem', 'Zelftest: {n} problemen'), 'selftest', 'badc'];
   } catch(e){}
   try { // Signalen: alleen aantallen (een bericht kan uit een tool op slot komen); op slot verbergt homeDicht de regel
-    const sg = typeof Android.signalenKort === 'function' ? JSON.parse(Android.signalenKort()) : {};
+    const sg = JSON.parse(Android.signalenKort());
     if (sg.nieuw > 0) per.signalen = ['alert', (sg.open > sg.nieuw ? tn(sg.nieuw, 'Signalen: één nieuw van {open} open', 'Signalen: {n} nieuw van {open} open', { open: sg.open })
       : tn(sg.nieuw, 'Signalen: één nieuw bericht', 'Signalen: {n} nieuwe berichten')), 'signalen', ''];
     else if (sg.open > 0) per.signalen = ['alert', tn(sg.open, 'Signalen: één bericht open', 'Signalen: {n} berichten open'), 'signalen', ''];

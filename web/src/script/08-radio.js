@@ -38,7 +38,7 @@ function rdFavTile(s, i){
 }
 function rdIsCur(s){ return !!(rdState.station && (rdState.station.id ? rdState.station.id === s.id : rdState.station.url === s.url) && rdState.status !== 'stopped'); }
 
-/* Drie tabbladen: Favorieten, Gids (niet in de Play-versie of een oudere app) en Zenders */
+/* Drie tabbladen: Favorieten, Gids (niet in de Play-versie) en Zenders */
 let rdTab = 'favs', rdTabUser = false;
 function rdSetTab(tt, byUser){
   if (tt !== 'favs' && tt !== 'all' && !(tt === 'gids' && gdKan())) tt = 'favs';
@@ -212,7 +212,6 @@ function rdSplit(tt, inf){
 function rdSaveSong(tt, inf){
   if (tt === undefined) { tt = rdState.title; inf = rdState.info || {}; }
   const [artist, title] = rdSplit(tt, inf);
-  if (typeof Android.musicSaveFromRadio !== 'function') return;
   const e = Android.musicSaveFromRadio(artist, title, (rdState.station || {}).name || '');
   toast(e === 'dubbel' ? 'Staat al in Herkende muziek' : e ? e : '★ Bewaard in Herkende muziek');
 }

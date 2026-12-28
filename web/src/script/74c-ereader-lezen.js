@@ -31,7 +31,7 @@ function erOnTop(){return !!erPanelOn||!!document.querySelector('#modal.on,#shee
 let erWinLast='{}';
 function erWindowApply(force){
   const s=erLezen(),on=erReading();
-  if(typeof Android.ereaderWindow==='function'){
+  {
     const cfg=JSON.stringify(on?{full:s.full,awake:s.awake,bright:s.bright,keys:s.keys&&!erOnTop()&&!erSpeakBusy()}:{});
     if(cfg===erWinLast&&!force&&on)return;erWinLast=cfg;
     let r={};try{r=JSON.parse(Android.ereaderWindow(cfg)||'{}');}catch(e){}
@@ -55,7 +55,7 @@ function erSpeakResumeLoc(){const l=erSpeakLoc;erSpeakLoc=null;if(!l||!erBook||l
 function erLezenLeave(){
   erPanel('');document.body.classList.remove('er-controls','er-immersive','er-speaking');erSpeakHighlight(null);$('#er-warm').hidden=true;$('#er-tts').hidden=true;
   setTimeout(()=>{if(typeof spSpeechRender==='function')spSpeechRender();},0); // buiten het boek: de gedeelde voorleesbalk
-  if(typeof Android.ereaderWindow==='function'&&erWinLast!=='{}'){erWinLast='{}';try{Android.ereaderWindow('{}');sessionStorage.removeItem('rt.erWin');}catch(e){}}
+  if(erWinLast!=='{}'){erWinLast='{}';try{Android.ereaderWindow('{}');sessionStorage.removeItem('rt.erWin');}catch(e){}}
 }
 
 /* Tik in de tekst: links/rechts bladeren (pagina's), midden de knoppen. Met zichtbare knoppen verbergt een tik ze. */
@@ -201,7 +201,6 @@ function erVoiceForBook(m,start){
 }
 function erSpeakStart(){
   if(!erBook)return;
-  if(typeof Android.speechBook!=='function'){toast(t('Installeer de nieuwste APK voor lokaal voorlezen'));return;}
   const m=erVoiceInfo();if(!m.voice){erPanel('tts');return;} // nog geen stem: uitleg en een knop naar de stemkiezer
   const a=erSpeakNow();
   if(a&&erSpeakHere()&&(a.state!=='paused'||erSpeakPausedHere())){spPause();return;} // luidspreker tijdens het voorlezen: pauze of verder
@@ -329,5 +328,5 @@ let erPaging=false; // erTurn bladert naar een ander hoofdstuk: dat is bladeren,
   // Iets over het boek open of dicht: de volumeknoppen volgen
   new MutationObserver(()=>{if(erReading())erWindowApply();}).observe(document.body,{attributes:true,attributeFilter:['class','hidden'],subtree:true,attributeOldValue:false});
   // Na herladen van de pagina tijdens het lezen: het venster weer gewoon maken
-  try{if(sessionStorage.getItem('rt.erWin')&&current!=='erbook'&&typeof Android.ereaderWindow==='function'){Android.ereaderWindow('{}');sessionStorage.removeItem('rt.erWin');}}catch(e){}
+  try{if(sessionStorage.getItem('rt.erWin')&&current!=='erbook'){Android.ereaderWindow('{}');sessionStorage.removeItem('rt.erWin');}}catch(e){}
 })();

@@ -8,14 +8,13 @@ function loadRecorder(){
   if (state.busy) recorderStarting = false;
   $('#recorder-auto').checked = !!state.autoEnabled;
   $('#recorder-auto-state').textContent = state.autoEnabled ? (!state.autoReady ? 'Automatisch starten staat aan, maar de benodigde toestemmingen, meldingen of hulp bij gespreksopname ontbreken.' : 'Automatisch starten staat aan voor volgende mobiele oproepen; Android kan een handmatige start vereisen.') : 'Automatisch starten staat uit.';
-  $('#recorder-access').style.display = state.callAccessRequired ? 'block' : 'none';
   const access = state.callAccess ? 'Hulp bij gespreksopname is actief. Controleer met een testgesprek of beide stemmen hoorbaar zijn.' : 'Hulp bij gespreksopname staat uit. Tijdens bellen kan Android daardoor alleen stilte leveren.';
   if ($('#recorder-access-state').textContent !== access) $('#recorder-access-state').textContent = access;
   $('#recorder-access-button').disabled = !!state.busy;
   $('#recorder-permissions').style.display = state.mic && state.notifications && state.phone ? 'none' : 'block';
   $('#recorder-permissions').disabled = !!state.busy;
   // Eenmalig instellen: klapt in zodra toestemmingen en (waar nodig) de hulp bij gespreksopname er zijn
-  const setupDone = !!(state.mic && state.notifications && state.phone && (!state.callAccessRequired || state.callAccess));
+  const setupDone = !!(state.mic && state.notifications && state.phone && state.callAccess);
   uiSetup('#recorder-setup', setupDone);
   const setupSt = setupDone ? (state.autoEnabled ? t('Klaar · automatisch starten aan') : t('Klaar · automatisch starten uit')) : t('Nog niet klaar');
   if ($('#recorder-setup-st').textContent !== setupSt) $('#recorder-setup-st').textContent = setupSt;

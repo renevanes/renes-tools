@@ -1,7 +1,6 @@
 package nl.rene.tools;
 
 import android.app.Activity;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsetsController;
 import android.webkit.WebSettings;
@@ -26,7 +25,7 @@ public class NeutralActivity extends Activity {
         getWindow().setStatusBarColor(brand);
         getWindow().setNavigationBarColor(bg);
         getWindow().getDecorView(); // eerst het venster maken: anders gaf getInsetsController() op sommige telefoons een NullPointerException
-        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+        if (getWindow().getInsetsController() != null) {
             getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
                     WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         }
@@ -48,10 +47,8 @@ public class NeutralActivity extends Activity {
         html = Thema.forceCss(html, dark);
         web.loadDataWithBaseURL("about:blank", html, "text/html", "utf-8", null);
         // Niet in "recente apps" met inhoud
-        if (Build.VERSION.SDK_INT >= 33) {
-            setRecentsScreenshotEnabled(false);
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
-        }
+        setRecentsScreenshotEnabled(false);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
     }
 
     /** Terug: eerst binnen de pagina (Omrekenen → overzicht), dan sluiten. */
@@ -77,7 +74,7 @@ public class NeutralActivity extends Activity {
 
     @Override
     @SuppressWarnings("deprecation")
-    public void onBackPressed() { back(); } // Android 12 en ouder
+    public void onBackPressed() { back(); }
 
     @Override
     protected void onStop() {

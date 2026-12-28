@@ -2,7 +2,7 @@
 # gebruiker"; wijzigingen sneller live). Publiceren draait bij elke push alleen bouwen, alle Java-tests en een klein
 # vangnet van interfacetests; hier draait alles wat daar uit ging, op de nieuwste main:
 #  - Bouwen en testen: alle Java-tests en alle interfacetests (en de snelle controles);
-#  - Telefoontest: de app op emulators met API 24, 35 en 36 (startcrashes, alle toolschermen);
+#  - Telefoontest: de app op emulators met API 33, 35 en 36 (startcrashes, alle toolschermen);
 #  - Play-controle: de Play-versie naast de volledige app en de toesteltests;
 #  - Beveiligingsscan (CodeQL).
 # Faalt er iets, dan komt het in het issue "Volledige controle: mislukt" (label openstaand: de Werklijst en elke agent

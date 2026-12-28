@@ -189,7 +189,7 @@ function sigUitAfbeelding(img,meld){
   for(let i=0;i<gray.length;i++)gray[i]=(d[i*4]*30+d[i*4+1]*59+d[i*4+2]*11)/100;
   return sigLijnen(gray,w,h,meld);
 }
-function sigFotoKan(){return typeof Android!=='undefined'&&typeof Android.pdfSignaturePick==='function';}
+function sigFotoKan(){return typeof Android!=='undefined';}
 /* Kiezen gaat via Android (een kiezer over de app heen); is Stamgegevens open, dan blijft die zo lang open. */
 function sigFoto(){
   if(!sig.dlg||sig.kiezen||sig.bezig||!sigFotoKan())return;

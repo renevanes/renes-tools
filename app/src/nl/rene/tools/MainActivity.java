@@ -379,10 +379,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             soloIcoon = Solo.inRecent(this, getIntent());
             // Het opstartscherm van Android (zonder pictogram) meteen weg zodra er getekend is, zonder uitfaden:
             // anders ligt het nog over de afdeklaag met het pictogram van de tool en zie je alleen een leeg scherm
-            if (Build.VERSION.SDK_INT >= 31) {
-                try { getSplashScreen().setOnExitAnimationListener(v -> { try { v.remove(); } catch (Throwable ignored) { } }); }
-                catch (Throwable ignored) { }
-            }
+            try { getSplashScreen().setOnExitAnimationListener(v -> { try { v.remove(); } catch (Throwable ignored) { } }); }
+            catch (Throwable ignored) { }
         } else live = this;
         synchronized (ALL) { ALL.add(this); }
         // Een terugzetten dat halverwege stopte (ook als de app vóór het ontgrendelen startte): eerst afmaken of terugdraaien
@@ -460,15 +458,13 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         web.setWebViewClient(new MediaClient(this));
         web.setWebChromeClient(new Chrome(this));
         // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WeergaveBewaking.HERSTART_MS in beeld opnieuw starten
-        if (Build.VERSION.SDK_INT >= 29) WeergaveBewaking.zet(web, this, () -> schermNu + (LocalAi.busy() ? " taalmodel-bezig" : ""));
+        WeergaveBewaking.zet(web, this, () -> schermNu + (LocalAi.busy() ? " taalmodel-bezig" : ""));
         web.addJavascriptInterface(new Bridge(this), "Android");
         web.setBackgroundColor(bg0);
         opstart.stap("scherm");
 
-        if (Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, (OnBackInvokedCallback) this::handleBack);
-        }
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, (OnBackInvokedCallback) this::handleBack);
 
         pendingOpen = openExtra(this, getIntent());
         boolean fromHistory = getIntent() != null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
@@ -878,7 +874,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     /** Bankzaken in beeld: geen automatisch invullen (Autofill-diensten) en het toetsenbord leert niets van wat je typt. */
     void bankPrive(boolean on) {
         if (web instanceof PrivWeb) ((PrivWeb) web).prive = on;
-        if (web != null && Build.VERSION.SDK_INT >= 26) web.setImportantForAutofill(on ? View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS : View.IMPORTANT_FOR_AUTOFILL_AUTO);
+        if (web != null) web.setImportantForAutofill(on ? View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS : View.IMPORTANT_FOR_AUTOFILL_AUTO);
         if (web != null) try { ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).restartInput(web); } catch (Throwable ignored) { }
     }
 
@@ -888,7 +884,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         PrivWeb(Context c) { super(c); }
         @Override public android.view.inputmethod.InputConnection onCreateInputConnection(android.view.inputmethod.EditorInfo out) {
             android.view.inputmethod.InputConnection ic = super.onCreateInputConnection(out);
-            if (prive && out != null && Build.VERSION.SDK_INT >= 26) out.imeOptions |= android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+            if (prive && out != null) out.imeOptions |= android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
             return ic;
         }
     }
@@ -952,9 +948,9 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         boolean on = (isSolo() ? isSoloKluis() || (soloExtern && Lock.enabled(this)) : Lock.enabled(this)) || toolScreen;
         // Bankzaken, ID-kopie, Stamgegevens in beeld: geen schermafdrukken of schermopnames (FLAG_SECURE), tenzij Rene het daar toestaat (vanaf Android 13)
         // Schermafbeeldingen per onderdeel toe te staan (Instellingen → Schermafbeeldingen, Schermafdruk; vanaf Android 13); recente apps blijft afgeschermd
-        boolean block = Schermafdruk.blokkeer(Build.VERSION.SDK_INT, on, bankScreen, Schermafdruk.mag(this, "bank"), idScreen, Schermafdruk.mag(this, "idkopie"),
+        boolean block = Schermafdruk.blokkeer(bankScreen, Schermafdruk.mag(this, "bank"), idScreen, Schermafdruk.mag(this, "idkopie"),
                 masterScreen, Schermafdruk.mag(this, "stamgegevens"));
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!on && !bankScreen && !idScreen && !masterScreen);
+        setRecentsScreenshotEnabled(!on && !bankScreen && !idScreen && !masterScreen);
         if (block) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
     }
@@ -1029,7 +1025,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
     // ---------- leeg scherm (wens van Rene, 04-12-2026: de losse app Podcasts bleef na opnieuw openen soms helemaal zwart) ----------
     // beeldKijk ziet alleen of de pagina een beeld klaarzette; dat kwam wel, maar het scherm bleef zwart. Daarom kijkt de
-    // app nu wat er echt op het scherm staat (BeeldControle, Android 8+). Is dat overal één kleur terwijl de pagina wel
+    // app nu wat er echt op het scherm staat (BeeldControle). Is dat overal één kleur terwijl de pagina wel
     // tekst toont, dan eerst opnieuw tekenen, en helpt dat niet, het venster opnieuw opbouwen (hooguit eens per
     // LEEG_HERBOUW_PAUZE_MS). Wat er gebeurde komt in het logboek (soort WEERGAVE, vaste woorden).
 
@@ -1070,7 +1066,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     }
 
     void leegKijkStraks() {
-        if (Build.VERSION.SDK_INT < 26 || web == null) return;
+        if (web == null) return;
         final int seq = ++leegSeq;
         h.postDelayed(() -> leegKijk(seq, 0, false), LEEG_WACHT_MS);
     }
@@ -1218,8 +1214,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     void pickFacturenFolder() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                 | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        if (android.os.Build.VERSION.SDK_INT >= 26)
-            i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents"));
+        i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents"));
         try { startActivityForResult(i, REQ_FACT_TREE); }
         catch (ActivityNotFoundException e) { Toast.makeText(this, Taal.tx(this, "Mappenkiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
     }
@@ -1324,18 +1319,11 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         android.view.WindowManager.LayoutParams lp = w.getAttributes();
         float b = Double.isNaN(bright) || bright < 0 ? android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : (float) Math.max(0.01, Math.min(1, bright));
         if (lp.screenBrightness != b) { lp.screenBrightness = b; w.setAttributes(lp); }
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController c = w.getInsetsController();
-            if (c != null) {
-                // Vegen vanaf de rand laat de balken even zien; de inhoud blijft buiten de inkeping (cutout)
-                if (full) { c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); c.hide(WindowInsets.Type.systemBars()); }
-                else c.show(WindowInsets.Type.systemBars());
-            }
-        } else {
-            View d = w.getDecorView();
-            int imm = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-            int f = d.getSystemUiVisibility();
-            d.setSystemUiVisibility(full ? f | imm : f & ~imm);
+        WindowInsetsController c = w.getInsetsController();
+        if (c != null) {
+            // Vegen vanaf de rand laat de balken even zien; de inhoud blijft buiten de inkeping (cutout)
+            if (full) { c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); c.hide(WindowInsets.Type.systemBars()); }
+            else c.show(WindowInsets.Type.systemBars());
         }
         ereaderCutout(full);
     }
@@ -1345,7 +1333,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     private boolean ereaderFull;
     private int barTop;
     void ereaderCutout(boolean full) {
-        if (Build.VERSION.SDK_INT < 28 || Build.VERSION.SDK_INT >= 35 || topBar == null || full == ereaderFull) return;
+        if (Build.VERSION.SDK_INT >= 35 || topBar == null || full == ereaderFull) return;
         ereaderFull = full;
         Window w = getWindow();
         android.view.WindowManager.LayoutParams lp = w.getAttributes();
@@ -1441,19 +1429,12 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             w.setStatusBarColor(t);
             w.setNavigationBarColor(b);
         }
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController c = w.getInsetsController();
-            if (c != null) {
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                int val = (lightBottom ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0)
-                        | (isLight(t) ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0);
-                c.setSystemBarsAppearance(val, mask);
-            }
-        } else if (Build.VERSION.SDK_INT >= 26) {
-            int f = w.getDecorView().getSystemUiVisibility();
-            f = lightBottom ? (f | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-            f = isLight(t) ? (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-            w.getDecorView().setSystemUiVisibility(f);
+        WindowInsetsController c = w.getInsetsController();
+        if (c != null) {
+            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            int val = (lightBottom ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0)
+                    | (isLight(t) ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0);
+            c.setSystemBarsAppearance(val, mask);
         }
     }
 
@@ -1469,8 +1450,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             o.put("call", granted(Manifest.permission.CALL_PHONE));
             o.put("phoneState", granted(Manifest.permission.READ_PHONE_STATE));
             o.put("callLog", granted(Manifest.permission.READ_CALL_LOG));
-            o.put("notifications", Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS));
-            o.put("installUpdates", Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls());
+            o.put("notifications", granted(Manifest.permission.POST_NOTIFICATIONS));
+            o.put("installUpdates", getPackageManager().canRequestPackageInstalls());
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -1483,7 +1464,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         l.add(Manifest.permission.CALL_PHONE);
         l.add(Manifest.permission.READ_PHONE_STATE);
         l.add(Manifest.permission.READ_CALL_LOG);
-        if (Build.VERSION.SDK_INT >= 33) l.add(Manifest.permission.POST_NOTIFICATIONS);
+        l.add(Manifest.permission.POST_NOTIFICATIONS);
         java.util.ArrayList<String> need = new java.util.ArrayList<>();
         for (String p : l) if (!granted(p)) need.add(p);
         if (need.isEmpty()) { js("onPermissions", permissionState()); return; }
@@ -1875,20 +1856,14 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     }
 
     static boolean hasFilesAccess(Context c) {
-        if (Build.VERSION.SDK_INT >= 30) return android.os.Environment.isExternalStorageManager();
-        return c.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-                && c.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        return android.os.Environment.isExternalStorageManager();
     }
 
     void requestFilesAccess() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
-            } catch (Exception e) {
-                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
-            }
-        } else {
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
         }
     }
 
@@ -1905,9 +1880,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     }
 
     void openInstallSettings() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-        }
+        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
     }
 
     // ---------- brug naar JavaScript ----------
@@ -1976,9 +1949,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public void openAppSettings() { a.h.post(a::openAppSettings); }
         @JavascriptInterface public void pickContact() { a.h.post(a::pickContact); }
 
-        /** Material You: de kleuren die Android uit je achtergrond haalt (Android 12+), anders leeg. */
+        /** Material You: de kleuren die Android uit je achtergrond haalt, anders leeg. */
         @JavascriptInterface public String themeColors() {
-            if (Build.VERSION.SDK_INT < 31) return "";
             try {
                 org.json.JSONObject o = new org.json.JSONObject();
                 String[] pals = {"accent1", "accent2", "accent3", "neutral1", "neutral2"};
@@ -2005,8 +1977,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             try {
                 Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
                 if (v == null) return;
-                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
-                else v.vibrate(ms);
+                v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
             } catch (Exception ignored) { }
         }
 
@@ -2034,7 +2005,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                     .putExtra("stopWhenAnswered", stopWhenAnswered)
                     .putExtra("speaker", speaker);
             try {
-                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+                ctx.startForegroundService(i);
                 return "";
             } catch (Exception e) {
                 return "Starten mislukt: " + e.getMessage();
@@ -2121,7 +2092,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             Intent i = new Intent(ctx, WaBackupService.class).setAction(WaBackupService.ACTION_BACKUP)
                     .putExtra("mode", mode).putExtra("cats", "all".equals(mode) ? WaBackup.ALL : cats);
             try {
-                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+                ctx.startForegroundService(i);
                 return "";
             } catch (Exception e) { return "Starten mislukt: " + e.getMessage(); }
         }
@@ -2132,7 +2103,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             if (DoelMap.destUri(ctx) == null) return "Kies eerst de map met de backup";
             Intent i = new Intent(ctx, WaBackupService.class).setAction(WaBackupService.ACTION_RESTORE);
             try {
-                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+                ctx.startForegroundService(i);
                 return "";
             } catch (Exception e) { return "Starten mislukt: " + e.getMessage(); }
         }
@@ -2191,7 +2162,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             if (!hasFilesAccess(ctx)) return "Geef eerst toegang tot bestanden";
             Intent i = new Intent(ctx, WaBackupService.class).setAction(WaBackupService.ACTION_READABLE);
             try {
-                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+                ctx.startForegroundService(i);
                 return "";
             } catch (Exception e) { return "Starten mislukt: " + e.getMessage(); }
         }
@@ -2225,7 +2196,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 java.util.ArrayList<String> l = new java.util.ArrayList<>();
                 l.add(Manifest.permission.ACCESS_FINE_LOCATION);
                 l.add(Manifest.permission.ACCESS_COARSE_LOCATION);
-                if (Build.VERSION.SDK_INT >= 33) l.add(Manifest.permission.POST_NOTIFICATIONS);
+                l.add(Manifest.permission.POST_NOTIFICATIONS);
                 a.requestPermissions(l.toArray(new String[0]), REQ_LOCATION);
             });
         }
@@ -2248,7 +2219,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             if (!trackHasPermission()) return "Geef eerst toestemming voor je locatie";
             Intent i = new Intent(ctx, TracksService.class).setAction(TracksService.ACTION_START);
             try {
-                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+                ctx.startForegroundService(i);
                 return "";
             } catch (Exception e) { return "Starten mislukt: " + e.getMessage(); }
         }
@@ -2484,9 +2455,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         }
 
         // ----- Meldingsgeschiedenis -----
-        @JavascriptInterface public String historyList(String query) {
-            try { return NotificationHistory.list(ctx, query); } catch (Exception e) { return errJson(e); }
-        }
         // ----- meldingen van deze app -----
         @JavascriptInterface public String notifState() { return NotifCenter.state(ctx); }
         /** Android-instelling van één soort melding (of alle meldingen van de app bij een lege id). */
@@ -2496,7 +2464,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         /** Meldingen aanzetten: eerst de vraag van Android, kan dat niet (meer), dan de instelling. */
         @JavascriptInterface public void notifAsk() {
             a.h.post(() -> {
-                if (!NotifCenter.permissionOk(ctx) && Build.VERSION.SDK_INT >= 33 && !ctx.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("notifAsked", false)) {
+                if (!NotifCenter.permissionOk(ctx) && !ctx.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("notifAsked", false)) {
                     ctx.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("notifAsked", true).apply();
                     a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
                 } else {
@@ -2550,9 +2518,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
         @JavascriptInterface public String notesLoad() { return Notes.load(ctx); }
 
-        @JavascriptInterface public String notesSave(String json) {
-            return Notes.save(ctx, json);
-        }
         /** Opslaan alleen als niemand anders (de widget) intussen iets veranderde: {ok, ver} of {conflict} of {err}. */
         @JavascriptInterface public String notesSaveIf(String json, double expected) {
             try {
@@ -2676,7 +2641,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 java.util.ArrayList<String> permissions = new java.util.ArrayList<>();
                 permissions.add(Manifest.permission.RECORD_AUDIO);
                 permissions.add(Manifest.permission.READ_PHONE_STATE);
-                if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS);
+                permissions.add(Manifest.permission.POST_NOTIFICATIONS);
                 a.requestPermissions(permissions.toArray(new String[0]), REQ_MIC);
             });
         }
@@ -2686,7 +2651,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             a.h.post(() -> {
                 if (!a.hasWindowFocus()) { a.js("onRecorderMessage", JSONObject.quote("Start de opname vanuit het geopende opnamescherm")); return; }
                 if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
-                        (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
+                        (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
                     a.js("onRecorderMessage", JSONObject.quote("Geef eerst toestemming voor de microfoon en opnamemelding")); return;
                 }
                 if ("recording".equals(Music.state)) { a.js("onRecorderMessage", JSONObject.quote("Stop eerst muziekherkenning via de microfoon")); return; }
@@ -2695,7 +2660,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 recorderStopPlayback();
                 try {
                     Intent intent = new Intent(a, CallRecorderService.class);
-                    if (Build.VERSION.SDK_INT >= 26) a.startForegroundService(intent); else a.startService(intent);
+                    a.startForegroundService(intent);
                 } catch (Exception e) {
                     CallRecorderService.busy = false;
                     a.js("onRecorderMessage", JSONObject.quote("Android kon de opnameservice niet starten. Open de app en probeer opnieuw."));
@@ -2723,7 +2688,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                     recordingPlayer.setDataSource(file.getPath()); recordingPlayer.prepare();
                     // Even voorrang op ander geluid (de radio pauzeert en gaat daarna verder); klaar = alles weer vrijgeven
                     android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-                    if (am != null && Build.VERSION.SDK_INT >= 26) {
+                    if (am != null) {
                         // Gesprek of andere app neemt het geluid over: stoppen
                         recFocus = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                                 .setOnAudioFocusChangeListener(ch -> { if (ch == android.media.AudioManager.AUDIOFOCUS_LOSS || ch == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) stopRecordingPlayback(ctx); }).build();
@@ -2733,7 +2698,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                     if (recNoisy == null) {
                         recNoisy = new NoisyStop();
                         android.content.IntentFilter f = new android.content.IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY);
-                        if (Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(recNoisy, f, Context.RECEIVER_NOT_EXPORTED); else ctx.registerReceiver(recNoisy, f);
+                        ctx.registerReceiver(recNoisy, f, Context.RECEIVER_NOT_EXPORTED);
                     }
                     recordingPlayer.start(); return "";
                 } catch (Exception e) { recorderStopPlayback(); return "Afspelen lukt niet"; }
@@ -2751,7 +2716,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
             synchronized (Bridge.class) {
                 if (recordingPlayer != null) { try { recordingPlayer.release(); } catch (Exception ignored) { } recordingPlayer = null; }
                 android.media.AudioManager am = (android.media.AudioManager) c.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
-                if (recFocus != null && am != null && Build.VERSION.SDK_INT >= 26) am.abandonAudioFocusRequest(recFocus);
+                if (recFocus != null && am != null) am.abandonAudioFocusRequest(recFocus);
                 recFocus = null;
                 if (recNoisy != null) { try { c.getApplicationContext().unregisterReceiver(recNoisy); } catch (Exception ignored) { } recNoisy = null; }
             }
@@ -2954,9 +2919,9 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 p.put(perm("mic", Taal.T("Microfoon"), Taal.T("Muziek herkennen"), has(Manifest.permission.RECORD_AUDIO)));
                 p.put(perm("camera", Taal.T("Camera"), Taal.T("QR-code scannen (VPN), foto van een rekening (Betalen), foto bij ontgrendelen (Gebruik)"), has(Manifest.permission.CAMERA)));
                 p.put(perm("nearby", Taal.T("Apparaten in de buurt"), Taal.T("Apparaten (Bluetooth en wifi)"), ApparatenScan.btPerm(ctx)));
-                if (Build.VERSION.SDK_INT >= 33) p.put(perm("notif", Taal.T("Meldingen"), Taal.T("Voortgang en bediening"), has(Manifest.permission.POST_NOTIFICATIONS)));
+                p.put(perm("notif", Taal.T("Meldingen"), Taal.T("Voortgang en bediening"), has(Manifest.permission.POST_NOTIFICATIONS)));
                 p.put(perm("files", Taal.T("Alle bestanden"), Taal.T("WhatsApp-backup, Gesprekken"), hasFilesAccess(ctx)));
-                if (Build.VERSION.SDK_INT >= 26 && !Updater.viaPlay(ctx)) p.put(perm("install", Taal.T("Updates installeren"), Taal.T("Nieuwe app-versies"), ctx.getPackageManager().canRequestPackageInstalls()));
+                if (!Updater.viaPlay(ctx)) p.put(perm("install", Taal.T("Updates installeren"), Taal.T("Nieuwe app-versies"), ctx.getPackageManager().canRequestPackageInstalls()));
                 if (Updater.viaPlay(ctx)) {
                     JSONArray filtered = new JSONArray();
                     for (int i = 0; i < p.length(); i++) if ("notif".equals(p.getJSONObject(i).optString("id"))) filtered.put(p.getJSONObject(i));
@@ -2985,7 +2950,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                     case "location": p = new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}; break;
                     case "mic": p = new String[]{Manifest.permission.RECORD_AUDIO}; break;
                     case "camera": p = new String[]{Manifest.permission.CAMERA}; break; // Gebruik: foto bij ontgrendelen; QR-code scannen
-                    case "notif": if (Build.VERSION.SDK_INT >= 33) p = new String[]{Manifest.permission.POST_NOTIFICATIONS}; break;
+                    case "notif": p = new String[]{Manifest.permission.POST_NOTIFICATIONS}; break;
                     case "calendar": p = new String[]{Manifest.permission.READ_CALENDAR}; break; // alleen lezen (Check-in)
                     case "agendasync": p = new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR}; break; // Agenda: lezen en in een eigen agenda zetten
                     case "nearby": p = ApparatenBridge.nearby(); break; // Apparaten: Bluetooth en wifi in de buurt
@@ -3019,7 +2984,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 try {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Foutrapport Tools", App.report(ctx)));
-                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(a, Taal.tx(a, "Foutrapport gekopieerd"), Toast.LENGTH_SHORT).show(); // nieuwere Android meldt het zelf
                 } catch (Exception e) { Toast.makeText(a, Taal.tx(a, "Kopiëren lukt niet"), Toast.LENGTH_SHORT).show(); }
             });
         }
@@ -3117,9 +3081,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 try {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
                     android.content.ClipData cd = android.content.ClipData.newPlainText("Diagnose Tools", tekst);
-                    if (Build.VERSION.SDK_INT >= 33) { android.os.PersistableBundle x = new android.os.PersistableBundle(); x.putBoolean("android.content.extra.IS_SENSITIVE", true); cd.getDescription().setExtras(x); }
+                    android.os.PersistableBundle x = new android.os.PersistableBundle(); x.putBoolean("android.content.extra.IS_SENSITIVE", true); cd.getDescription().setExtras(x);
                     cm.setPrimaryClip(cd);
-                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(a, Taal.tx(a, "Diagnose gekopieerd"), Toast.LENGTH_SHORT).show();
                 } catch (Throwable e) { Toast.makeText(a, Taal.tx(a, "Kopiëren lukt niet"), Toast.LENGTH_SHORT).show(); }
             });
         }
@@ -3168,7 +3131,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                 try {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Melding Tools", tekst));
-                    if (Build.VERSION.SDK_INT < 33) Toast.makeText(a, Taal.tx(a, "Melding gekopieerd"), Toast.LENGTH_SHORT).show();
                 } catch (Throwable e) { Toast.makeText(a, Taal.tx(a, "Kopiëren lukt niet"), Toast.LENGTH_SHORT).show(); }
             });
         }
@@ -3908,7 +3870,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         }
 
         @JavascriptInterface public void alarmExactSettings() {
-            if (Build.VERSION.SDK_INT >= 31) a.h.post(() -> {
+            a.h.post(() -> {
                 try { a.startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.getPackageName()))); }
                 catch (Exception e) { a.openAppSettings(); }
             });
@@ -3916,9 +3878,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
         // ----- Notities: herinneringen, delen, ontvangen -----
 
-        @JavascriptInterface public void noteRemind(String id, String title, String time) {
-            try { Reminders.set(ctx, id, title, Long.parseLong(time)); } catch (Exception ignored) { }
-        }
 
         @JavascriptInterface public String noteReminders() { return Reminders.all(ctx); }
 
@@ -3955,15 +3914,13 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         /** Vraagt Android om Tools als startscherm te gebruiken (of opent de instelling ervoor). */
         @JavascriptInterface public void homeMakeDefault() {
             a.h.post(() -> {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    try {
-                        android.app.role.RoleManager rm = a.getSystemService(android.app.role.RoleManager.class);
-                        if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
-                            a.startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), REQ_HOME);
-                            return;
-                        }
-                    } catch (Exception ignored) { }
-                }
+                try {
+                    android.app.role.RoleManager rm = a.getSystemService(android.app.role.RoleManager.class);
+                    if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                        a.startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), REQ_HOME);
+                        return;
+                    }
+                } catch (Exception ignored) { }
                 homeSettings();
             });
         }
@@ -4005,8 +3962,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         @JavascriptInterface public void notificationSettings() {
             a.h.post(() -> {
                 try {
-                    if (Build.VERSION.SDK_INT >= 26) a.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName()));
-                    else a.openAppSettings();
+                    a.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName()));
                 } catch (Exception e) { a.openAppSettings(); }
             });
         }
@@ -4068,10 +4024,10 @@ public class MainActivity extends Activity implements Voortgang.Uit {
                     case "loc": p = new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}; break;
                     case "bgloc":
                         if (!Auto.fineOk(ctx)) p = new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION};
-                        else if (Build.VERSION.SDK_INT >= 29) p = new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION};
+                        else p = new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION};
                         break;
-                    case "bt": if (Build.VERSION.SDK_INT >= 31) p = new String[]{Manifest.permission.BLUETOOTH_CONNECT}; break;
-                    case "notif": if (Build.VERSION.SDK_INT >= 33) p = new String[]{Manifest.permission.POST_NOTIFICATIONS}; break;
+                    case "bt": p = new String[]{Manifest.permission.BLUETOOTH_CONNECT}; break;
+                    case "notif": p = new String[]{Manifest.permission.POST_NOTIFICATIONS}; break;
                     default: a.openAppSettings(); return;
                 }
                 if (p == null) { a.js("onAutoChanged", ""); return; }

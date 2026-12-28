@@ -3,7 +3,7 @@
  * staan er geen knoppen of menu-keuzes naar andere tools, geen tabbalk, en sluit "terug" op het eerste scherm de app.
  * Welke tools een losse app mogen zijn, kies je in Instellingen (of via lang indrukken van een tegel).
  * Extra ontgrendelen (26b-extra-ontgrendelen.js) geldt ook in een losse app. */
-const SOLO = (typeof Android.soloTool === 'function' && Android.soloTool()) || '';
+const SOLO = Android.soloTool() || '';
 const SOLO_ROOT = SOLO === 'player' ? 'radio' : SOLO;
 function soloRoot(name){ return name === SOLO_ROOT || (SOLO === 'player' && name === 'podcasts'); }
 

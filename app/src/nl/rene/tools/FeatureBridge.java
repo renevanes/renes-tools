@@ -181,19 +181,6 @@ public class FeatureBridge {
         try { return new JSONObject(json).put("session", session).put("revision", revision).toString(); }
         catch (Exception ignored) { return "{}"; }
     }
-    @JavascriptInterface public void idCopyPreview(String revision, int page, int turn) {
-        final IdCopy store = a.idCopy; final String session = a.idSession;
-        if (!a.idScreen) return;
-        new Thread(() -> {
-            String result;
-            try { result = store.preview(revision, page, turn).toString(); }
-            catch (Throwable e) {
-                try { result = new JSONObject(PdfTools.err(e)).put("page", page).put("turn", turn).toString(); }
-                catch (Exception ignored) { result = "{}"; }
-            }
-            if (store == a.idCopy && a.idScreen) a.js("onIdCopyPreview", idAnswer(result, session, revision));
-        }, "id-copy-preview").start();
-    }
     /**
      * Voorbeeld van een pagina met een bewerking (Foto bewerken: bijsnijden, rechtzetten, lichter). bron = zonder bewerking,
      * om in de bewerker te openen. volg komt terug, zodat de interface een oud antwoord herkent. Antwoord onIdCopyPreview.
@@ -241,10 +228,6 @@ public class FeatureBridge {
     void masterVoor(boolean bijAanroep) throws MasterError {
         if (!bijAanroep || !a.masterForeground) throw new MasterError(Taal.T("Ontgrendel de stamgegevens opnieuw"));
     }
-    /** Kent deze app de keuzes voor het watermerk van een ID-kopie (aan of uit, opmaak: IdMerk)? */
-    @JavascriptInterface public boolean idCopyMerkKan() { return true; }
-    /** Dekking, grootte en dikte als getal (IdMerk.MIN_…/MAX_…); een app zonder kent alleen de oude stappen. */
-    @JavascriptInterface public boolean idCopyMerkVrij() { return true; }
     /** Eén pagina uit het werk weghalen (alleen de voorzijde mee); antwoord {revision, pages} of {error}. */
     @JavascriptInterface public String idCopyWeg(String revision, int page) {
         try { if (!a.idScreen) throw new Exception(Taal.T("Kies de ID-kopie opnieuw")); return a.idCopy.weg(revision, page).toString(); }

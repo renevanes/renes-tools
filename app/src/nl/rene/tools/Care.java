@@ -23,7 +23,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Build;
 import android.os.PowerManager;
 import android.provider.CallLog;
 
@@ -70,7 +69,7 @@ public class Care extends JobService {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js == null || js.getPendingJob(JOB_ID) != null) return;
             JobInfo.Builder b = new JobInfo.Builder(JOB_ID, new ComponentName(c, Care.class)).setPeriodic(DAY).setPersisted(true);
-            if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
+            b.setRequiresBatteryNotLow(true);
             js.schedule(b.build());
         } catch (Exception e) { App.misLog(c, "ONDERHOUD", "dagelijkse controle plannen", e); }
     }
@@ -105,12 +104,10 @@ public class Care extends JobService {
     /** Null als alles goed is, anders een korte uitleg. */
     static String batteryProblem(Context c) {
         try {
-            if (Build.VERSION.SDK_INT >= 28) {
-                ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
-                if (am != null && am.isBackgroundRestricted()) return "Achtergrondgebruik staat op 'beperkt'.";
-                android.app.usage.UsageStatsManager us = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
-                if (us != null && us.getAppStandbyBucket() >= 45) return "Android zet de app in de zwaarst beperkte groep.";
-            }
+            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null && am.isBackgroundRestricted()) return "Achtergrondgebruik staat op 'beperkt'.";
+            android.app.usage.UsageStatsManager us = (android.app.usage.UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+            if (us != null && us.getAppStandbyBucket() >= 45) return "Android zet de app in de zwaarst beperkte groep.";
             PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
             if (pm != null && !pm.isIgnoringBatteryOptimizations(c.getPackageName())) return "Batterijoptimalisatie staat aan voor Tools.";
         } catch (Exception ignored) { }
@@ -164,12 +161,12 @@ public class Care extends JobService {
     static void notify(Context c, int id, String title, String text, String tool) {
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null)
+            if (nm.getNotificationChannel(CHANNEL) == null)
                 nm.createNotificationChannel(new NotificationChannel(CHANNEL, Taal.t(c, "Onderhoud (backup-controle, batterij)"), NotificationManager.IMPORTANCE_DEFAULT));
-            if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
+            if (c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
             Intent open = new Intent(c, MainActivity.class).putExtra("open", tool).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .setData(Uri.parse("renestools://care/" + id));
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+            Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
             b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
                     .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             if (!NotifCenter.muted(c)) nm.notify(id, Taal.n(c, b.build()));

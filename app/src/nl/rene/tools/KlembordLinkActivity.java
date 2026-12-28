@@ -3,13 +3,12 @@ package nl.rene.tools;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 
 /**
  * Klembord delen met de gewone camera (wens van Rene, 19-12-2026): de QR-code van de pagina is een link naar
- * {@link Klembord#PAGINA}. Mag Tools die link openen (Android 12+: eenmalig aanzetten in Android, Standaard openen), dan
+ * {@link Klembord#PAGINA}. Mag Tools die link openen (eenmalig aanzetten in Android, Standaard openen), dan
  * komt hij hier binnen. Die instelling beschermt niets: elke app op de telefoon kan dit venster starten, met een sleutel van
  * zichzelf. De bescherming is de vraag in de interface (kbLink): met de controlecode vooraf, en nooit terwijl er al een
  * sessie loopt. De code wacht hooguit {@link #GELDIG_MS} in het geheugen.
@@ -59,23 +58,20 @@ public class KlembordLinkActivity extends Activity {
 
     /** Mag Tools de link openen? 1 = ja, 0 = nee (zelf aanzetten), -1 = Android vraagt het zelf (ouder dan 12) of onbekend. */
     static int stand(Context c) {
-        if (Build.VERSION.SDK_INT < 31) return -1;
         try {
             android.content.pm.verify.domain.DomainVerificationManager m = c.getSystemService(android.content.pm.verify.domain.DomainVerificationManager.class);
             android.content.pm.verify.domain.DomainVerificationUserState u = m == null ? null : m.getDomainVerificationUserState(c.getPackageName());
             if (u == null) return -1;
             if (!u.isLinkHandlingAllowed()) return 0;
             Integer s = u.getHostToStateMap().get(HOST);
-            if (s == null) return 0; // Android 12+ opent een link die niet aan staat in de browser
+            if (s == null) return 0; // Android opent een link die niet aan staat in de browser
             return s == android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_NONE ? 0 : 1;
         } catch (Throwable t) { return -1; }
     }
 
     /** Het scherm van Android waar Rene de link aanzet (Standaard openen van Tools). */
     static void instellen(Activity a) {
-        Intent i = Build.VERSION.SDK_INT >= 31
-                ? new Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, android.net.Uri.parse("package:" + a.getPackageName()))
-                : new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + a.getPackageName()));
+        Intent i = new Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, android.net.Uri.parse("package:" + a.getPackageName()));
         try { a.startActivity(i); }
         catch (Exception e) {
             try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + a.getPackageName()))); }

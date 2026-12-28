@@ -122,7 +122,6 @@ function gsSplits(q){
 }
 function gsHistory(q){
   if (typeof isPlay === 'function' && isPlay()) return null;
-  if (typeof Android.historyListBy !== 'function') return null;
   let d; try { d = JSON.parse(Android.historyListBy(q, '', GS_MAX)); } catch(e){ return null; }
   if (!d || !d.rows || !d.count) return null;
   return {items: d.rows.map(r => ({app: r.app || r.package, title: r.title, text: r.text, t: r.time})), total: d.count};
@@ -157,7 +156,6 @@ function gsInput(){
   gsTmr = setTimeout(() => { gsId = Android.searchAll(q); }, 300);
 }
 function gsAgenda(q){
-  if (typeof Android.agendaZoek !== 'function') return null;
   let d; try { d = JSON.parse(Android.agendaZoek(q, '', '')); } catch (e) { return null; }
   const all = typeof agZonderJarig === 'function' ? agZonderJarig(d && d.items) : (d && d.items || []); // verjaardagen: niet als Contacten op slot staat
   return { items: all.slice(0, GS_MAX).map(it => ({ id: it.id, title: it.titel, dag: it.dag, van: it.van, heleDag: it.heleDag, plek: it.plek })), total: all.length };

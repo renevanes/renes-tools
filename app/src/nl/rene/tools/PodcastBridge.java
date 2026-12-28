@@ -241,10 +241,6 @@ public class PodcastBridge extends AiBridge {
         PodcastService.send(ctx, PodcastService.SLEEP, String.valueOf(Math.max(-1, Math.min(24 * 60, minutes))));
         return "";
     }
-    /** Herhalen aan (deze aflevering steeds) of uit. Voor een oudere interface; nu podHerhaalZet. Geeft "" of een melding. */
-    @JavascriptInterface public String podHerhaal(boolean aan) {
-        try { return podHerhaalZet(new JSONObject().put("wijze", aan ? PodcastHerhaal.STEEDS : PodcastHerhaal.UIT).toString()); } catch (Exception e) { return ""; }
-    }
     /**
      * Herhalen kiezen: {wijze: ""|steeds|keer|lus, n, ep?, pod?}. Zonder ep: wat er speelt, of de laatste aflevering
      * (losgelaten). Met ep: een klaargezette aflevering (geldt pas als die speelt). Geeft "" of een melding.
@@ -361,7 +357,7 @@ public class PodcastBridge extends AiBridge {
             for (String st : new String[]{PodcastGelijk.LICHT, PodcastGelijk.GEMIDDELD, PodcastGelijk.STERK}) v.put(st, PodcastGelijk.voorinstelling(st).json());
             JSONObject g = new JSONObject();
             for (int i = 0; i < PodcastGelijk.VELDEN.length; i++) g.put(PodcastGelijk.VELDEN[i], new org.json.JSONArray().put(PodcastGelijk.GRENZEN[i][0]).put(PodcastGelijk.GRENZEN[i][1]));
-            boolean kan = android.os.Build.VERSION.SDK_INT >= 28 && PodcastGelijkEffect.beschikbaar();
+            boolean kan = PodcastGelijkEffect.beschikbaar();
             return new JSONObject().put("voor", v).put("grenzen", g).put("kan", kan)
                     .put("stilteVerhouding", PodcastGelijk.STILTE_VERHOUDING).put("piekVerhouding", PodcastGelijk.PIEK_VERHOUDING).toString();
         } catch (Throwable t) { return "{}"; }

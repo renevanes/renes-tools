@@ -9,7 +9,6 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 
@@ -38,12 +37,12 @@ public class TranscribeService extends Service {
 
     static void download(Context c, String model) {
         Intent i = new Intent(c, TranscribeService.class).putExtra("download", model);
-        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+        c.startForegroundService(i);
     }
 
     static void run(Context c, ArrayList<String> paths) {
         Intent i = new Intent(c, TranscribeService.class).putStringArrayListExtra("paths", paths);
-        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+        c.startForegroundService(i);
     }
 
     @Override
@@ -53,7 +52,7 @@ public class TranscribeService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         createChannel(this);
         Notification n = notif(Taal.t(this, "Gesprekken uitschrijven"), Taal.t(this, "Bezig…"), -1);
-        if (!Fg.start(this, NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, 29)) {
+        if (!Fg.start(this, NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)) {
             // Android staat het nu niet toe (bijv. de dagelijkse limiet voor achtergrondwerk). Loopt er al werk, dan gewoon doorgaan.
             boolean running; synchronized (queue) { running = worker != null; }
             if (!running) {
@@ -188,14 +187,14 @@ public class TranscribeService extends Service {
         if (stopped || (done == 0 && failed == 0)) return;
         String title = failed == 0 ? Taal.tn(this, done, "{n} gesprek uitgeschreven", "{n} gesprekken uitgeschreven")
                 : Taal.t(this, "Uitschrijven: {n} mislukt", "n", failed);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         NotifCenter.post(this, DONE_ID,
                 b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(err == null ? Taal.t(this, "Tik om te bekijken") : err)
                         .setAutoCancel(true).setContentIntent(open(this)).build());
     }
 
     private Notification notif(String title, String text, int pct) {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         Taal.keep(b, Notification.EXTRA_TITLE, Notification.EXTRA_TEXT); // titel kan een bestandsnaam zijn; de vaste tekst is al vertaald
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text).setOngoing(true)
                 .setOnlyAlertOnce(true).setContentIntent(open(this));
@@ -209,7 +208,6 @@ public class TranscribeService extends Service {
     }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Gesprekken uitschrijven"), NotificationManager.IMPORTANCE_LOW);
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
     }

@@ -33,13 +33,11 @@ function cpBericht(id, bericht) {
 }
 
 function cpLaden() {
-  const beschikbaar = typeof Android.cpapList === 'function';
-  const antwoord = beschikbaar ? rdJson(Android.cpapList(), {}) : {};
+  const antwoord = rdJson(Android.cpapList(), {});
   const gelukt = Array.isArray(antwoord.nights);
   $('#cp-nieuw').disabled = !gelukt;
-  $('#cp-import').hidden = typeof Android.cpapImport !== 'function';
   $('#cp-import').disabled = !gelukt || cp.importeert;
-  cpBericht('cp-fout', gelukt ? '' : beschikbaar ? t('CPAP-metingen laden lukt niet.') : t('Installeer de nieuwste versie van Tools om CPAP-analyse te gebruiken.'));
+  cpBericht('cp-fout', gelukt ? '' : t('CPAP-metingen laden lukt niet.'));
   cp.nachten = gelukt ? antwoord.nights.sort((a, b) => b.day.localeCompare(a.day)) : [];
   $('#cp-leeg').innerHTML = gelukt && !cp.nachten.length ? uiEmpty('moon', t('Nog geen CPAP-metingen.')) : '';
   $('#cp-overzicht').hidden = !cp.nachten.length;

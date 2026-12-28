@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 meta = json.loads((root / "app/ocr/metadata.json").read_text())
-abis = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+abis = ("arm64-v8a", "x86_64")
 libs = ("libjpeg.so", "libleptonica.so", "libpngx.so", "libtesseract.so")
 expected = {"app/ocr/eng.traineddata", "app/ocr/tesseract4android.jar"}
 expected.update(f"app/lib/{abi}/{lib}" for abi in abis for lib in libs)
@@ -26,4 +26,4 @@ for name, digest in meta["files"].items():
                     assert struct.unpack_from("<Q", data, ph + 48)[0] >= 16384, f"16 KB-uitlijning ontbreekt: {name}"
 for name in ("wrapper", "tesseract", "tessdata", "leptonica", "libpng", "libjpeg"):
     assert (root / f"app/ocr/licenses/{name}.txt").stat().st_size > 100, f"OCR-licentie ontbreekt: {name}"
-print("Offline OCR: controlegetallen, licenties, vier processorsoorten en 16 KB-uitlijning kloppen")
+print("Offline OCR: controlegetallen, licenties, beide processorsoorten en 16 KB-uitlijning kloppen")

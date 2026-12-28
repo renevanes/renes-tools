@@ -22,7 +22,7 @@ vaste woorden, nooit adressen.
  `location=`-scripts (hooguit `MAX_STAPPEN`, `MAX_MS`, `MAX_LEZEN`), alleen naar http(s) op openbare adressen
  (`NetAdres.intern`). Het antwoord (`onVeiligVolg`) noemt elke stap, waarom het stopte, de titel en het soort bestand; de
  eindbestemming gaat opnieuw door `LinkControle`. Het scherm zegt zichtbaar dat de site dan je IP-adres ziet.
-- **Het afgeschermde venster** (`VeiligOpenenActivity`, Android 9+): een eigen proces (`:veilig`, `App` doet daar niets
+- **Het afgeschermde venster** (`VeiligOpenenActivity`): een eigen proces (`:veilig`, `App` doet daar niets
  anders dan `procesStart`) met een eigen WebView-opslag (`setDataDirectorySuffix`), gewist (eerst hernoemd, `wis`) bij
  sluiten, bij het volgende openen en door de app (`ruimOp`, alleen met het slot `slotBestand`: dat houdt het proces vast); na `WEG_MS` uit beeld gaat het
  dicht. Opnieuw opbouwen (draaien, ander formaat) houdt de sessie: alleen echt dicht (`isFinishing`) wist en stopt het

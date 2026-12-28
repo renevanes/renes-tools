@@ -53,10 +53,6 @@ const { chromium } = require('playwright');
     await pg.click('#pk-dl'); await pg.waitForTimeout(150);
     ok((await pg.getAttribute('#pk-dl', 'aria-checked')) !== dl0, scheme + ': vanzelf downloaden om te zetten');
     await pg.click('#pk-dl'); await pg.waitForTimeout(150);
-    // Een oudere app zonder overslaan: alleen wat wel kan
-    await pg.evaluate(() => { window._po = Android.podOverslaan; Android.podOverslaan = undefined; pkRender(); });
-    ok(!(await pg.opScherm('#pk-reclame-k')) && await pg.opScherm('#pk-dl-k') && await pg.opScherm('#pk-pin'), scheme + ': oudere app: geen reclamekaarten, wel downloaden en vastzetten');
-    await pg.evaluate(() => { Android.podOverslaan = window._po; pkRender(); });
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'podcast'), scheme + ': terug naar de podcast');
 

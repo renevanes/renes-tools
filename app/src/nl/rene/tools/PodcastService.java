@@ -23,7 +23,6 @@ import android.media.MediaPlayer;
 import android.media.PlaybackParams;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
-import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -165,7 +164,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 stopPending = false;
                 Intent i = new Intent(c, PodcastService.class).setAction(action);
                 if (extra != null) i.putExtra("x", extra);
-                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+                c.startForegroundService(i);
             } else if (s != null) {
                 s.h.post(() -> { s.pauzeInTools(action); s.handle(action, extra); });
             } else if (STOP.equals(action) || LOS.equals(action)) {
@@ -286,11 +285,11 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         fv.koppel(session);
         noisy = new NoisyReceiver();
         IntentFilter f = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(noisy, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(noisy, f);
+        registerReceiver(noisy, f, Context.RECEIVER_NOT_EXPORTED);
         // Telefoon ontgrendeld: een teken dat Rene wakker is (misschien gemist, PodcastWakker); alleen van het systeem
         ontgrendeld = new OntgrendelReceiver();
         IntentFilter fo = new IntentFilter(Intent.ACTION_USER_PRESENT);
-        try { if (Build.VERSION.SDK_INT >= 33) registerReceiver(ontgrendeld, fo, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(ontgrendeld, fo); } catch (Exception ignored) { ontgrendeld = null; }
+        try { registerReceiver(ontgrendeld, fo, Context.RECEIVER_NOT_EXPORTED); } catch (Exception ignored) { ontgrendeld = null; }
     }
 
     @Override
@@ -660,7 +659,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
 
     private void applySpeed() {
         MediaPlayer p = player;
-        if (p == null || Build.VERSION.SDK_INT < 23) return;
+        if (p == null) return;
         try { p.setPlaybackParams(p.getPlaybackParams().setSpeed(speed)); } catch (Exception ignored) { }
     }
 
@@ -677,7 +676,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         // Met Volume gelijk houden: het eigen volume ná de gelijkmaker (anders trekt die het weer gelijk), de speler zelf op vol
         android.media.audiofx.AudioEffect fx = gelijkFx;
         PodcastGelijk.Waarden w = gelijkW;
-        if (fx != null && w != null && Build.VERSION.SDK_INT >= 28) {
+        if (fx != null && w != null) {
             float db = PodcastGelijk.naDb(g);
             boolean ok = true;
             if (db != gelijkNaDb) try { PodcastGelijkEffect.zetNa(fx, w, db); gelijkNaDb = db; } catch (Throwable t) {
@@ -1203,7 +1202,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private PodcastGelijk.Waarden gelijkW = PodcastGelijk.voorinstelling(PodcastGelijk.STANDAARD);
     private android.media.audiofx.AudioEffect gelijkFx;
     private int gelijkSessie;
-    /** Voor de interface: aan, uit, oud (Android 8 of ouder) of fout; en de sterkte. */
+    /** Voor de interface: aan, uit of fout; en de sterkte. */
     static volatile String gelijkStand = "uit", gelijkSterkte = "";
     private static boolean gelijkGemeld, gelijkFoutGemeld;
 
@@ -1212,7 +1211,6 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         PodcastGelijk.Waarden w = gelijkW;
         gelijkSterkte = w == null ? PodcastGelijk.UIT : w.sterkte;
         if (w == null) { spelerVolumeZonderEffect(); gelijkWeg(); gelijkStand = "uit"; setVolume(vol); return; }
-        if (Build.VERSION.SDK_INT < 28) { gelijkStand = "oud"; return; }
         MediaPlayer p = player;
         if (p == null) return;
         try {
@@ -1265,19 +1263,15 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     // ---------- audiofocus ----------
 
     private boolean requestFocus() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            if (focusReq == null) focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                    .setWillPauseWhenDucked(true) // gesproken woord: liever even pauzeren dan zachter
-                    .setOnAudioFocusChangeListener(this, h).build();
-            return am.requestAudioFocus(focusReq) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-        }
-        return am.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        if (focusReq == null) focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                .setWillPauseWhenDucked(true) // gesproken woord: liever even pauzeren dan zachter
+                .setOnAudioFocusChangeListener(this, h).build();
+        return am.requestAudioFocus(focusReq) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
     }
 
     private void abandonFocus() {
-        if (Build.VERSION.SDK_INT >= 26) { if (focusReq != null) am.abandonAudioFocusRequest(focusReq); }
-        else am.abandonAudioFocus(this);
+        if (focusReq != null) am.abandonAudioFocusRequest(focusReq);
     }
 
     @Override
@@ -1327,8 +1321,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
         createChannel(this);
         try {
             Notification n = notif();
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            else startForeground(NOTIF_ID, Taal.n(this, n));
+            startForeground(NOTIF_ID, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             foreground = true;
         } catch (Exception e) { foreground = false; }
     }
@@ -1367,7 +1360,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     private PendingIntent action(String a, String x, int code) {
         Intent i = new Intent(this, PodcastService.class).setAction(a);
         if (x != null) i.putExtra("x", x);
-        if (RESUME.equals(a) && Build.VERSION.SDK_INT >= 26) return PendingIntent.getForegroundService(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        if (RESUME.equals(a)) return PendingIntent.getForegroundService(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return PendingIntent.getService(this, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
@@ -1384,7 +1377,7 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
                 : "ended".equals(status) ? Taal.t(this, "Afgelopen") : podTitle;
         if (sleepAt > 0) text += " · " + Taal.t(this, "stopt om {tijd}", "tijd", Regio.time(this, sleepAt));
         else if (sleepEnd) text += " · " + Taal.t(this, "stopt na deze aflevering");
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         boolean playing = "playing".equals(status) || "connecting".equals(status);
         Intent open = new Intent(this, MainActivity.class).putExtra("open", "podcasts").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         Taal.keep(b, Notification.EXTRA_TITLE, Notification.EXTRA_TEXT); // titels zijn gegevens; de vaste tekst staat er al vertaald in
@@ -1415,7 +1408,6 @@ public class PodcastService extends Service implements AudioManager.OnAudioFocus
     }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Podcasts"), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);

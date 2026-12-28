@@ -12,7 +12,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.location.Location;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -96,7 +95,7 @@ final class Car {
         if (!Auto.bgLocOk(c) && !MainActivity.visible) { notifyTap(c); return; }
         Intent i = new Intent(c, TracksService.class).setAction(TracksService.ACTION_START).putExtra("trip", true);
         try {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+            c.startForegroundService(i);
             prefs(c).edit().putLong("tripStart", System.currentTimeMillis()).apply();
         } catch (Exception e) {
             // Android staat starten vanaf de achtergrond niet toe (geen batterij-uitzondering): vragen met een melding
@@ -194,12 +193,10 @@ final class Car {
     }
 
     static void notifyTap(Context c) {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager nm = c.getSystemService(NotificationManager.class);
-            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, Taal.t(c, "Mijn auto"), NotificationManager.IMPORTANCE_DEFAULT));
-        }
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, Taal.t(c, "Mijn auto"), NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(c, MainActivity.class).putExtra("open", "car").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+        Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle("Rit opnemen?").setContentText("Android liet het niet vanzelf starten. Tik om de rit op te nemen.")
                 .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, 4801, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         NotifCenter.post(c, 4801, b.build());

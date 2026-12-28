@@ -99,9 +99,6 @@ for(const colorScheme of ['light','dark']){
   await p.click('#cmc-herken');await p.waitForFunction(doc=>current==='cmedit'&&cm.edit?.id===doc&&cm.tab==='fotos',doc);
   await p.waitForFunction(()=>!cmh.scanBusy&&!cm.mutating);
   await p.evaluate(()=>{cm.dirty=false;goBack();});await p.waitForFunction(()=>current==='cmkaart'&&!cm.mutating);
-  // Een oudere app (zonder masterKaartDocument): bij een kaartfoto alleen foto's, zoals die app het aankan
-  await p.evaluate(()=>{window.__kd=Android.masterKaartDocument;Android.masterKaartDocument=undefined;cmcPhotoPick('back');});await p.waitForSelector('#sheet.on');
-  assert.deepEqual(await keuzes(),['Bestand op de telefoon','Uit de documentenkluis']);await p.evaluate(()=>{closeSheet();Android.masterKaartDocument=window.__kd;});
 
   // Twee foto's uit een document: wat je eerst kiest is de voorkant, de tweede de achterkant; wisselen kan
   await p.evaluate(()=>{Android._cm.scanFotos=[{pagina:1},{pagina:2}];Android._cm.photoDelay=200;Android._cm.herkend=null;});

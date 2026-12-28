@@ -218,7 +218,7 @@ final class WachtwoordOtp {
         return account(uitgever, label, k);
     }
 
-    /** Base64 (gewoon of url-vorm); java.util.Base64 is er pas vanaf Android 8. null = klopt niet. */
+    /** Base64 (gewoon of url-vorm, ook door elkaar en met spaties). null = klopt niet. */
     static byte[] base64(String s) {
         ByteArrayOutputStream uit = new ByteArrayOutputStream();
         int buf = 0, n = 0;
@@ -238,16 +238,7 @@ final class WachtwoordOtp {
         return uit.toByteArray();
     }
 
-    static String base64(byte[] b) {
-        final String a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        StringBuilder s = new StringBuilder((b.length + 2) / 3 * 4);
-        for (int i = 0; i < b.length; i += 3) {
-            int n = (b[i] & 255) << 16 | (i + 1 < b.length ? (b[i + 1] & 255) << 8 : 0) | (i + 2 < b.length ? b[i + 2] & 255 : 0);
-            s.append(a.charAt(n >> 18)).append(a.charAt(n >> 12 & 63))
-                    .append(i + 1 < b.length ? a.charAt(n >> 6 & 63) : '=').append(i + 2 < b.length ? a.charAt(n & 63) : '=');
-        }
-        return s.toString();
-    }
+    static String base64(byte[] b) { return java.util.Base64.getEncoder().encodeToString(b); }
 
     // ---------- toevoegen aan de kluis ----------
 

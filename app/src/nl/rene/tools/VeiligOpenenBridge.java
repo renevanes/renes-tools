@@ -1,7 +1,6 @@
 package nl.rene.tools;
 
 import android.content.Intent;
-import android.os.Build;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
@@ -20,12 +19,6 @@ public class VeiligOpenenBridge extends PakketBridge {
     static volatile String gedeeld;
 
     private boolean mag() { return PlayPolicy.allows(ctx, "veiligopenen"); }
-
-    /** Wat er kan: het afgeschermde venster vraagt Android 9 of nieuwer (een eigen opslag per proces). */
-    @JavascriptInterface public String veiligKan() {
-        try { return new JSONObject().put("ok", mag()).put("venster", mag() && Build.VERSION.SDK_INT >= 28).toString(); }
-        catch (Exception e) { return "{\"ok\":false}"; }
-    }
 
     /** De links in een tekst nagekeken: {links: [{ok, url, host, weergave, domein, officieel, oordeel, bevindingen}]}. */
     @JavascriptInterface public String veiligControleer(String tekst) {
@@ -54,7 +47,7 @@ public class VeiligOpenenBridge extends PakketBridge {
     /** De link openen in het afgeschermde venster; {ok} of {ok:false, reden: kan-niet/ongeldig}. */
     @JavascriptInterface public String veiligOpen(String url, boolean js) {
         try {
-            if (!mag() || Build.VERSION.SDK_INT < 28) return new JSONObject().put("ok", false).put("reden", "kan-niet").toString();
+            if (!mag()) return new JSONObject().put("ok", false).put("reden", "kan-niet").toString();
             LinkControle.Adres ad = LinkControle.ontleed(url);
             if (ad.fout != null) return new JSONObject().put("ok", false).put("reden", "ongeldig").toString();
             final Intent i = new Intent(ctx, VeiligOpenenActivity.class).putExtra(VeiligOpenenActivity.EXTRA_URL, ad.url()).putExtra(VeiligOpenenActivity.EXTRA_JS, js);

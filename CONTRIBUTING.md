@@ -35,13 +35,13 @@ Een beveiligingsprobleem meld je niet in een openbaar issue maar via [SECURITY.m
 6. Open een pull request. Pas **niet** aan: `VERSION`, `changelog.json` en `update/` (dat doet het publiceren; de
    automatische controle keurt het anders af).
 
-Rene bekijkt elke pull request. Na het samenvoegen test GitHub dezelfde bron op Android API 24, 35 en 36 en publiceert pas na geslaagde controles. Verandert de bron tijdens het wachten, dan moet die eerst opnieuw getest worden.
+Rene bekijkt elke pull request. Na het samenvoegen test GitHub dezelfde bron op Android API 33, 35 en 36 en publiceert pas na geslaagde controles. Verandert de bron tijdens het wachten, dan moet die eerst opnieuw getest worden.
 
 ## Waar we op letten
 - Teksten in de app zijn Nederlands, kort en duidelijk.
 - Privacy: de app werkt met gevoelige gegevens (sms, oproepen, contacten, locatie). Gegevens blijven op de telefoon of
   gaan alleen naar een plek die de gebruiker zelf kiest. Geen analytics, advertenties of verborgen verbindingen.
-- Werkt vanaf Android 7 (API 24), zonder Gradle; zie de coderegels in [AGENTS.md](AGENTS.md).
+- Werkt vanaf Android 13 (API 33), zonder Gradle; zie de coderegels in [AGENTS.md](AGENTS.md).
 - Een nieuwe functie krijgt een test in `tests/ui/` (en bij logica in `tests/jvm/`).
 
 ## Licentie

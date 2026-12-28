@@ -12,14 +12,12 @@ const GD_TERUG = [5, 15, 30, 60, 120, 180];
 /* Na zoveel minuten vraagt de interface de gids opnieuw (Java houdt zelf een kopie bij, dus dat kost meestal geen internet) */
 const GD_VERS_MS = 10 * 60e3;
 
-function gdKan(){ return typeof Android.radioGids === 'function' && !isPlay(); }
-function gdDagKan(){ return typeof Android.radioGidsDag === 'function'; }
+function gdKan(){ return !isPlay(); }
 /* Eerdere dagen: alleen met een app die radioGidsDatum kent */
-function gdDatumKan(){ return typeof Android.radioGidsDatum === 'function' && typeof Android.radioGidsDagen === 'function'; }
 /* De dagen (jjjj-mm-dd) die Java voor deze zender ophaalt bij terug 0, 1, …; elke minuut opnieuw gevraagd (zonder internet) */
 function gdDagen(s){
   const k = gdSleutel(s), m = Math.floor(Date.now() / 60e3), d = gd.dagenPer[k];
-  if (!d || d.m !== m) gd.dagenPer[k] = { m, lijst: gdDatumKan() ? rdJson(Android.radioGidsDagen(s.name || '', s.url || ''), []) : [] };
+  if (!d || d.m !== m) gd.dagenPer[k] = { m, lijst: rdJson(Android.radioGidsDagen(s.name || '', s.url || ''), []) };
   return gd.dagenPer[k].lijst;
 }
 function gdSleutel(s){ return (s && (s.id || s.url || s.name)) || ''; }
@@ -56,7 +54,7 @@ function gdEnter(){
 }
 /* Welke tabbladen er zijn: Programma's (als de gids er is), Uitzendingen (bij een bron als Omny) en altijd Opname */
 function gdTabs(){
-  const d = gd.dag[gdSleutel(gd.station)], dag = gdDagKan() && !(d && d.geen), omny = !!gd.info.omny;
+  const d = gd.dag[gdSleutel(gd.station)], dag = !(d && d.geen), omny = !!gd.info.omny;
   const tabs = $('#gd-tabs');
   tabs.querySelector('[data-tab=dag]').hidden = !dag;
   tabs.querySelector('[data-tab=uitz]').hidden = !omny;
@@ -87,7 +85,7 @@ function gdKlok(){
 /* ---------- Wat er vandaag (of een eerdere dag) is: Oorboekje of de NPO ---------- */
 function gdDagVraag(s, opnieuw, terug){
   terug = +terug || 0;
-  if (!s || !gdDagKan() || (terug && !gdDatumKan())) return;
+  if (!s) return;
   const k = gdDk(s, terug), d = gd.dag[k];
   // Een vraag zonder antwoord (het venster werd intussen opnieuw opgebouwd) telt na een minuut niet meer; een eerdere dag
   // verandert niet, maar "gisteren" schuift elke dag op: na een uur opnieuw vragen (Java heeft hem dan meestal al)
@@ -233,7 +231,6 @@ function gdNaarUitz(s, id){
 }
 /* Een hele uitzending van de NPO: Java zoekt het geluid op, dan speelt hij in de speler van Podcasts */
 function gdUitzending(p, s, soort){
-  if (typeof Android.radioGidsUitzending !== 'function') return;
   gd.uitz = { vraag: ++gd.uvraag, p, station: s };
   uiBezig(t('Uitzending ophalen…'), 'onRadioGidsUitzending');
   Android.radioGidsUitzending(soort, p.pad, gd.uvraag);
@@ -448,7 +445,7 @@ function gdSpelerKaart(){
   return kaart;
 }
 function gdSpeler(m){
-  const s = m && m.src === 'radio' && !m.cast ? m.station : null, kan = !!(s && s.url && gdKan() && gdDagKan());
+  const s = m && m.src === 'radio' && !m.cast ? m.station : null, kan = !!(s && s.url && gdKan());
   const kaart = kan ? gdSpelerKaart() : $('#pl-gids'); if (!kaart) return;
   kaart.hidden = !kan;
   if (!kan) { gd.pStation = null; return; }

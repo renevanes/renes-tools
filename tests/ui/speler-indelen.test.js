@@ -165,9 +165,6 @@ const { chromium } = require('playwright');
     await veeg(st[0], st[1], 700, 300);
     ok(!(await pg.evaluate(() => piCfg().rijen.opts)).includes('stop'), 'liggend: naar het paneel slepen haalt de knop weg');
     await pg.setViewportSize({ width: 360, height: 640 });
-    // Een oudere app zonder deze functies biedt de knoppen niet aan
-    await pg.evaluate(() => { piBewaar({}); delete Android.avondmodus; delete Android.bellenStaat; piTeken(); });
-    ok(await pg.evaluate(() => !document.querySelector('[data-piknop="avond"], [data-piknop="bellen"]') && !!document.querySelector('[data-piknop="deel"]')), 'oudere app: geen knoppen die niet werken');
     await ctx.close();
   }
   await b.close();

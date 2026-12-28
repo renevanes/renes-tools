@@ -50,7 +50,6 @@ if (!window.Android) window.Android = (function(){
     ereaderAnnotation(id,json){ const b=this._erBooks.find(x=>x.id===id),p=JSON.parse(json); if(!b)return JSON.stringify({error:'Boek openen lukt niet'}); b.annotations=(b.annotations||[]).filter(x=>x.id!==p.id); if(!p.remove){ const text=(this._erTexts[id]||[])[p.chapter]||'';b.annotations.push(Object.assign({},p,{id:p.id||'mark-'+Date.now()+'-'+Math.random(),text:text.slice(p.start,Math.min(p.end||p.start+150,p.start+500)),note:p.note||''})); } return this.ereaderDetails(id); },
     ereaderSearchCancel(){ this._erSearchGeneration=(this._erSearchGeneration||0)+1; },
     ereaderSearch(id,query,request){ const g=this._erSearchGeneration=(this._erSearchGeneration||0)+1,hits=[]; (this._erTexts[id]||[]).forEach((text,chapter)=>{for(let i=0;i<=text.length-query.length&&hits.length<101;i++){ if(text.slice(i,i+query.length).toLowerCase()===query.toLowerCase()){hits.push({chapter,start:i,end:i+query.length,excerpt:text.slice(Math.max(0,i-65),i+query.length+100)});i+=query.length-1;} }});setTimeout(()=>{if(g===this._erSearchGeneration)onEreaderSearch({id,request,hits});},this._erSearchMs||80); },
-    ereaderPosition(id, chapter, offset){ const b = this._erBooks.find(x => x.id === id); if (b) Object.assign(b, { chapter, offset, last: Date.now() }); return ""; },
     ereaderDelete(id){ this._erBooks = this._erBooks.filter(x => x.id !== id); delete this._erTexts[id]; return ""; },
     ereaderPick(){
       // Met _vgMs: de stappen van Voortgang.java (lezen 4 MB, verwerken, 12 delen opslaan), daarna het boek en "klaar".
@@ -239,11 +238,11 @@ if (!window.Android) window.Android = (function(){
     redialStart2(n,name,a,i,rmin,rmax){ const r=this.redialStart(n,name,a,rmin?rmin:i); st.randomMin=rmin; st.randomMax=rmax; return r; },
     redialStop(){ clearInterval(timer); st={...st,running:false,phase:'done',result:'stopped',message:'Gestopt'}; },
     redialNow(){}, redialStatus:()=>JSON.stringify({...st, now:Date.now()}),
-    _recorder:{busy:false,recording:false,silent:false,silenced:false,callAccessRequired:true,callAccess:false,amplitude:0,autoEnabled:false,automatic:false,mic:false,notifications:false,phone:false,rows:[],message:'',elapsed:0},
-    recorderState(){const r=this._recorder;return JSON.stringify({...r,autoReady:r.mic&&r.phone&&r.notifications&&(!r.callAccessRequired||r.callAccess),dest:this._wa.info.dest,total:r.rows.length});},
+    _recorder:{busy:false,recording:false,silent:false,silenced:false,callAccess:false,amplitude:0,autoEnabled:false,automatic:false,mic:false,notifications:false,phone:false,rows:[],message:'',elapsed:0},
+    recorderState(){const r=this._recorder;return JSON.stringify({...r,autoReady:r.mic&&r.phone&&r.notifications&&r.callAccess,dest:this._wa.info.dest,total:r.rows.length});},
     recorderCallAccessSettings(){this._recorder.accessSettingsOpened=true;},
     recorderRequestPermissions(){this._recorder.mic=true;this._recorder.notifications=true;this._recorder.phone=true;},
-    recorderSetAuto(on){const r=this._recorder;if(on&&(!r.mic||!r.phone||!r.notifications))return 'Geef eerst microfoon- en telefoontoegang en schakel meldingen in';if(on&&r.callAccessRequired&&!r.callAccess)return 'Schakel eerst de hulp bij gespreksopname in om de microfoon tijdens bellen te kunnen gebruiken';r.autoEnabled=on;if(!on&&r.automatic&&r.busy){this.recorderStop();r.automatic=false;}return '';},
+    recorderSetAuto(on){const r=this._recorder;if(on&&(!r.mic||!r.phone||!r.notifications))return 'Geef eerst microfoon- en telefoontoegang en schakel meldingen in';if(on&&!r.callAccess)return 'Schakel eerst de hulp bij gespreksopname in om de microfoon tijdens bellen te kunnen gebruiken';r.autoEnabled=on;if(!on&&r.automatic&&r.busy){this.recorderStop();r.automatic=false;}return '';},
     recorderStart(){if(!this._recorder.mic||!this._recorder.notifications){window.onRecorderMessage('Geef eerst toestemming');return;}this._recorder.busy=true;this._recorder.recording=true;this._recorder.silent=false;this._recorder.silenced=false;this._recorder.automatic=false;this._recorder.message='';},
     recorderStop(){const r=this._recorder;r.busy=false;r.recording=false;r.automatic=false;r.message='Opname opgeslagen.';r.rows.unshift({id:'opname-1791244800000-0123456789abcdef0123456789abcdef.m4a',date:Date.now(),size:12000,duration:3000});},
     recorderPlay(id){this._recorder.playing=id;return '';},recorderStopPlayback(){this._recorder.playing=null;},
@@ -252,7 +251,6 @@ if (!window.Android) window.Android = (function(){
     recorderExport(id){if(!this._wa.info.dest)return 'Kies eerst een backup-map';this._recorder.exported=id;setTimeout(()=>window.onRecorderMessage('✓ Opname geëxporteerd naar Gespreksopnames'),50);return '';},
     _historyEnabled:false, _historyAllowed:false,
     _historyRows:[{time:Date.now(), package:'com.whatsapp', app:'WhatsApp', title:'Familie', text:'Tot vanavond!'}, {time:Date.now()-60000, package:'com.example.mail', app:'Mail', title:'Afspraak', text:'Je afspraak is bevestigd.'}],
-    historyList(q){ const rows=this._historyRows.filter(r => (r.app+' '+r.package+' '+r.title+' '+r.text).toLowerCase().includes((q||'').toLowerCase())); return JSON.stringify({rows, count:rows.length, total:this._historyRows.length, enabled:this._historyEnabled, allowed:this._historyAllowed, connected:this._historyAllowed, dest:this._wa.info.dest}); },
     historySetEnabled(on){this._historyEnabled=on;},
     historyApps(){ const m = {}; for (const r of this._historyRows) { m[r.package] = m[r.package] || {package: r.package, app: r.app, count: 0}; m[r.package].count++; } return JSON.stringify(Object.values(m).sort((a, b) => b.count - a.count)); },
     historyListBy(q, pkg, limit){ const all = this._historyRows.filter(r => (!pkg || r.package === pkg) && (r.app+' '+r.package+' '+r.title+' '+r.text).toLowerCase().includes((q||'').toLowerCase())); const rows = all.slice(0, limit); return JSON.stringify({rows, count: all.length, total: this._historyRows.length, enabled: this._historyEnabled, allowed: this._historyAllowed, connected: this._historyAllowed, dest: this._wa.info.dest}); },
@@ -811,10 +809,10 @@ if (!window.Android) window.Android = (function(){
         d('l:u:printer-1', '192.168.1.30', 'HP ENVY 6000', 'printer', { maker: 'HP', services: ['Printer'], ports: [{ p: 631, label: 'Printer (IPP)' }, { p: 9100, label: 'Printer' }] }),
         d('l:b:nas-zolder', '192.168.1.40', 'NAS-ZOLDER', 'nas', { nieuw: !k('l:b:nas-zolder'), first: Date.now() - 3600000, ports: [{ p: 445, label: 'Gedeelde map' }, { p: 5000, label: 'NAS-beheer' }] }),
         d('l:i:192.168.1.77', '192.168.1.77', '', 'apparaat', {})];
-      return JSON.stringify({ devices: list, busy: A.lanBusy, phase: A.lanBusy ? 'Adressen langsgaan' : '', done: A.lanBusy ? 120 : 0, total: A.lanBusy ? 253 : 0, error: '', net: A.noWifi ? '' : 'Thuis', at: A.lanDone ? Date.now() : 0, macHidden: true, wifi: !A.noWifi, own: A.noWifi ? '' : '192.168.1.37/24',
+      return JSON.stringify({ devices: list, busy: A.lanBusy, phase: A.lanBusy ? 'Adressen langsgaan' : '', done: A.lanBusy ? 120 : 0, total: A.lanBusy ? 253 : 0, error: '', net: A.noWifi ? '' : 'Thuis', at: A.lanDone ? Date.now() : 0, wifi: !A.noWifi, own: A.noWifi ? '' : '192.168.1.37/24',
         cur: A.noWifi ? '' : (A.ssid || 'Thuis'), trusted: !A.noWifi && (!!A.nets[A.ssid || 'Thuis'] || A.set.homeSsid === (A.ssid || 'Thuis')) }); },
     _apTrackerDemo(){ const t = Date.now(); this._ap.trackers['C2:7E:01:02:03:04'] = { id: 'C2:7E:01:02:03:04', key: 'a:C2:7E:01:02:03:04', kind: 'airtag', label: 'AirTag', first: t - 50 * 60000, last: t - 60000, places: 3, minutes: 42, follows: true, warned: t - 5 * 60000, status: '', rssi: -66 }; },
-    apTrackers(){ return JSON.stringify({ list: Object.values(this._ap.trackers), bg: this._ap.set.bg, on: this._ap.set.trackers, passive: true, perm: this._ap.perms.notif }); },
+    apTrackers(){ return JSON.stringify({ list: Object.values(this._ap.trackers), bg: this._ap.set.bg, on: this._ap.set.trackers, perm: this._ap.perms.notif }); },
     apTrackerSet(id, st){ const t = this._ap.trackers[id] || (this._ap.trackers[id] = { id, key: 'a:' + id, kind: '', label: 'Tracker', first: Date.now(), last: Date.now(), places: 0, minutes: 0, follows: false });
       t.status = st; if (st) { t.follows = false; t.places = 0; } if (st === 'mine') this._ap.known['a:' + id] = { nick: 'Mijn tracker', type: 'tracker', name: '' }; },
     apKnown(key, nick, type, name){ if (!/^(a|n|l):/.test(key || '')) return 'Dit apparaat is niet terug te herkennen (het wisselt van adres en heeft geen naam)'; if (!nick) delete this._ap.known[key]; else this._ap.known[key] = { nick, type, name }; return ''; },
@@ -978,12 +976,11 @@ if (!window.Android) window.Android = (function(){
         elke: c.elke, open: c.open, laatst: y.laatst, bezig: false, conflicten: y.conflicten.length, rem: y.rem, fout: y.fout,
         remActie: (c.richting === 'van' || c.richting === 'beide') && (c.wissen === 'van' || c.wissen === 'beide') ? 'wis' : c.richting === 'naar' ? 'opnieuw' : 'los' }; },
     agendaSyncStaat(){ const st = this._agInit(), y = this._agsInit(), c = y.cfg;
-      const venster = it => true;
       return JSON.stringify({ cfg: Object.assign({}, c), kort: this._agsKort(), perm: !!st.perm, schrijf: !!st.schrijf,
         kalenders: st.perm ? st.kalenders.map(k => ({ id: k.id, naam: k.naam, account: k.account, google: k.google, schrijf: k.schrijf })) : [],
         kalOk: !!st.kalenders.find(k => String(k.id) === String(c.kal)), log: y.log.slice(),
         conflicten: y.conflicten.map(k => { const it = (st.items || []).find(x => x.id === k.id), ev = it && (st.extern || []).find(x => x.ext === it.ext); return { id: k.id, sinds: k.sinds, tools: it || {}, google: ev || null }; }).filter(k => k.tools.id),
-        teVersturen: (st.items || []).filter(it => !it.kalender && !it.lokaal && venster(it)).length, weg: y.weg.length, elkeKeuzes: [0, 15, 30, 60, 180, 360, 720, 1440] }); },
+        teVersturen: (st.items || []).filter(it => !it.kalender && !it.lokaal).length, weg: y.weg.length, elkeKeuzes: [0, 15, 30, 60, 180, 360, 720, 1440] }); },
     agendaSyncZet(j){ const st = this._agInit(), y = this._agsInit(), inn = JSON.parse(j || '{}');
       const mag = { richting: ['uit', 'naar', 'van', 'beide'], wissen: ['naar', 'van', 'beide', 'nooit'], conflict: ['vragen', 'tools', 'google'], meld: ['fouten', 'altijd', 'nooit'] };
       Object.keys(inn).forEach(k => { if (!(k in y.cfg) || k === 'kalAccHash' || k === 'kalNaam') return; if (mag[k] && !mag[k].includes(inn[k])) return; y.cfg[k] = inn[k]; });
@@ -1305,12 +1302,12 @@ if (!window.Android) window.Android = (function(){
       return JSON.stringify({ ok: true, toegang: this._bs.toegang, plekken: [{ id: '0', naam: 'Interne opslag', soort: 'intern', vrij: 21e9, totaal: 128e9 }, { id: '1', naam: 'SD-kaart', soort: 'extern', vrij: 3e9, totaal: 32e9 }],
         snel: this._bs.toegang ? [['Download', 'download'], ['Documents', 'document'], ['DCIM', 'camera'], ['Pictures', 'image'], ['Music', 'music'], ['Movies', 'play']].map(([pad, icoon]) => ({ plek: '0', pad, icoon })) : [],
         prullenbak: this._bs.toegang ? this._bs.bak.reduce((a, b) => a + (b.samen || 1), 0) : 0, inst: { prullenbak: this._bs.prul, dagen: this._bs.dagen } }); },
-    bestandenLijst(plek, pad){ try { if (!this._bs.toegang) throw new Error('Tools heeft nog geen toegang tot je bestanden'); const n = this._bsNode(plek, pad); if (!n || !n.d) throw new Error('Deze map bestaat niet meer');
+    _bestandenLijst(plek, pad){ try { if (!this._bs.toegang) throw new Error('Tools heeft nog geen toegang tot je bestanden'); const n = this._bsNode(plek, pad); if (!n || !n.d) throw new Error('Deze map bestaat niet meer');
       return JSON.stringify({ ok: true, plek, pad: String(pad || '').split('/').filter(Boolean).join('/'), meer: false, items: Object.keys(n.kids).map(k => { const x = n.kids[k]; return x.d ? { n: k, d: true, t: x.t } : { n: k, d: false, s: x.s, t: x.t }; }) }); } catch (e) { return this._bsFout(e); } },
-    bestandenInfo(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n) throw new Error('Dit bestand bestaat niet meer'); const tel = x => x.d ? Object.values(x.kids).reduce((a, k) => a + tel(k), 0) : 1;
+    _bestandenInfo(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n) throw new Error('Dit bestand bestaat niet meer'); const tel = x => x.d ? Object.values(x.kids).reduce((a, k) => a + tel(k), 0) : 1;
       return JSON.stringify({ ok: true, d: n.d, s: this._bsGrootte(n), n: tel(n), afgekapt: false, t: n.t }); } catch (e) { return this._bsFout(e); } },
-    bestandenLijstLos(plek, pad, nr){ const r = Object.assign(JSON.parse(this.bestandenLijst(plek, pad)), { nr }); setTimeout(() => onBestandenLijst(r), this._bs.lijstTraag || 0); },
-    bestandenInfoLos(plek, pad, nr){ const r = Object.assign(JSON.parse(this.bestandenInfo(plek, pad)), { nr }); setTimeout(() => onBestandenInfo(r), 0); },
+    bestandenLijstLos(plek, pad, nr){ const r = Object.assign(JSON.parse(this._bestandenLijst(plek, pad)), { nr }); setTimeout(() => onBestandenLijst(r), this._bs.lijstTraag || 0); },
+    bestandenInfoLos(plek, pad, nr){ const r = Object.assign(JSON.parse(this._bestandenInfo(plek, pad)), { nr }); setTimeout(() => onBestandenInfo(r), 0); },
     bestandenToegang(){ this._bs.calls.push(['toegang']); },
     bestandenOpen(plek, pad){ try { const n = this._bsNode(plek, pad); if (!n || n.d) throw new Error('Dit bestand bestaat niet meer'); const met = this._bsMet(pad); this._bs.calls.push(['open', pad, met]);
       if (met === 'lezer') { const naam = String(pad).split('/').pop(); setTimeout(() => onDocLezer(this._dlOpen(naam, false)), this._bs.traag); }
@@ -1542,7 +1539,6 @@ if (!window.Android) window.Android = (function(){
       if (officieel) r.officieel = officieel;
       return r;
     },
-    veiligKan(){ return JSON.stringify({ ok: true, venster: this._vo.venster }); },
     veiligControleer(tekst){ this._vo.calls.push(['controleer', tekst]);
       const s = String(tekst || '').trim();
       let gev = s.match(/(?:\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:nl|com|ly|example)\b)[^\s<>"']*/gi) || [];
@@ -1695,7 +1691,6 @@ if (!window.Android) window.Android = (function(){
       st.bezig = true; st.calls.push(['scan']);
       setTimeout(() => { st.bezig = false; if (!st.mislukt) { st.gescand = true; st.onleesbaar = false; st.nu = Date.now(); } if (typeof window.onBvScan === 'function') window.onBvScan({ ok: !st.mislukt }); }, st.traag);
       return true; },
-    bvVertrouw(id, aan){ return this.bvVertrouwVersie(id, aan, ''); },
     bvVertrouwVersie(id, aan, versie){
       const st = this._bvInit(), b = st.bev.find(x => x.id === id);
       if (st.keuzesOnleesbaar || (aan !== '0' && (!b || (b.versie || '') !== versie))) return false;
@@ -1735,7 +1730,7 @@ if (!window.Android) window.Android = (function(){
       return this._bvd;
     },
     bvDns(){ const d = this._bvdInit(), apps = Object.keys(d.apps);
-      return JSON.stringify({ kan: !this._bvdOud, aan: d.aan, draait: d.draait, tunnel: false, status: d.draait ? 'connected' : 'off', vragen: d.vragen, fouten: d.fouten, laatsteOk: d.sinds, sinds: d.sinds,
+      return JSON.stringify({ kan: !this._bvdUit, aan: d.aan, draait: d.draait, tunnel: false, status: d.draait ? 'connected' : 'off', vragen: d.vragen, fouten: d.fouten, laatsteOk: d.sinds, sinds: d.sinds,
         uitReden: d.uitReden, uitT: 0, apps: apps.length, namen: apps.reduce((n, k) => n + d.apps[k].length, 0), privedns: d.privedns,
         gebruik: [d.gebruik.filter(g => !g.scherm && !g.gesprek && !g.tools).length, d.gebruik.length] }); },
     bvDnsZet(aan){ const d = this._bvdInit(); d.calls.push(['zet', aan]);
@@ -1890,7 +1885,6 @@ if (!window.Android) window.Android = (function(){
       setTimeout(() => { if (this._pc.st.status === 'connecting') { this._pc.st.status = 'playing'; this._pc.st.at = Date.now(); } }, 150); return ''; },
     podPause(){ const st = this._pc.st; st.pos = this._pcPos(); st.status = 'paused'; this._pcSave(); },
     // Zoals PodcastBridge.podHerhaal / podSleepHerhaal (Herhalen hoort bij één aflevering; met de slaaptimer: tot hij afloopt)
-    podHerhaal(aan){ return this._pcHerZet(JSON.stringify({ wijze: aan ? 'steeds' : '' })); },
     // Zoals PodcastBridge.podHerhaalZet en PodcastHerhaal: steeds, keer (nog n), lus (de nieuwste n van de podcast)
     podHerhaalZet(j){ return this._pcHerZet(j); },
     _pcHerZet(j){ if (this._cast && this._cast.active) return 'Herhalen kan niet op een Chromecast'; const o = JSON.parse(j), st = this._pc.st;
@@ -2469,13 +2463,10 @@ if (!window.Android) window.Android = (function(){
       if(!bron&&ops&&this._idc.fout){setTimeout(()=>onIdCopyPreview({session,revision,page,turn,volg,bron:false,error:this._idc.fout}),30);return;}
       if(!bron&&ops)fbRender(basis,JSON.parse(ops),1200).then(klaar,()=>setTimeout(()=>onIdCopyPreview({session,revision,page,turn,volg,bron:false,error:'Ongeldige bewerking'}),30));else klaar(basis);},
     _idcBeeld(page,turn){if(this._idc.scene)return this._idc.scene(page,turn);const c=document.createElement('canvas');c.width=turn%2?400:640;c.height=turn%2?640:400;const x=c.getContext('2d');x.fillStyle='#f9eebf';x.fillRect(0,0,c.width,c.height);x.fillStyle='#122633';x.font='30px sans-serif';x.fillText('Testdocument '+(page+1),30,70);x.fillText('123456789',70,180);return c;},
-    idCopyPreview(revision,page,turn){const session=this._idc.session;const c=document.createElement('canvas');c.width=turn%2?400:640;c.height=turn%2?640:400;const x=c.getContext('2d');x.fillStyle='#f9eebf';x.fillRect(0,0,c.width,c.height);x.fillStyle='#122633';x.font='30px sans-serif';x.fillText('Testdocument '+(page+1),30,70);x.fillText('123456789',70,180);setTimeout(()=>onIdCopyPreview({session,revision,page,turn,w:c.width,h:c.height,image:c.toDataURL('image/jpeg')}),30);},
     // Velden herkennen: standaard een burgerservicenummer en de strook; een test zet _idc.velden (lijst of functie per pagina) en _idc.soort
     idCopyHerken(revision,page,turn,ops,volg){const s=this._idc,session=s.session;s.herkend=(s.herkend||[]).concat([{page,turn,ops}]);
       const v=typeof s.velden==='function'?s.velden(page,turn):s.velden||[{veld:'bsn',x:.4,y:.6,w:.2,h:.06},{veld:'strook',x:0,y:.8,w:1,h:.2}];
       setTimeout(()=>onIdCopyHerkend(s.herkenFout?{session,revision,page,turn,volg,error:s.herkenFout}:Object.assign({session,revision,page,turn,volg,velden:v,soort:s.soort||'',gelezen:true,tel:{woorden:24,regels:7,strookregels:2,strooktekens:44,opschrift:1,cijferwoorden:2,woordhoogte:21,gezichten:1,ms:1800,breed:1200,hoog:800},verslag:s.verslag||{strook:{gevonden:true,formaat:'TD3',controle:4,bruikbaar:true,kwart:0,vlak:[.03,.82,.94,.12]},gezicht:{aantal:1,kwart:0},stand:{kwart:0,bron:'beide'},soort:{waarde:'paspoort',bron:'strook'},vorm:'pagina',zijde:'front',ms:{strook:600,gezicht:200,tekst:1800}}},typeof s.draai==='function'&&s.draai(page,turn)&&!(s.draaiGemeld=s.draaiGemeld||{})[page]&&(s.draaiGemeld[page]=true)?{draai:s.draai(page,turn),velden:[],gelezen:false}:{},s.pagina?{pagina:typeof s.pagina==='function'?s.pagina(page,turn):s.pagina}:{})),40);},
-    idCopyMerkKan(){return true;},
-    idCopyMerkVrij(){return true;},
     idCopyWeg(revision,page){const s=this._idc;if(revision!==s.revision||page<0||page>=s.count||s.count<2)return JSON.stringify({error:'Ongeldige pagina'});s.count--;s.revision='id-'+Date.now()+'-w';(s.weg=s.weg||[]).push(page);return JSON.stringify({revision:s.revision,pages:s.count});},
     idCopySave(revision,plan){const session=this._idc.session;this._idc.saved=JSON.parse(plan);setTimeout(()=>{this._pdf.outs=this._pdf.outs.filter(o=>o.name!=='ID-kopie afgeschermd.pdf');this._pdf.outs.unshift({name:'ID-kopie afgeschermd.pdf',size:120000});onIdCopySaved({session,revision,name:'ID-kopie afgeschermd.pdf'});},30);},
     notifMute(on){ this._notifMuted = !!on; },
@@ -2639,7 +2630,7 @@ if (!window.Android) window.Android = (function(){
     alarmState(){ return JSON.stringify(Object.assign({exact:true},this._al)); },
     alarmSet(on,h,m,d,st){ const a=this._al; Object.assign(a,{on,hour:h,minute:m,days:d}); if(st) a.station=JSON.parse(st); if(on&&!a.station) return 'Kies een zender'; a.nextAt=on?(typeof rgNextAt==='function'?rgNextAt(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'),Date.now(),wd=>!d||!!(d&(1<<((wd+6)%7)))):Date.now()+8*36e5):0; return ''; }, // zoals RadioAlarm.next: wandklok in de app-zone
     alarmTest(){ return this._al.station?'':'Kies eerst een zender'; }, alarmExactSettings(){},
-    _rem:{}, _rems:[], noteRemind(id,t,time){ if(+time>0) this._rem[id]=+time; else delete this._rem[id]; }, noteReminders(){ const o = {...this._rem}; this._rems.forEach(r => { if (!o[r.note] || o[r.note] > r.t) o[r.note] = r.t; }); return JSON.stringify(o); },
+    _rem:{}, _rems:[], noteReminders(){ const o = {...this._rem}; this._rems.forEach(r => { if (!o[r.note] || o[r.note] > r.t) o[r.note] = r.t; }); return JSON.stringify(o); },
     noteRemindAdd(note,title,time,rep){ if (this._remFail) return ''; const id = note + '~' + (this._rems.length + 2); this._rems.push({id, note, t: +time, rep}); return id; },
     noteRemindList(note){ return JSON.stringify(this._rems.filter(r => r.note === note).map(r => ({id: r.id, t: r.t, rep: r.rep})).sort((a, b) => a.t - b.t)); },
     noteRemindDel(id){ this._rems = this._rems.filter(r => r.id !== id); }, noteRemindClear(note){ this._rems = this._rems.filter(r => r.note !== note); delete this._rem[note]; }, noteRemindRetitle(){},
@@ -2678,7 +2669,7 @@ if (!window.Android) window.Android = (function(){
     notePinSet(w,id,on){ const l=(this._pins[w]||[]).filter(x=>x!==id); if(on) l.push(id); this._pins[w]=l; },
     shortcutPinNote(id,t){ this._pinned=id+'|'+t; return ''; },
     notesLoad(){ return this._notes; },
-    notesSave(j){ this._notes=j; return ''; }, notesSaveIf(j, v){ if ((this._nv || 1) !== v) return JSON.stringify({conflict: true}); this._notes=j; this._nv=(this._nv||1)+1; return JSON.stringify({ok: true, ver: this._nv}); },
+    notesSaveIf(j, v){ if ((this._nv || 1) !== v) return JSON.stringify({conflict: true}); this._notes=j; this._nv=(this._nv||1)+1; return JSON.stringify({ok: true, ver: this._nv}); },
     notesExport(){ if(!this._wa.info.dest) return 'Kies eerst een backup-map (Instellingen)'; return 'ok:'+JSON.parse(this._notes).length; },
     trackSave(title){ const t=this._tr; const id=Date.now()+'__'+(title||'Route').replace(/ /g,'_')+'.trk'; t.list.unshift({id,title:title||'Route',t:t.start,stats:t.just.stats,path:'M10 120 L80 40 L160 90 L240 30 L290 70'}); t.just=null; return ''; },
     trackDiscard(){ this._tr.just=null; },
@@ -2756,7 +2747,6 @@ if (!window.Android) window.Android = (function(){
     /* Extra ontgrendelen uit: zonder vraag open; _cm.lang = de telefoon is te lang geleden ontgrendeld (dan {vraag:true}) */
     /* Zoals Java: open na het slotscherm (_tslot.net; telt in _cm.vragen) of met extra ontgrendelen uit (telt in _cm.vanzelf;
      * _cm.lang = de telefoon is te lang geleden ontgrendeld: {vraag:'tijd'}); anders {vraag:'slot'} */
-    masterKaartDocument(){return true;},
     // Zoals MasterStore.photoSwap: voor- en achterkant omwisselen
     masterPhotoSwap(token,id,revision,request){this._cmReply(token,request,()=>{const r=this._cm.records.find(r=>r.id===id);if(!r||r.type!=='identiteit')throw Error('Kaartfoto’s horen bij een identiteitsdocument');if(r.revision!==revision)throw Error('Deze gegevens zijn intussen gewijzigd; laad ze opnieuw');const i=r.images||{};if(!i.front&&!i.back)throw Error('Voeg eerst een foto van het document toe');r.images={};if(i.back)r.images.front=i.back;if(i.front)r.images.back=i.front;r.revision++;this._cm.swaps=(this._cm.swaps||0)+1;this._cmEvent('photo_swap','masterdata',r,Object.keys(r.images));return {id,revision:r.revision};});},
     masterBuiten(token,kind){(this._cm.buiten=this._cm.buiten||[]).push([token,kind]);},

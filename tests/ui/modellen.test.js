@@ -122,10 +122,6 @@ const { chromium } = require('playwright');
     await pg.click(tb + ' button:has-text("Stoppen")'); await pg.waitForTimeout(150);
     ok(/300 MB/.test(await pg.textContent('#modal-text')), 'eerst een vraag: wat binnen is gaat weg'); await pg.click('#modal-ok');
     ok(await until(() => /Nog niet op je telefoon/.test(document.querySelector('#md-cats .md-linebox[data-line="spraak:turbo"]').textContent)), 'gestopt: het halve model is weg');
-    // Een oudere app kent Parakeet en Turbo niet: dan ook niet tonen
-    await pg.evaluate(() => { Android._tx.oud = true; mdRefresh(); });
-    ok(await until(() => !document.querySelector('#md-cats .md-linebox[data-line="spraak:parakeet"]') && !!document.querySelector('#md-cats .md-linebox[data-line="spraak:small"]')), 'oudere app: alleen de modellen die hij kent');
-    await pg.evaluate(() => { Android._tx.oud = false; mdRefresh(); });
     // Opruimen
     await pg.click('#md-sum button:has-text("Opruimen")'); await pg.waitForTimeout(100);
     ok((await pg.textContent('#toast')).includes('300 MB vrijgemaakt'), 'opgeruimd');

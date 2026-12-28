@@ -209,13 +209,11 @@ function rgpSearch(){
   const q = $('#rgp-q').value.trim(); if (!q) { toast('Tik een adres of coördinaten in'); return; }
   const c = rgCoords(q);
   if (c) { $('#rgp-results').innerHTML = ''; rgpDraft = { lat: c.lat, lon: c.lon, addr: '' }; rgpRender(); return; }
-  if (typeof Android.locSearch !== 'function') { toast('Adressen zoeken kan hier niet; tik coördinaten in'); return; }
   rgpWait = q; $('#rgp-results').innerHTML = '<p class="note wacht">Zoeken…</p>';
   Android.locSearch(q);
 }
 function rgpPick(i){ const p = rgpRes[i]; if (!p) return; rgpDraft = { lat: p.lat, lon: p.lng != null ? p.lng : p.lon, addr: p.name || '' }; $('#rgp-results').innerHTML = ''; rgpRender(); }
 function rgpHere(){
-  if (typeof Android.autoHere !== 'function') return;
   rgpHereWait = true; const b = $('#rgp-here'); b.disabled = true; b.lastChild.textContent = ' ' + t('Locatie bepalen…');
   Android.autoHere();
 }

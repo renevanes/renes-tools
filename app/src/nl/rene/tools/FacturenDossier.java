@@ -644,7 +644,7 @@ final class FacturenDossier {
         return uit;
     }
 
-    /** Bestaat dit document (nog)? Op Android 9 en ouder geeft deleteDocument bij een verdwenen bestand alleen false. */
+    /** Bestaat dit document (nog)? */
     private static boolean bestaat(Context c, android.net.Uri u) {
         try (android.database.Cursor cu = c.getContentResolver().query(u, new String[]{android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
             return cu != null && cu.moveToFirst();

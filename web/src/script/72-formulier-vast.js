@@ -8,7 +8,7 @@ const FMQ_REIS=['van','tot','land','plaats','datum','accommodatie','postcode','t
 function fmqNote(text){$('#fmq-status').textContent=text;}
 // Met vaste gegevens is "Nieuwe reis invullen" de hoofdknop en staat "Zelf invullen" als rij eronder.
 function fmqKaart(){
-  const vast=!!FM_VAST[fm.id]&&typeof Android.masterFormProfile==='function';
+  const vast=!!FM_VAST[fm.id];
   $('#fmq-start').hidden=!vast;$('#pff-start-knop').hidden=vast;$('#pff-start-rijen').hidden=!vast;$('#fmq-uitleg').hidden=!vast;
   $('#fmq-start').disabled=fm.busy;$('#fmq-instellen').disabled=fm.busy;$('#fm-reizen').disabled=fm.busy;
 }
@@ -54,12 +54,10 @@ function fmqGo(){
   if(!fmq.open||fmq.busy||!cmOpen())return;
   const record=fmq.records.find(r=>r.id===$('#fmq-profiel').value);if(!record){fmqNote(t('Kies eerst vaste gegevens.'));return;}
   if(!fmqGeldig())return;
-  if(typeof Android.masterFormProfile!=='function'){fmqNote(t('Installeer de nieuwste APK om formulieren in te vullen.'));return;}
   const reis={};for(const key of FMQ_REIS)reis[key]=$('#fmq-'+key).value.trim();
   const consent=$('#fmq-id').checked,id=fm.id,epoch=fmq.epoch;fmq.busy=true;$('#fmq-ga').disabled=true;uiWachtTekst($('#fmq-status'),t('Formulier invullen…'));
   // Eerst de geldigheid van de reisdocumenten (na het sluiten van dit venster is de privésessie even niet bruikbaar).
-  if(typeof Android.masterFormExpiry==='function')cmRequest('masterFormExpiry',[record.id,record.revision,reis.van,reis.tot,consent],r=>{if(epoch===fmq.epoch)fmqFill(record,reis,consent,id,epoch,r.warnings||[]);},false,()=>{if(epoch===fmq.epoch)fmqFill(record,reis,consent,id,epoch,[]);});
-  else fmqFill(record,reis,consent,id,epoch,[]);
+  cmRequest('masterFormExpiry',[record.id,record.revision,reis.van,reis.tot,consent],r=>{if(epoch===fmq.epoch)fmqFill(record,reis,consent,id,epoch,r.warnings||[]);},false,()=>{if(epoch===fmq.epoch)fmqFill(record,reis,consent,id,epoch,[]);});
 }
 function fmqFill(record,reis,consent,id,epoch,warnings){
   if(!fmq.open||!cmOpen()){fmq.busy=false;return;}

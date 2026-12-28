@@ -12,7 +12,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.DocumentsContract;
 
 import org.json.JSONArray;
@@ -1016,7 +1015,6 @@ final class Facturen {
     // ================= meldingen =================
 
     static void kanaal(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
         if (nm.getNotificationChannel(CHANNEL) == null) {
             android.app.NotificationChannel ch = new android.app.NotificationChannel(CHANNEL, "Facturen", android.app.NotificationManager.IMPORTANCE_DEFAULT);
@@ -1062,7 +1060,7 @@ final class Facturen {
                 tekst = r.optString("msg");
             }
             kanaal(c);
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+            Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
             Intent i = new Intent(c, MainActivity.class).putExtra("open", open).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             int nr = 4400 + (Math.abs(id.hashCode()) % 90);
             if (vast) Taal.keep(b, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT);

@@ -546,18 +546,17 @@ public class NieuwsTest {
 
         // Backup: nieuws/ gaat mee in Alle appgegevens, niet in de Android-backup
         check(AppData.FILE_KNOWN.contains("nieuws") && !AppData.FILE_SKIP.containsKey("nieuws"), "Alle appgegevens: nieuws/ gaat mee");
-        String br = new String(Files.readAllBytes(Paths.get("app/res/xml/backup_rules.xml")), StandardCharsets.UTF_8);
         String dr = new String(Files.readAllBytes(Paths.get("app/res/xml/data_rules.xml")), StandardCharsets.UTF_8);
         String ex = "<exclude domain=\"file\" path=\"nieuws/\" />";
         int cb = dr.indexOf("<cloud-backup>"), dt = dr.indexOf("<device-transfer>");
-        check(br.contains(ex) && cb >= 0 && dt > cb && dr.substring(cb, dt).contains(ex) && dr.substring(dt).contains(ex), "Android-backup en overzetten: nieuws/ uitgesloten");
+        check(cb >= 0 && dt > cb && dr.substring(cb, dt).contains(ex) && dr.substring(dt).contains(ex), "Android-backup en overzetten: nieuws/ uitgesloten");
         for (String c : new String[]{"app_webview/Cookies", "app_webview/Cookies-journal", "app_webview/Cookies-wal", "app_webview/Cookies-shm", "app_webview/Default/Cookies",
                 "app_webview/Default/Cookies-journal", "app_webview/Default/Cookies-wal", "app_webview/Default/Cookies-shm", "app_webview/Default/Network/"}) {
             String wv = "<exclude domain=\"root\" path=\"" + c + "\" />";
-            check(br.contains(wv) && dr.substring(cb, dt).contains(wv) && dr.substring(dt).contains(wv), "Android-backup en overzetten: cookies van de WebView uitgesloten: " + c);
+            check(dr.substring(cb, dt).contains(wv) && dr.substring(dt).contains(wv), "Android-backup en overzetten: cookies van de WebView uitgesloten: " + c);
         }
         String heelWv = "path=\"app_webview/\"";
-        check(!br.contains(heelWv) && !dr.contains(heelWv), "de rest van app_webview/ (localStorage met de instellingen van de interface) gaat wel mee");
+        check(!dr.contains(heelWv), "de rest van app_webview/ (localStorage met de instellingen van de interface) gaat wel mee");
 
         instellingen();
         sitemap();

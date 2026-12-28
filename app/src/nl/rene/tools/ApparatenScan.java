@@ -17,7 +17,6 @@ import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -77,27 +76,25 @@ final class ApparatenScan {
     static boolean granted(Context c, String p) { return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
 
     /**
-     * Bluetooth zoeken mag: vanaf Android 12 "Apparaten in de buurt" (zoeken + verbinden voor namen), en altijd de precieze
+     * Bluetooth zoeken mag: "Apparaten in de buurt" (zoeken + verbinden voor namen), en altijd de precieze
      * locatie. Zonder neverForLocation geeft Android vanaf versie 10 met alleen "geschatte locatie" geen resultaten.
      */
     static boolean btPerm(Context c) {
-        if (Build.VERSION.SDK_INT >= 31) return granted(c, Manifest.permission.BLUETOOTH_SCAN) && granted(c, Manifest.permission.BLUETOOTH_CONNECT) && finePerm(c);
-        return granted(c, Manifest.permission.ACCESS_FINE_LOCATION);
+        return granted(c, Manifest.permission.BLUETOOTH_SCAN) && granted(c, Manifest.permission.BLUETOOTH_CONNECT) && finePerm(c);
     }
 
     /** Wifi-netwerken zien: locatie, en vanaf Android 13 ook "Apparaten in de buurt" (wifi). */
     static boolean wifiPerm(Context c) {
-        return granted(c, Manifest.permission.ACCESS_FINE_LOCATION) && (Build.VERSION.SDK_INT < 33 || granted(c, Manifest.permission.NEARBY_WIFI_DEVICES));
+        return granted(c, Manifest.permission.ACCESS_FINE_LOCATION) && granted(c, Manifest.permission.NEARBY_WIFI_DEVICES);
     }
 
     static boolean finePerm(Context c) { return granted(c, Manifest.permission.ACCESS_FINE_LOCATION); }
     static boolean locPerm(Context c) { return granted(c, Manifest.permission.ACCESS_FINE_LOCATION) || granted(c, Manifest.permission.ACCESS_COARSE_LOCATION); }
-    static boolean bgPerm(Context c) { return Build.VERSION.SDK_INT < 29 || granted(c, Manifest.permission.ACCESS_BACKGROUND_LOCATION); }
+    static boolean bgPerm(Context c) { return granted(c, Manifest.permission.ACCESS_BACKGROUND_LOCATION); }
 
     static boolean locOn(Context c) {
         try {
-            if (Build.VERSION.SDK_INT >= 28) { LocationManager lm = c.getSystemService(LocationManager.class); return lm != null && lm.isLocationEnabled(); }
-            return android.provider.Settings.Secure.getInt(c.getContentResolver(), android.provider.Settings.Secure.LOCATION_MODE) != 0;
+            LocationManager lm = c.getSystemService(LocationManager.class); return lm != null && lm.isLocationEnabled();
         } catch (Throwable e) { return true; }
     }
 
@@ -155,7 +152,7 @@ final class ApparatenScan {
             Apparaten.Adv a = Apparaten.parse(raw);
             String name = a.name.isEmpty() ? devName(bd) : a.name;
             int tx = a.txLevel;
-            if (tx == Integer.MIN_VALUE && Build.VERSION.SDK_INT >= 26 && r.getTxPower() != ScanResult.TX_POWER_NOT_PRESENT) tx = r.getTxPower();
+            if (tx == Integer.MIN_VALUE && r.getTxPower() != ScanResult.TX_POWER_NOT_PRESENT) tx = r.getTxPower();
             update(bd.getAddress(), name, r.getRssi(), tx, a, -1, bonded(bd), true);
         } catch (Throwable e) { if (app != null) App.log(app, "APPARATEN", "resultaat: " + e); }
     }
@@ -218,7 +215,7 @@ final class ApparatenScan {
                         BluetoothLeScanner s = ad.getBluetoothLeScanner();
                         if (s == null) return "uit";
                         ScanSettings.Builder b = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY);
-                        if (Build.VERSION.SDK_INT >= 26 && ad.isLeExtendedAdvertisingSupported()) b.setLegacy(false);
+                        if (ad.isLeExtendedAdvertisingSupported()) b.setLegacy(false);
                         cb = new Cb();
                         s.startScan(null, b.build(), cb);
                         bleOn = true;
@@ -257,7 +254,7 @@ final class ApparatenScan {
                     rx = new Rx();
                     IntentFilter f = new IntentFilter(BluetoothDevice.ACTION_FOUND);
                     f.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
-                    if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(rx, f, Context.RECEIVER_NOT_EXPORTED); else app.registerReceiver(rx, f); // systeemberichten komen toch
+                    app.registerReceiver(rx, f, Context.RECEIVER_NOT_EXPORTED); // systeemberichten komen toch
                 }
                 classicOn = ad.startDiscovery();
             }

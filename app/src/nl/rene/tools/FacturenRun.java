@@ -193,7 +193,7 @@ final class FacturenRun {
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setSaveFormData(false); // nooit formuliergegevens (gebruikersnaam) in de WebView bewaren
         // Onzichtbaar inloggen: Android-autofill (wachtwoordbeheer) mag de ingevulde gegevens niet zien of opslaan
-        if (eigenWv && android.os.Build.VERSION.SDK_INT >= 26) wv.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        if (eigenWv) wv.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         // Als gewone Chrome: sommige inlogpagina's weigeren een "WebView"
         ua = s.getUserAgentString().replace("; wv)", ")").replaceAll("Version/[0-9.]+ ", "");
         s.setUserAgentString(ua);

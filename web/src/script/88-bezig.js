@@ -73,9 +73,8 @@ function bzRij(w, nu, klaar){
     : '<div class="strow">' + binnen + '</div>';
 }
 function bzRender(){
-  if (typeof Android.doorwerken !== 'function') { $('#bz-oud').hidden = false; $('#bz-loopt-kaart').hidden = true; $('#bz-klaar-kaart').hidden = true; return; }
   const d = rdJson(Android.doorwerken(), {}), nu = +d.nu || Date.now(), loopt = Array.isArray(d.loopt) ? d.loopt : [], klaar = Array.isArray(d.klaar) ? d.klaar : [];
-  $('#bz-oud').hidden = true; $('#bz-loopt-kaart').hidden = false;
+  $('#bz-loopt-kaart').hidden = false;
   // Alleen opnieuw opbouwen als de lijst verandert (anders gaan focus en een tik verloren); de duur gaat apart
   const sleutel = JSON.stringify([loopt, klaar, Object.keys(TOOLS).filter(bzDicht)]);
   if (sleutel !== bz.sleutel) {

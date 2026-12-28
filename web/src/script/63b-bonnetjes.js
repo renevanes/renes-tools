@@ -55,7 +55,7 @@ function bonLijsten(){
 /** Waar het bonnetje na Bewaren heen gaat (de ontvangers en hun keuze voor bonnetjes). */
 function bonNaarTekst(){
   const el = $('#bon-naar'); if (!el) return;
-  const l = rdJson(Android.facturenBonOntvangers ? Android.facturenBonOntvangers() : '[]', []).filter(o => o.actief !== false);
+  const l = rdJson(Android.facturenBonOntvangers(), []).filter(o => o.actief !== false);
   const namen = k => l.filter(o => o.bonnen === k).map(o => '<span translate="no">' + esc(o.naam) + '</span>').join(', ');
   const direct = namen('direct'), mee = namen('schema');
   let html = direct ? t('Gaat na Bewaren meteen per mail naar {namen}.', { namen: direct }) : '';

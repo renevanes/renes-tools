@@ -4,13 +4,12 @@
     <button class="icon-btn hset" id="bs-set" data-to="bestandenset" aria-label="Instellingen van Bestanden"></button>
   </div>
   <main>
-    <p class="note" id="bs-oud" hidden>Installeer de nieuwste versie van Tools om Bestanden te gebruiken.</p>
     <div class="card" id="bs-toegang" hidden>
       <p>Tools heeft nog geen toegang tot je bestanden. Zet in Android <b>Toegang tot alle bestanden</b> aan voor Tools; daarna kun je hier bladeren.</p>
       <button class="big tonal" type="button" onclick="bsToegang()">Toegang geven</button>
     </div>
     <div id="bs-start" hidden>
-      <form class="bs-balk" id="bs-zoekallesform" onsubmit="event.preventDefault();bsZoekAlles()" hidden>
+      <form class="bs-balk" id="bs-zoekallesform" onsubmit="event.preventDefault();bsZoekAlles()">
         <input class="search" id="bs-zoekalles" type="search" placeholder="Zoeken in alle bestanden" aria-label="Zoeken in alle bestanden" autocomplete="off" enterkeyhint="search">
         <button class="icon-btn" type="submit" aria-label="Zoeken"><span class="ui-icon" data-icon="search" aria-hidden="true"></span></button>
       </form>
@@ -18,7 +17,7 @@
       <h2 class="bs-kop" id="bs-snelkop">Snel naar</h2>
       <div class="card stlist" id="bs-snel"></div>
       <div class="card stlist">
-        <button class="strow" id="bs-ruimterij" type="button" onclick="show('bestandenruimte')" hidden><span class="stic"><span class="ui-icon" data-icon="search" aria-hidden="true"></span></span><span class="sttxt"><b>Ruimte vrijmaken</b><small>Grote, dubbele en oude bestanden vinden</small></span><span class="ui-icon stchev" data-icon="chevron-right"></span></button>
+        <button class="strow" id="bs-ruimterij" type="button" onclick="show('bestandenruimte')"><span class="stic"><span class="ui-icon" data-icon="search" aria-hidden="true"></span></span><span class="sttxt"><b>Ruimte vrijmaken</b><small>Grote, dubbele en oude bestanden vinden</small></span><span class="ui-icon stchev" data-icon="chevron-right"></span></button>
         <button class="strow" id="bs-prulrij" type="button" onclick="show('bestandenprul')"><span class="stic"><span class="ui-icon" data-icon="trash" aria-hidden="true"></span></span><span class="sttxt"><b>Prullenbak</b><small id="bs-prulstand"></small></span><span class="ui-icon stchev" data-icon="chevron-right"></span></button>
       </div>
     </div>

@@ -355,7 +355,7 @@ window.onFacturenIngedeeld = function(r){
    niet omgezet) het oude bestand. Daarna gaat de kluis weer op slot, net als bij andere tools die iets uit de kluis tonen. */
 function faKluisId(s){ const a = (s && s.plekken || {}).app; return a && !a.weg && a.kluis ? a.kluis : ''; }
 function faOpenKluis(id){
-  if (typeof klMetKluis !== 'function' || typeof Android.kluisOpen !== 'function') { toast(t('Openen lukt niet')); return; }
+  if (typeof klMetKluis !== 'function') { toast(t('Openen lukt niet')); return; }
   klMetKluis(() => Android.kluisOpen(id, 0)); // zoals kcOpen: de viewer opent pas na het ontsleutelen, dus de kluis niet meteen op slot
 }
 function faOpenStuk(s){ if (!s) return; const k = faKluisId(s); if (k) faOpenKluis(k); else Android.facturenOpen(s.leverancier, s.naam); }
@@ -410,7 +410,7 @@ function flOpen(l, nieuw){
   const eg = faSt.herkennen || {};
   $('#fl-e-nr').value = (eg.nummers || []).join(', '); $('#fl-e-adr').value = (eg.adressen || []).join(', ');
   $('#fl-msg').textContent = '';
-  $('#fl-melden').style.display = !!nieuw || typeof Android.meldingMaak !== 'function' ? 'none' : '';
+  $('#fl-melden').style.display = !!nieuw ? 'none' : '';
   flBron(); flPlan(); flZoek(); flOpslag(); flPeriode(); flOver();
   flTab(faEdit.soort === 'mail' ? 'zoek' : faUit(faEdit) ? 'herk' : 'inlog');
   faNaar('faclev');
@@ -700,7 +700,6 @@ function fdLees(){
 }
 /** Alles opnieuw controleren: elke factuur opnieuw lezen en verbeteren; wat Rene zelf invulde blijft (Java: herkenAlle met alles). */
 function fdControleer(){
-  if (typeof Android.facturenDossierControleer !== 'function') return;
   $('#fd-ctrl').disabled = true;
   uiWachtTekst($('#fd-ctrl-msg'), t('Alle facturen opnieuw lezen… Dit kan even duren; het gaat door als je de app verlaat.'));
   Android.facturenDossierControleer();
@@ -869,7 +868,7 @@ function fdRender(laad){
   const som = l => l.reduce((tt, s) => tt + (fdGetal((s.meta || {}).bedrag) || 0), 0);
   const totaal = som(lijst);
   $('#fd-tel').textContent = items.length ? tn(items.length, '{k} van {n} factuur', '{k} van {n} facturen', { k: lijst.length }) + (docs.length > items.length ? ' ' + t('({n} documenten: facturen met hun bijlagen)', { n: docs.length }) : '') + (totaal ? ' · ' + t('samen {bedrag}', { bedrag: FD_EUR(totaal) }) : '') : '';
-  $('#fd-ctrl-k').hidden = typeof Android.facturenDossierControleer !== 'function' || !(faDos || {}).pdfTekst || !items.length;
+  $('#fd-ctrl-k').hidden = !(faDos || {}).pdfTekst || !items.length;
   if (!lijst.length) { $('#fd-lijst').innerHTML = '<p class="note" style="padding:14px">' + (items.length ? 'Niets gevonden.' : 'Nog geen facturen in het dossier. Ze komen er vanzelf in zodra er facturen zijn opgehaald.') + '</p>'; $('#fd-csv').disabled = !items.length; return; }
   const kop = '<thead><tr>' + kol.map(v => '<th scope="col" class="' + (v.num ? 'num' : '') + '"' + (v.id === sv.id ? ' aria-sort="' + (inst.af ? 'descending' : 'ascending') + '"' : '') + '><button data-k="' + v.id + '" onclick="fdSorteer(this.dataset.k)">' + esc(v.naam) + (v.id === sv.id ? '<span aria-hidden="true">' + (inst.af ? ' ↓' : ' ↑') + '</span>' : '') + '</button></th>').join('') + '</tr></thead>';
   const cel = (v, s) => '<td class="' + [v.num ? 'num' : '', v.lang ? 'lang' : '', v.id === 'aan' && fdAanl(s).soort === 'ok' ? 'good' : '', v.id === 'aan' && fdAanl(s).soort === 'mis' ? 'bad' : '', v.id === 'verval' && /⚠/.test(v.t(s)) ? 'bad' : ''].filter(Boolean).join(' ') + '">' + esc(v.t(s)) + '</td>';
@@ -898,7 +897,7 @@ function fdRender(laad){
   if (kol.some(v => v.id === 'datum') && lijst.some(s => !(s.meta || {}).datum)) $('#fd-lijst').insertAdjacentHTML('beforeend', '<p class="note" style="padding:8px 14px">' + esc(t('* Factuurdatum niet gevonden in de factuur. Tik op de factuur om hem in te vullen. Ordenen gaat dan op de datum van de mail (of de dag van ophalen).')) + '</p>');
   $('#fd-lijst').querySelectorAll('tr.fd-rij').forEach(tr => { tr.onclick = () => fsToon(tr.dataset.sha); tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fsToon(tr.dataset.sha); } }; });
   $('#fd-csv').disabled = !items.length;
-  $('#fd-ctrl-k').hidden = typeof Android.facturenDossierControleer !== 'function' || !faDos.pdfTekst || !items.length;
+  $('#fd-ctrl-k').hidden = !faDos.pdfTekst || !items.length;
 }
 function fdCsv(){ $('#fd-csv-msg').classList.remove('bad'); uiWachtTekst($('#fd-csv-msg'), t('Exporteren…')); $('#fd-csv').disabled = true; Android.facturenDossierCsv(); }
 window.onFacturenCsv = function(r){
@@ -911,7 +910,6 @@ function fsToon(sha){
   if (!faDos) fdLaad();
   const s = (faDos.items || []).find(x => x.sha === sha); if (!s) return;
   fsSha = sha;
-  $('#fs-melden').style.display = typeof Android.meldingMaak !== 'function' ? 'none' : '';
   const m = s.meta || {}, b = s.bron || {};
   $('#fs-h').textContent = s.leverancierNaam || 'Factuur';
   const rij = (k, v) => v ? '<div class="bkres"><b>' + esc(k) + '</b><span style="overflow-wrap:anywhere">' + esc(v) + '</span></div>' : '';
@@ -1012,7 +1010,7 @@ function fsGeenFactuur(s){
 let faGeenCache = null;
 function faGeenLijst(){
   if (faGeenCache && Date.now() - faGeenCache.t < 1000) return faGeenCache.l;
-  const l = typeof Android.facturenGeenFactuur === 'function' ? rdJson(Android.facturenGeenFactuur(), { lijst: [] }).lijst || [] : [];
+  const l = rdJson(Android.facturenGeenFactuur(), { lijst: [] }).lijst || [];
   faGeenCache = { t: Date.now(), l };
   return l;
 }

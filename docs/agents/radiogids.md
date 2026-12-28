@@ -26,8 +26,7 @@ het menu van Radio en het menu ⋯ van de speler (`gdOpen(zender)`). Java `Radio
   van 06:00 tot 06:00, die van de NPO vanaf 00:00), Oorboekje `/<zender>/dd-mm-jjjj` (`oorDagPad`, één keer ophalen,
   `oor-<slug>-<jjjjmmdd>.json`), NPO `/gids/jjjj/mm/dd` (`npoDagPad`, 6 uur in de cache); na een week weg (`gidsOpruimen`).
   De dagen (en dus de namen in de keuzelijst) geeft Java (`radioGidsDagen`, `gdDagen`, per minuut bewaard): klopt de `datum` van
-  een bewaarde dag niet meer, dan vraagt de interface hem opnieuw. Een app zonder `radioGidsDatum`/`radioGidsDagen` toont
-  alleen vandaag. In de interface heeft elke dag een eigen sleutel (`gdDk`).
+  een bewaarde dag niet meer, dan vraagt de interface hem opnieuw. In de interface heeft elke dag een eigen sleutel (`gdDk`).
 - **Uitzending afspelen** (Omny): `gdOmnyZoek` vraagt de uitzendingen van het programma met dezelfde naam (`gdOmnyBij`,
   programma's per soort in `gd.oPer`, ook buiten de zenderpagina via `gdOmnyPer`) en `gdOmnyKies` neemt wat gezet is na het
   begin van de eerste keer dat het die dag uitgezonden werd tot zes uur na het einde van die dag, hooguit een etmaal na die

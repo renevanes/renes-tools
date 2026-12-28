@@ -6,7 +6,6 @@ import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import org.json.JSONObject;
 
@@ -23,7 +22,7 @@ import java.util.regex.Pattern;
 /**
  * Waarom stopte de app de vorige keer? (wens van Rene, 03-12-2026: "de podcastspeler crashte vannacht" en het foutlogboek
  * wist van niets). Het logboek ziet alleen fouten in de eigen Java-code (CRASH, DRAAD); Android houdt daarnaast zelf bij
- * waarom een proces stopte (ApplicationExitInfo, vanaf Android 11): niet meer reageren (ANR), een vastloper buiten Java,
+ * waarom een proces stopte (ApplicationExitInfo): niet meer reageren (ANR), een vastloper buiten Java,
  * weinig geheugen, door Android of de fabrikant gestopt. Bij elke start zet Tools wat er sinds de vorige keer bij kwam in
  * het logboek, alleen met vaste woorden, de woorden waarmee Android het zelf noemt ({@link #toelichting}), tijden, geheugen
  * in MB en bij niet meer reageren de plek in de code van de
@@ -186,7 +185,7 @@ final class Afsluiting {
 
     /** Onder SLOT: op volgorde naar de eigen draad, zodat een oudere stand nooit na een nieuwere komt. */
     private static void geef() {
-        if (Build.VERSION.SDK_INT < 30 || app == null) return;
+        if (app == null) return;
         final Context c = app;
         StringBuilder l = new StringBuilder();
         for (String x : NU) l.append(x);
@@ -293,7 +292,6 @@ final class Afsluiting {
 
     /** Bij het starten van de app (alleen het hoofdproces): wat er sinds de vorige keer bij kwam in het logboek. */
     static void meld(Context c) {
-        if (Build.VERSION.SDK_INT < 30) return;
         SharedPreferences p = Statistiek.prefs(c); // toestand van deze installatie, gaat niet mee in backups
         long tot = p.getLong(SLEUTEL, 0);
         long nu = System.currentTimeMillis();

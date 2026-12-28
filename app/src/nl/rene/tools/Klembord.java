@@ -240,34 +240,13 @@ final class Klembord {
         }
     }
 
-    // ----- base64url zonder java.util.Base64 (minSdk 24) en zonder android.util (zuiver, voor de tests) -----
-    private static final char[] T = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".toCharArray();
+    // ----- base64url zonder opvulling -----
 
-    static String b64(byte[] b) {
-        StringBuilder sb = new StringBuilder((b.length * 4 + 2) / 3);
-        int i = 0;
-        for (; i + 2 < b.length; i += 3) {
-            int v = (b[i] & 255) << 16 | (b[i + 1] & 255) << 8 | (b[i + 2] & 255);
-            sb.append(T[v >> 18]).append(T[v >> 12 & 63]).append(T[v >> 6 & 63]).append(T[v & 63]);
-        }
-        if (b.length - i == 1) { int v = (b[i] & 255) << 16; sb.append(T[v >> 18]).append(T[v >> 12 & 63]); }
-        else if (b.length - i == 2) { int v = (b[i] & 255) << 16 | (b[i + 1] & 255) << 8; sb.append(T[v >> 18]).append(T[v >> 12 & 63]).append(T[v >> 6 & 63]); }
-        return sb.toString();
-    }
+    static String b64(byte[] b) { return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b); }
 
     /** Null bij een ongeldige tekst. */
     static byte[] b64(String s) {
         if (s == null || s.length() % 4 == 1 || !(s.isEmpty() || B64URL.matcher(s).matches())) return null;
-        byte[] uit = new byte[s.length() * 3 / 4];
-        int o = 0, buf = 0, n = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char ch = s.charAt(i);
-            int v = ch >= 'A' && ch <= 'Z' ? ch - 'A' : ch >= 'a' && ch <= 'z' ? ch - 'a' + 26 : ch >= '0' && ch <= '9' ? ch - '0' + 52 : ch == '-' ? 62 : 63;
-            buf = buf << 6 | v;
-            if (++n == 4) { uit[o++] = (byte) (buf >> 16); uit[o++] = (byte) (buf >> 8); uit[o++] = (byte) buf; buf = 0; n = 0; }
-        }
-        if (n == 3) { uit[o++] = (byte) (buf >> 10); uit[o++] = (byte) (buf >> 2); }
-        else if (n == 2) uit[o++] = (byte) (buf >> 4);
-        return o == uit.length ? uit : java.util.Arrays.copyOf(uit, o);
+        return java.util.Base64.getUrlDecoder().decode(s);
     }
 }

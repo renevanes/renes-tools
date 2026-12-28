@@ -6,7 +6,6 @@
 let kb = { st: null, pc: null, dc: null, nr: 0, cam: null, camTimer: null, getoond: new Set(), bewaard: new Set(), klok: null, qr: '' };
 const KB_MIN = [5, 10, 15, 30, 60], KB_WIS = [0, 30, 60, 120, 300], KB_STUN = 'stun:stun.l.google.com:19302';
 const KB_SCHERMEN = ['klembord', 'klembordset', 'melden'];
-function kbOud(){ return typeof Android.klembordStaat !== 'function'; }
 function kbCfg(){
   const c = store.get('klembord', {}) || {};
   return { min: KB_MIN.includes(+c.min) ? +c.min : 10, wis: KB_WIS.includes(+c.wis) ? +c.wis : 60, vanzelf: c.vanzelf !== false, stun: c.v === 2 ? c.stun !== false : true }; // v2 (19-12-2026): STUN standaard aan, ook als het eerder uit stond
@@ -24,14 +23,11 @@ function kbKlok(aan){
   clearInterval(kb.klok); kb.klok = null;
   if (aan) kb.klok = setInterval(() => { if (current === 'klembord' && kb.st && kb.st.actief) kbStand(); }, 15000);
 }
-function kbLees(){ kb.st = kbOud() ? null : (rdJson(Android.klembordStaat(), {}) || {}); return kb.st; }
+function kbLees(){ kb.st = rdJson(Android.klembordStaat(), {}) || {}; return kb.st; }
 
 /* ---------- tekenen ---------- */
 function kbRender(){
   uiLaterScherm('klembord'); // de inhoud staat pas na het eerste openen in het scherm
-  const oud = kbOud();
-  $('#kb-oud').hidden = !oud;
-  if (oud) { ['#kb-start', '#kb-antwoord', '#kb-sessie', '#kb-klaar'].forEach(s => { $(s).hidden = true; }); return; }
   const st = kbLees(), actief = !!st.actief, wacht = actief && st.modus === 'd' && !st.verbonden;
   kbKlaarRender();
   $('#kb-adres').textContent = st.pagina || '';
@@ -147,11 +143,11 @@ function kbPlak(){
   if (!s) { toast(t('Het klembord is leeg.')); return; }
   const v = $('#kb-tekst'); v.value = s.slice(0, 20000); v.focus();
 }
-function kbAdresKopieer(){ if (typeof Android.klembordAdresKopieer === 'function') { Android.klembordAdresKopieer(); toast(t('Adres gekopieerd')); } }
+function kbAdresKopieer(){ Android.klembordAdresKopieer(); toast(t('Adres gekopieerd')); }
 function kbStop(){
   const pc = kb.pc, dc = kb.dc;
   if (dc) kb.afscheid = dc; // het afscheid van Java komt pas daarna (onKlembordUit)
-  if (!kbOud()) Android.klembordStop();
+  Android.klembordStop();
   kb.pc = null; kb.dc = null; kb.qr = ''; kb.st = null; // gestopt: ook vanaf een ander scherm niet nog eens
   if (pc) setTimeout(() => { if (kb.afscheid === dc) kb.afscheid = null; try { pc.close(); } catch (e) { } }, 600); // eerst nog het afscheid naar de pagina
   kb.getoond.clear(); kb.bewaard.clear();
@@ -188,7 +184,7 @@ window.onKlembordUit = function(r){
 
 /* ---------- QR-code scannen ---------- */
 function kbCamOpen(){ const c = $('#kb-cam'); return !!c && c.classList.contains('on'); }
-function kbScan(){ if (!kbOud()) Android.klembordCamera(); }
+function kbScan(){ Android.klembordCamera(); }
 window.onKlembordCamera = function(ok){
   if (current !== 'klembord') { Android.klembordCameraDone(); return; }
   if (!ok) { toast(t('Zonder toestemming voor de camera kan Tools de QR-code niet scannen.')); return; }
@@ -226,7 +222,7 @@ function kbCamDicht(){
   clearInterval(kb.camTimer); kb.camTimer = null;
   if (kb.cam) { kb.cam.getTracks().forEach(x => x.stop()); kb.cam = null; }
   const v = $('#kb-video'); if (v) v.srcObject = null;
-  const box = $('#kb-cam'); if (box && box.classList.contains('on')) { box.classList.remove('on'); if (!kbOud()) Android.klembordCameraDone(); }
+  const box = $('#kb-cam'); if (box && box.classList.contains('on')) { box.classList.remove('on'); Android.klembordCameraDone(); }
 }
 
 /* De gescande code: de sessie in Java, en rechtstreeks ook de verbinding hier */
@@ -343,7 +339,7 @@ function kbsRender(){
   kbsLinkRender();
 }
 /* Scannen met de gewone camera: Tools opent de link van de pagina (KlembordLinkActivity), als Android dat toestaat */
-function kbLinkStand(){ return typeof Android.klembordLinkStand === 'function' ? (rdJson(Android.klembordLinkStand(), {}) || {}).stand : null; }
+function kbLinkStand(){ return (rdJson(Android.klembordLinkStand(), {}) || {}).stand; }
 function kbsLinkRender(){
   const kaart = $('#kbs-link-kaart'), st = kbLinkStand();
   if (!kaart) return;
@@ -354,10 +350,9 @@ function kbsLinkRender(){
     : t('Android vraagt na het scannen met welke app je de link opent: kies Tools.');
   $('#kbs-link').textContent = st === 1 ? t('Instellingen van Android') : t('Aanzetten in Android');
 }
-function kbsLink(){ if (typeof Android.klembordLinkInstellen === 'function') Android.klembordLinkInstellen(); }
+function kbsLink(){ Android.klembordLinkInstellen(); }
 /* Geopend via de link met een code: eerst vragen (een andere app kan deze link ook openen, met een eigen sleutel) */
 function kbLink(){
-  if (kbOud() || typeof Android.klembordLinkWacht !== 'function') return;
   const r = rdJson(Android.klembordLinkWacht() || '', null);
   if (!r || typeof r.code !== 'string' || !r.code) return;
   const st = kbLees();
@@ -382,8 +377,8 @@ function kbsBewaar(){
  * dit scherm. Hier staat alleen wat het is (soort en titel, nooit de tekst zelf); Versturen gaat pas na een tik en een
  * vraag met de controlecode, en alleen met een verbonden pagina. Weg van dit scherm = het klaargezette veld is weg. */
 const KB_KLAAR_SOORT = { gebruiker: 'Gebruikersnaam', wachtwoord: 'Wachtwoord', code: '2FA-code' };
-function kbKlaar(){ return typeof Android.klembordKlaar === 'function' ? rdJson(Android.klembordKlaar(), null) : null; }
-function kbKlaarVergeet(){ if (typeof Android.klembordKlaarWis === 'function') Android.klembordKlaarWis(); }
+function kbKlaar(){ return rdJson(Android.klembordKlaar(), null); }
+function kbKlaarVergeet(){ Android.klembordKlaarWis(); }
 function kbKlaarRender(){
   const kaart = $('#kb-klaar'); if (!kaart) return;
   const k = kbKlaar(), st = kb.st || {};

@@ -13,7 +13,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.os.Build;
 
 import org.json.JSONObject;
 
@@ -78,10 +77,8 @@ final class RedialPlan {
             JSONObject p = plan(c);
             JSONObject o = new JSONObject().put("on", p != null).put("next", prefs(c).getLong("next", 0)).put("last", prefs(c).getString("last", ""));
             if (p != null) o.put("plan", p);
-            if (Build.VERSION.SDK_INT >= 31) {
-                AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-                o.put("exact", am != null && am.canScheduleExactAlarms());
-            } else o.put("exact", true);
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            o.put("exact", am != null && am.canScheduleExactAlarms());
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -103,7 +100,7 @@ final class RedialPlan {
         } else t = RadioAlarm.next(Regio.zone(c), p.optInt("hour"), p.optInt("minute"), p.optInt("days"), now);
         prefs(c).edit().putLong("next", t).apply();
         try {
-            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op(c));
+            if (!am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op(c));
             else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op(c));
         } catch (SecurityException e) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op(c));
@@ -127,7 +124,7 @@ final class RedialPlan {
                     .putExtra("stopWhenAnswered", p.optBoolean("stopWhenAnswered", true))
                     .putExtra("speaker", p.optBoolean("speaker", false));
             try {
-                if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+                c.startForegroundService(i);
             } catch (Exception e) {
                 err = "Android stond het automatisch starten niet toe";
                 App.log(c, "REDIAL", "gepland starten: " + e);
@@ -158,7 +155,7 @@ final class RedialPlan {
                     .putExtra("attempts", p.optInt("attempts", 10)).putExtra("interval", p.optInt("interval", 10))
                     .putExtra("randomMin", p.optInt("randomMin", 0)).putExtra("randomMax", p.optInt("randomMax", 0))
                     .putExtra("stopWhenAnswered", p.optBoolean("stopWhenAnswered", true)).putExtra("speaker", p.optBoolean("speaker", false));
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(r); else c.startService(r);
+            c.startForegroundService(r);
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.cancel(1003);
         } catch (Exception e) { App.log(c, "REDIAL", "gemist starten: " + e); }
@@ -168,13 +165,11 @@ final class RedialPlan {
 
     /** Als Android het automatisch starten blokkeert: een melding om het met één tik te starten. */
     static void notifyTap(Context c, JSONObject p) {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (m != null) m.createNotificationChannel(new android.app.NotificationChannel(CHANNEL, "Auto redial op tijd", NotificationManager.IMPORTANCE_HIGH));
-        }
+        NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (m != null) m.createNotificationChannel(new android.app.NotificationChannel(CHANNEL, "Auto redial op tijd", NotificationManager.IMPORTANCE_HIGH));
         Intent open = new Intent(c, MainActivity.class).putExtra("open", "redial").putExtra("redialPlan", true).putExtra("tok", App.token(c))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+        Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null && !NotifCenter.muted(c)) nm.notify(1003, Taal.n(c, b.setSmallIcon(R.drawable.ic_notif).setContentTitle(Taal.t(c, "Tijd om {wie} te bellen", "wie", p.optString("name").isEmpty() ? p.optString("number") : p.optString("name")))
                 .setContentText("Tik om Auto redial te starten").setAutoCancel(true)

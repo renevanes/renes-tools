@@ -157,7 +157,7 @@ function cmListLoad(after,fail=null){
  * per ontgrendelen: de hele weg van ontgrendelen tot de lijst getekend is. Laden zelf meet Java al (MasterStore.transactie). */
 function cmTijd(t1,t2){
   const t0=cm.openT0;cm.openT0=0;
-  if(!t0||typeof Android.masterTijd!=='function')return;const nu=Date.now();
+  if(!t0)return;const nu=Date.now();
   Android.masterTijd('openen',nu-t0,cm.openMs||0,t2-t1,nu-t2);
 }
 /* Het beginscherm (Ik, Aandacht nodig, rijen) tekent 71-stamgegevens-ik.js; zoeken toont één lijst met alles. */

@@ -11,21 +11,20 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.drawable.Icon;
-import android.os.Build;
 import android.util.Base64;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Snelkoppelingen op het startscherm (vastzetten, Android 8+) en snelle keuzes bij lang drukken op het app-icoon
- * (Android 7.1+). Wat de snelkoppeling opent, bepaalt de app met haar eigen Intent (een geheim van de installatie
+ * Snelkoppelingen op het startscherm (vastzetten) en snelle keuzes bij lang drukken op het app-icoon
+ *. Wat de snelkoppeling opent, bepaalt de app met haar eigen Intent (een geheim van de installatie
  * erin zetten mag; de kern kijkt er niet in). Antwoord van {@link #vastzetten}: "" of een foutcode.
  */
 public final class Snelkoppeling {
     private Snelkoppeling() { }
 
-    public static final String OUD = "oud", GEEN_STEUN = "geen-steun", MISLUKT = "mislukt";
+    public static final String GEEN_STEUN = "geen-steun", MISLUKT = "mislukt";
     /** Hooguit zoveel snelle keuzes (Android toont er meestal 4). */
     public static final int MAX_SNEL = 4;
     /** Hooguit zo groot mag een PNG voor een icoon zijn. */
@@ -49,27 +48,26 @@ public final class Snelkoppeling {
 
     /** Een getekend icoon: gekleurde achtergrond met een symbool (emoji of letter) in het wit. */
     public static Icon getekend(String kleur, String symbool) {
-        int size = Build.VERSION.SDK_INT >= 26 ? 432 : 192; // adaptief: 108dp met een veilige zone van 72dp
+        int size = 432; // adaptief: 108dp met een veilige zone van 72dp
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         int bg;
         try { bg = Color.parseColor(kleur); } catch (Exception e) { bg = Color.parseColor("#1E5AA8"); }
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(bg);
-        if (Build.VERSION.SDK_INT >= 26) cv.drawRect(0, 0, size, size, p);
-        else cv.drawCircle(size / 2f, size / 2f, size / 2f, p);
+        cv.drawRect(0, 0, size, size, p);
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
         t.setColor(Color.WHITE);
         t.setTextAlign(Paint.Align.CENTER);
         String g = symbool == null || symbool.isEmpty() ? "★" : symbool;
-        float target = Build.VERSION.SDK_INT >= 26 ? size * 0.36f : size * 0.5f; // binnen de veilige zone
+        float target = size * 0.36f; // binnen de veilige zone
         t.setTextSize(target);
         Rect r = new Rect();
         t.getTextBounds(g, 0, g.length(), r);
         if (r.width() > target * 1.2f) t.setTextSize(target * target * 1.2f / r.width());
         t.getTextBounds(g, 0, g.length(), r);
         cv.drawText(g, size / 2f, size / 2f - r.exactCenterY(), t);
-        return Build.VERSION.SDK_INT >= 26 ? Icon.createWithAdaptiveBitmap(b) : Icon.createWithBitmap(b);
+        return Icon.createWithAdaptiveBitmap(b);
     }
 
     /** Een icoon uit een PNG (base64, eventueel als data:-adres); null als het niet kan of te groot is. */
@@ -81,7 +79,7 @@ public final class Snelkoppeling {
             if (bytes.length > MAX_PNG) return null;
             Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
             if (bmp == null) return null;
-            return Build.VERSION.SDK_INT >= 26 ? Icon.createWithAdaptiveBitmap(bmp) : Icon.createWithBitmap(bmp);
+            return Icon.createWithAdaptiveBitmap(bmp);
         } catch (Throwable e) { return null; }
     }
 
@@ -95,14 +93,12 @@ public final class Snelkoppeling {
     }
 
     public static boolean kanVastzetten(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return false;
         try { ShortcutManager sm = c.getSystemService(ShortcutManager.class); return sm != null && sm.isRequestPinShortcutSupported(); }
         catch (Throwable e) { return false; }
     }
 
-    /** Vraagt het startscherm om de snelkoppeling: "" bij succes, anders {@link #OUD}, {@link #GEEN_STEUN} of {@link #MISLUKT}. */
+    /** Vraagt het startscherm om de snelkoppeling: "" bij succes, anders {@link #GEEN_STEUN} of {@link #MISLUKT}. */
     public static String vastzetten(Context c, ShortcutInfo s) {
-        if (Build.VERSION.SDK_INT < 26) return OUD;
         if (!kanVastzetten(c)) return GEEN_STEUN;
         try { return c.getSystemService(ShortcutManager.class).requestPinShortcut(s, null) ? "" : MISLUKT; }
         catch (Throwable e) { return MISLUKT; }
@@ -110,7 +106,7 @@ public final class Snelkoppeling {
 
     /** De snelle keuzes bij lang drukken op het app-icoon (de eerste {@link #MAX_SNEL}). */
     public static void snel(Context c, List<ShortcutInfo> lijst) {
-        if (Build.VERSION.SDK_INT < 25 || lijst == null) return;
+        if (lijst == null) return;
         try {
             ShortcutManager sm = c.getSystemService(ShortcutManager.class);
             if (sm == null) return;
@@ -121,7 +117,7 @@ public final class Snelkoppeling {
 
     /** Laat Android weten dat de snelkoppeling gebruikt is (betere volgorde). */
     public static void gebruikt(Context c, String id) {
-        if (Build.VERSION.SDK_INT < 25 || id == null) return;
+        if (id == null) return;
         try { ShortcutManager sm = c.getSystemService(ShortcutManager.class); if (sm != null) sm.reportShortcutUsed(id); } catch (Throwable ignored) { }
     }
 }

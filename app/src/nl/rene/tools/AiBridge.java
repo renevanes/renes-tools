@@ -4,7 +4,6 @@ import nl.rene.kern.Taal;
 
 import nl.rene.kern.Regio;
 
-import android.os.Build;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
@@ -189,15 +188,12 @@ public class AiBridge extends SleepBridge {
 
     // ----- Opdracht geven: de assistent openen met de microfoon aan, vanaf de plekken buiten de app (Opdracht) -----
 
-    /** Wat er kan: {assistent: true/false/null (null = onbekend), tegel: Android vraagt het zelf, widget, pin}. */
+    /** Wat er kan: {assistent: true/false/null (null = onbekend)}. */
     @JavascriptInterface public String aiOpdrachtStaat() {
         try {
             JSONObject o = new JSONObject();
             Boolean as = Opdracht.isAssistent(ctx);
             o.put("assistent", as == null ? JSONObject.NULL : as);
-            o.put("tegel", Build.VERSION.SDK_INT >= 33);
-            o.put("widget", Build.VERSION.SDK_INT >= 26);
-            o.put("pin", Build.VERSION.SDK_INT >= 26);
             return o.toString();
         } catch (Throwable t) { return "{}"; }
     }
@@ -210,7 +206,6 @@ public class AiBridge extends SleepBridge {
 
     /** Tegel "Opdracht" in de snelle instellingen (Android 13+ vraagt het zelf; anders "manual"). Antwoord via onAiTegel. */
     @JavascriptInterface public String aiOpdrachtTegel() {
-        if (Build.VERSION.SDK_INT < 33) return "manual";
         a.h.post(() -> {
             try {
                 android.app.StatusBarManager sb = ctx.getSystemService(android.app.StatusBarManager.class);
@@ -335,7 +330,7 @@ public class AiBridge extends SleepBridge {
                 }
                 case "klok": {
                     android.content.Intent al = new android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS);
-                    tries = "timers".equals(o.optString("what")) && android.os.Build.VERSION.SDK_INT >= 26
+                    tries = "timers".equals(o.optString("what"))
                             ? new android.content.Intent[]{new android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_TIMERS), al} : new android.content.Intent[]{al};
                     none = "Er is geen klok-app";
                     break;

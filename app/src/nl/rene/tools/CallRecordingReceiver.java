@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.telephony.TelephonyManager;
 
 /** Het systeem meldt mobiele oproepen; VoIP-apps worden niet gevolgd. */
@@ -44,7 +43,7 @@ public final class CallRecordingReceiver extends BroadcastReceiver {
         if (!CallRecorderService.reserveAutomatic(session)) return;
         Intent start = new Intent(c, CallRecorderService.class).putExtra("autoSession", session);
         try {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(start); else c.startService(start);
+            c.startForegroundService(start);
         } catch (Exception e) {
             CallRecorderService.busy = false; CallRecorderService.autoSession = 0;
             AutoCallRecording.blocked(c, session, "Android blokkeert automatisch opnemen vanuit de achtergrond. Open de app en start handmatig.");

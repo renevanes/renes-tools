@@ -14,9 +14,7 @@ import android.os.Build;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
-import java.io.FileReader;
 import java.io.InputStream;
 import java.net.ConnectException;
 import java.net.DatagramPacket;
@@ -51,7 +49,7 @@ import java.util.concurrent.TimeUnit;
  *  3. een voorzichtige rondgang langs de adressen (ping, anders één TCP-poging), 8 tegelijk met korte wachttijden;
  *  4. van wat antwoordde een handvol gangbare poorten (alleen kijken of er iets luistert: nooit inloggen of proberen);
  *  5. NetBIOS-naam (Windows-computers en NAS'en).
- * Het MAC-adres (en dus de maker) is vanaf Android 10 niet meer te lezen; dan komt de maker uit wat het apparaat zelf zegt.
+ * Het MAC-adres (en dus de maker) houdt Android verborgen; de maker komt uit wat het apparaat zelf zegt.
  * Stoppen kan altijd (cancel).
  */
 final class ApparatenLan {
@@ -198,10 +196,9 @@ final class ApparatenLan {
         px.shutdown();
         while (!px.awaitTermination(300, TimeUnit.MILLISECONDS)) if (stopped(sc)) { px.shutdownNow(); return; }
         if (stopped(sc)) return;
-        // 5: NetBIOS-namen en (alleen vóór Android 10) MAC-adressen
+        // 5: NetBIOS-namen
         phase = "Namen opvragen";
         netbios(sc, alive);
-        arp(sc);
         if (!stopped(sc)) remember(c, sc);
     }
 
@@ -436,19 +433,6 @@ final class ApparatenLan {
         } catch (Throwable ignored) { }
     }
 
-    /** MAC-adressen uit de ARP-tabel: kan alleen tot en met Android 9; daarna houdt Android die voor apps verborgen. */
-    private static void arp(Scan sc) {
-        if (Build.VERSION.SDK_INT >= 29) return;
-        try (BufferedReader r = new BufferedReader(new FileReader("/proc/net/arp"))) {
-            String line;
-            while ((line = r.readLine()) != null) {
-                String[] p = line.trim().split("\\s+");
-                if (p.length < 4 || !p[3].matches("[0-9a-fA-F:]{17}") || p[3].equals("00:00:00:00:00:00")) continue;
-                synchronized (L) { Host h = sc.hosts.get(p[0]); if (h != null) { h.mac = p[3].toLowerCase(Locale.ROOT); if (h.maker.isEmpty()) h.maker = Apparaten.ouiMaker(h.mac); } }
-            }
-        } catch (Throwable ignored) { }
-    }
-
     // ---------- herkennen en nieuw ----------
 
     /** Vaste sleutel van een apparaat op het netwerk: UPnP-UUID, anders de mDNS-naam, NetBIOS-naam of (zwak) het adres. */
@@ -536,7 +520,7 @@ final class ApparatenLan {
                 }
             }
             o.put("devices", a).put("busy", busy).put("phase", phase).put("done", done).put("total", total).put("error", error)
-                    .put("net", netName).put("at", at).put("macHidden", Build.VERSION.SDK_INT >= 29);
+                    .put("net", netName).put("at", at);
             Net w = wifi(c);
             o.put("wifi", w != null).put("own", w == null ? "" : Apparaten.ipStr(w.ip) + "/" + Apparaten.effPrefix(w.prefix));
             o.put("trusted", w != null && trusted(c, w, nets));

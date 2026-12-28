@@ -8,7 +8,7 @@ function stSum(id, tt){ const e = $('#st-sum-' + id); if (e) e.textContent = tt;
 function stSummaries(i){
   if (current === 'settings') stSum('kopp', kpSamenvatting()); // alleen op het overzicht: de stand van Facturen ophalen is zwaar
   const lk = i.lock || {};
-  if (typeof Android.notifState === 'function') { const n = stJson(Android.notifState()); stSum('notif', n.muted ? 'Alle meldingen uit' : !n.allowed ? 'Uit voor deze app' : 'Aan'); }
+  { const n = stJson(Android.notifState()); stSum('notif', n.muted ? 'Alle meldingen uit' : !n.allowed ? 'Uit voor deze app' : 'Aan'); }
   const z = $('#st-zoom'); stSum('look', t('Thema: {thema}', { thema: t(thModeName(thCfg().mode)).replace(/ \(.*\)$/, '').toLowerCase() }) + (z && z.selectedIndex >= 0 ? ' · ' + t('tekst: {grootte}', { grootte: z.options[z.selectedIndex].text.toLowerCase() }) : '') + ($('#st-dyn').classList.contains('on') ? ' · ' + t('kleuren uit je achtergrond') : ''));
   if (typeof rgSummary === 'function') stSum('regio', rgSummary());
   stSum('skin', Android.homeIsDefault() ? '✓ Tools is je startscherm' : 'Tools als startscherm gebruiken');
@@ -21,9 +21,9 @@ function stSummaries(i){
   stSum('perm', !ps.length ? '' : miss ? t('{n} van {totaal} nog niet toegestaan', { n: miss, totaal: ps.length }) : '✓ Alles toegestaan');
   stSum('backup', bkSetSumText(bkState(true))); // Backup: map, nachtelijk en versleutelen staan bij Alles back-uppen → Automatisch en versleutelen
   // AI alleen in het overzicht (vraagt wat meer werk)
-  if (current === 'settings' && typeof Android.aiState === 'function') { const a = stJson(Android.aiState()), m = (a.models || []).filter(x => x.state === 'ready');
+  if (current === 'settings') { const a = stJson(Android.aiState()), m = (a.models || []).filter(x => x.state === 'ready');
     stSum('ai', m.length ? m.map(x => x.label).join(' · ') : 'Nog geen model gedownload'); }
-  if (typeof Android.speechModels === 'function') { const v = stJson(Android.speechModels()), on = (v.voices || []).find(x => x.id === v.voice);
+  { const v = stJson(Android.speechModels()), on = (v.voices || []).find(x => x.id === v.voice);
     stSum('spraak', on ? t('Stem: {stem}', { stem: on.label }) : t('Nog geen voorleesstem')); }
   stSum('music', i.audd ? 'AudD-sleutel ingesteld' : 'Nog geen AudD-sleutel');
   stSum('crash', i.crashes ? tn(i.crashes, '{n} fout vastgelegd', '{n} fouten vastgelegd') : t('✓ Geen fouten'));
@@ -33,7 +33,6 @@ function stSummaries(i){
 /* Meldingen van deze app: één lijst met wat aan en uit staat; tikken = die soort in Android. */
 const NLEVEL = ['Uit', 'Stil', 'Zacht', 'Normaal', 'Met geluid'];
 function stNotifRender(){
-  if (typeof Android.notifState !== 'function') return;
   const s = stJson(Android.notifState());
   const muted = !!s.muted, off = !s.allowed;
   const mb = $('#st-notif-mute'); if (mb) { mb.classList.toggle('on', muted); mb.setAttribute('aria-pressed', muted ? 'true' : 'false'); }
@@ -45,7 +44,6 @@ function stNotifRender(){
     '<span class="nst' + (off || !k.on ? ' off' : '') + '">' + t(off ? 'Uit' : NLEVEL[k.level] || 'Aan') + '</span><span aria-hidden=true>›</span></button>').join('');
 }
 function stNotifMute(on){
-  if (typeof Android.notifMute !== 'function') return;
   Android.notifMute(!!on);
   toast(on ? 'Alle meldingen van de app staan uit' : 'Meldingen staan weer aan');
   stNotifRender();
@@ -58,9 +56,9 @@ function enterSettings(){
   if (typeof tsRender === 'function') tsRender();
   $('#st-zoom').value = String(Android.textZoomGet());
   { const pg = $('#st-pag'); if (pg) pg.value = String(uiPagGrootte()); }
-  { const can = typeof Android.themeColors === 'function' && !!Android.themeColors(), on = can && store.get('dynColor', false);
+  { const can = !!Android.themeColors(), on = can && store.get('dynColor', false);
     $('#st-dyn').classList.toggle('on', on); $('#st-dyn').setAttribute('aria-checked', on ? 'true' : 'false'); $('#st-dyn').disabled = !can;
-    $('#st-dyn-sub').textContent = can ? 'Net als Android: de app neemt de kleuren van je achtergrond over' : 'Kan vanaf Android 12; nu vaste kleuren'; }
+    $('#st-dyn-sub').textContent = can ? 'Net als Android: de app neemt de kleuren van je achtergrond over' : 'Je telefoon geeft geen kleuren door; nu vaste kleuren'; }
   stHomeRender();
   thRender();
   if (typeof hhRender === 'function') hhRender();
@@ -128,7 +126,6 @@ function stCodeClear(){
 }
 /* Statistieken voor verbeteringen: standaard aan, maar er gaat pas iets weg als er een repository en sleutel zijn */
 function stStatRender(){
-  if (typeof Android.statState !== 'function') return; // fcRender verbergt de rijen
   const s = stJson(Android.statState()), on = s.on !== false, b = $('#st-stat-on');
   b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
   const r = $('#st-stat-repo'); if (document.activeElement !== r) r.value = s.repo || '';
@@ -148,13 +145,12 @@ function stStatSend(){ const b = $('#st-stat-send'); b.disabled = true; b.textCo
 /* Diagnose: wat tools vastlegden om een probleem na te zoeken. Alleen in het geheugen; versturen of kopiëren per stuk. */
 const dg = { open: '', vrij: '', bezig: '' };
 function dgToolNaam(tool){ return tool === 'logboek' ? t('Foutlogboek') : tool === 'verbinding' ? t('Verbindingstest') : tool === 'melding' ? t('Probleem melden') : TOOLS[tool] ? t(TOOLS[tool][0]) : tool; }
-/* Staat de tool van dit stuk op slot? Java beslist (it.dicht) en geeft de inhoud dan ook niet; een oudere app alleen de interface. */
-function dgDicht(it){ if (typeof it.dicht === 'boolean') return it.dicht; return dg.vrij !== it.id && typeof tsVerborgen === 'function' && !!TOOLS[it.tool] && tsVerborgen(it.tool); }
+/* Staat de tool van dit stuk op slot? Java beslist (it.dicht) en geeft de inhoud dan ook niet. */
+function dgDicht(it){ return !!it.dicht; }
 /* Na het slotscherm van die tool: dit ene stuk vrijgeven (Java houdt dat bij tot de app uit beeld gaat) */
-function dgVrij(it){ dg.vrij = it.id; if (typeof Android.diagnoseVrij === 'function' && !Android.diagnoseVrij(it.id)) { dg.vrij = ''; dg.open = ''; toast(t('Niet ontgrendeld')); } dgRender(); }
+function dgVrij(it){ dg.vrij = it.id; if (!Android.diagnoseVrij(it.id)) { dg.vrij = ''; dg.open = ''; toast(t('Niet ontgrendeld')); } dgRender(); }
 function dgRender(){
   const kaart = $('#st-diag');
-  if (typeof Android.diagnoseStaat !== 'function') { kaart.style.display = 'none'; return; }
   const s = stJson(Android.diagnoseStaat()), items = s.items || [], lijst = $('#st-diag-lijst');
   $('#st-diag-waar').textContent = s.klaar ? t('Versturen gaat naar je eigen privé repository {repo}, map diagnose.', { repo: s.repo }) : t('Nog geen bestemming: stel bij Bestemming je repository en sleutel in. Kopiëren kan wel.');
   if (!items.find(i => i.id === dg.open)) dg.open = '';
@@ -211,7 +207,6 @@ window.onStatSent = function(e){ const b = $('#st-stat-send'); if (b) b.textCont
 /* Foutlogboek vanzelf naar de eigen privé repository (Logboek.java): standaard aan zodra repository en sleutel er zijn */
 function stLogRender(){
   const kaart = $('#st-log'); if (!kaart) return;
-  if (typeof Android.logboekStaat !== 'function') { for (const id of ['#st-log', '#st-log-uitleg', '#st-log-nu', '#st-log-wat']) $(id).style.display = 'none'; return; }
   const s = stJson(Android.logboekStaat());
   for (const id of ['#st-log', '#st-log-uitleg', '#st-log-nu', '#st-log-wat']) $(id).style.display = s.kan === false ? 'none' : '';
   const knop = $('#st-log-aan'); knop.classList.toggle('on', !!s.aan); knop.setAttribute('aria-checked', s.aan ? 'true' : 'false');
@@ -224,21 +219,20 @@ function stLogAan(knop){ const aan = !knop.classList.contains('on'); Android.log
 function stLogNu(){ const b = $('#st-log-nu'); b.disabled = true; uiWachtTekst($('#st-log-sub'), t('Versturen…')); Android.logboekNu(); }
 window.onLogboek = function(e){ toast(e ? t(e) : t('Logboek verstuurd ✓')); if (stOn()) { stLogRender(); dgRender(); fcRender(); } };
 /* ---------- Foutrapport en statistieken: het overzicht (wat er vanzelf gaat) en de keuzes (FoutInstellingen.java) ---------- */
-function fcStaat(){ return typeof Android.foutInstellingen === 'function' ? stJson(Android.foutInstellingen()) : {}; }
+function fcStaat(){ return stJson(Android.foutInstellingen()); }
 const FC_ELKE = () => ({ 1: t('elke dag'), 7: t('elke week'), 30: t('elke maand') });
 const FC_TEMPO = () => ({ snel: t('snel'), uur: t('hooguit eens per uur'), dag: t('hooguit eens per dag') });
 function fcTg(el, aan){ el.classList.toggle('on', !!aan); el.setAttribute('aria-checked', aan ? 'true' : 'false'); }
 function fcRender(i){
   const kaart = $('#fc-kaart'); if (!kaart) return;
-  const heeft = f => typeof Android[f] === 'function', f = fcStaat(), keuzes = f.elke !== undefined; // een oudere app kent de keuzes nog niet
-  const s = heeft('statState') ? stJson(Android.statState()) : {}, l = heeft('logboekStaat') ? stJson(Android.logboekStaat()) : {}, d = heeft('diagnoseStaat') ? stJson(Android.diagnoseStaat()) : {};
-  const kan = heeft('statState') && l.kan !== false, doel = !!(s.repo && s.token);
-  for (const id of ['setcrashdoel', 'setcrashlog', 'setcrashstat', 'setcrashdiag', 'setcrashweg']) { const r = $('#fc-lijst [onclick="show(\'' + id + '\')"]'); if (r) r.hidden = !kan && id !== 'setcrashdiag' || (id === 'setcrashdiag' && !heeft('diagnoseStaat')); }
+  const f = fcStaat();
+  const s = stJson(Android.statState()), l = stJson(Android.logboekStaat()), d = stJson(Android.diagnoseStaat());
+  const kan = l.kan !== false, doel = !!(s.repo && s.token);
+  for (const id of ['setcrashdoel', 'setcrashlog', 'setcrashstat', 'setcrashdiag', 'setcrashweg']) { const r = $('#fc-lijst [onclick="show(\'' + id + '\')"]'); if (r) r.hidden = !kan && id !== 'setcrashdiag'; }
   kaart.hidden = !kan;
-  $('#fc-wifi-rij').style.display = keuzes && kan ? '' : 'none';
-  for (const [id, k] of [['#fc-tempo', 'tempo'], ['#fc-elke', 'elke'], ['#fc-bewaar', 'diagBewaar']]) { const e = $(id); e.style.display = keuzes && (kan || k === 'diagBewaar') ? '' : 'none'; const lb = e.previousElementSibling; if (lb && lb.tagName === 'LABEL') lb.style.display = e.style.display; if (keuzes) e.value = String(f[k]); }
-  $('#fc-leg-rij').style.display = keuzes ? '' : 'none'; $('#fc-test').style.display = heeft('statTest') ? '' : 'none';
-  if (keuzes) { fcTg($('#fc-wifi'), f.wifi); fcTg($('#fc-leg'), f.diagLeg); }
+  $('#fc-wifi-rij').style.display = kan ? '' : 'none';
+  for (const [id, k] of [['#fc-tempo', 'tempo'], ['#fc-elke', 'elke'], ['#fc-bewaar', 'diagBewaar']]) { const e = $(id); e.style.display = kan || k === 'diagBewaar' ? '' : 'none'; const lb = e.previousElementSibling; if (lb && lb.tagName === 'LABEL') lb.style.display = e.style.display; e.value = String(f[k]); }
+  fcTg($('#fc-wifi'), f.wifi); fcTg($('#fc-leg'), f.diagLeg);
   $('#fc-wifi-sub').textContent = f.wifi ? t('Aan: vanzelf versturen alleen via wifi (een diagnose op mobiele data gaat dan niet vanzelf); met de hand kan altijd') : t('Uit: ook via mobiele data');
   $('#fc-leg-sub').textContent = f.diagLeg === false ? t('Uit: tools leggen niets vast') : t('Aan: tools leggen in het geheugen vast wat er misging');
   // De regels onder elk onderwerp
@@ -268,7 +262,6 @@ function fcRender(i){
   $('#fc-doel-stand').textContent = doel ? t('Ingesteld: {repo}. De sleutel staat versleuteld op de telefoon.', { repo: s.repo }) : t('Nog niet ingesteld: zonder repository en sleutel verlaat er niets de telefoon.');
 }
 function fcZet(sleutel, waarde){
-  if (typeof Android.foutZet !== 'function') return;
   const e = Android.foutZet(sleutel, String(waarde));
   if (e) toast(t(e)); else if (sleutel === 'wifi') toast(waarde ? t('Vanzelf versturen alleen via wifi') : t('Vanzelf versturen ook via mobiele data'));
   stLogRender(); dgRender(); fcRender();
@@ -295,7 +288,7 @@ function stCrashClear(){ askConfirm('Foutrapport wissen?', 'De vastgelegde foutm
  * Elke rij gaat naar het scherm waar je de koppeling instelt (en waar de testknop staat, als die er is). Staat de tool
  * van een koppeling op slot (Extra ontgrendelen), dan toont de rij alleen "Op slot", geen accountnaam of adres. */
 function kpLijst(vol){
-  const heeft = f => typeof Android[f] === 'function', uit = [];
+  const uit = [];
   const erbij = (id, icon, naam, naar, tool, stand, open) => {
     if (!document.getElementById('s-' + naar) || (typeof playWeg === 'function' && (playWeg(naar) || (tool && playWeg(tool))))) return;
     const slot = !!tool && typeof tsVerborgen === 'function' && tsVerborgen(tool);
@@ -303,28 +296,28 @@ function kpLijst(vol){
     if (!slot) { try { s = stand(); } catch (e) { s = { aan: false, tekst: t('Stand onbekend') }; } }
     uit.push({ id, icon, naam, naar, slot, open, aan: !slot && !!s.aan, tekst: slot ? t('Op slot: tik om te ontgrendelen') : s.tekst, eigen: !slot && s.eigen ? s.eigen : '', let: !slot && !!s.let });
   };
-  if (heeft('spotifyState')) erbij('spotify', 'spotify', 'Spotify', 'spotify', 'spotify', () => { const s = rdJson(Android.spotifyState(), {}); return { aan: !!s.linked, tekst: s.linked ? t('Gekoppeld') : t('Niet gekoppeld'), eigen: s.linked ? (s.user || '') : '' }; });
-  if (heeft('facturenState')) {
+  erbij('spotify', 'spotify', 'Spotify', 'spotify', 'spotify', () => { const s = rdJson(Android.spotifyState(), {}); return { aan: !!s.linked, tekst: s.linked ? t('Gekoppeld') : t('Niet gekoppeld'), eigen: s.linked ? (s.user || '') : '' }; });
+  {
     let faS = null; const fa = () => faS || (faS = rdJson(Android.facturenState(), {})); // zwaar: hooguit één keer per lijst
     erbij('google', 'globe', t('Google (Gmail en Drive)'), 'facgoogle', 'facturen', () => { const g = fa().drive || {}; return { aan: !!g.gekoppeld, tekst: g.gekoppeld ? [g.rechtGmail ? t('Gmail lezen') : '', g.rechtDrive ? 'Drive' : '', g.rechtGmailSend ? t('mail versturen') : '', g.rechtGmailConcept ? t('concepten') : ''].filter(Boolean).join(', ') || t('Gekoppeld') : t('Niet gekoppeld'), eigen: g.gekoppeld ? (g.gebruiker || '') : '' }; });
     erbij('ec', 'mail', 'Eigen Cloud', 'facec', 'facturen', () => { const e = fa().ec || {}, aan = !!(e.url && e.heeftWachtwoord); return { aan, tekst: aan ? t('Gekoppeld') : t('Niet gekoppeld'), eigen: aan ? String(e.url).replace(/^https:\/\//, '') : '' }; });
     erbij('smtp', 'message', t('Eigen mailserver (SMTP)'), 'facsmtp', 'facturen', () => { const m = fa().smtp || {}; return { aan: !!m.host, tekst: m.host ? t('Ingesteld') : t('Niet ingesteld'), eigen: m.host || '' }; });
   }
-  if (heeft('vpnTunnels')) erbij('vpn', 'shield', 'VPN', 'vpn', 'vpn', () => { const n = rdJson(Android.vpnTunnels(), []).length, v = heeft('vpnState') ? rdJson(Android.vpnState(), {}) : {};
+  erbij('vpn', 'shield', 'VPN', 'vpn', 'vpn', () => { const n = rdJson(Android.vpnTunnels(), []).length, v = rdJson(Android.vpnState(), {});
     return { aan: n > 0, tekst: n ? [tn(n, 'Eén server', '{n} servers'), v.on && v.status === 'connected' ? t('verbonden') : ''].filter(Boolean).join(' · ') : t('Nog geen server') }; });
-  if (heeft('mcpLijst')) erbij('mcp', 'plug', t('MCP-koppelingen (zoals AI Report)'), 'mcp', '', () => mcSamenvatting());
+  erbij('mcp', 'plug', t('MCP-koppelingen (zoals AI Report)'), 'mcp', '', () => mcSamenvatting());
   // Nieuws: elke bron met inloggen bij de website is een eigen rij. Alleen op dit scherm (vol): de lijst is groot, en de
   // samenvatting op Instellingen moet niet afhangen van of Nieuws toevallig al geladen is.
   if (!vol) { /* niet meetellen */ }
-  else if (heeft('nieuwsLijst') && !(typeof tsVerborgen === 'function' && tsVerborgen('nieuws'))) {
+  else if (!(typeof tsVerborgen === 'function' && tsVerborgen('nieuws'))) {
     let bronnen = typeof nwBronnen === 'function' ? nwBronnen() : [];
     if (!bronnen.length && typeof nwLaad === 'function' && nwLaad()) bronnen = nwBronnen(); // bewaard in nw.data: de bron openen leest hem niet nog eens
     bronnen.filter(b => b && b.aan && b.inlog).forEach(b => erbij('nieuws-' + b.id, 'news', t('Nieuws: inloggen bij de website'), 'nieuwsbron', 'nieuws',
       () => ({ aan: !b.uitgelogd, let: !!b.uitgelogd, tekst: b.uitgelogd ? t('Uitgelogd: log opnieuw in') : t('Inloggen aan'), eigen: b.naam || '' }),
       () => { if (typeof nw === 'object') nw.bron = b.id; jumpTo('nieuwsbron'); }));
-  } else if (heeft('nieuwsLijst')) erbij('nieuws', 'news', t('Nieuws: inloggen bij de website'), 'nieuws', 'nieuws', () => ({ aan: false, tekst: '' }));
-  if (heeft('settingsInfo')) erbij('audd', 'music', t('Muziek herkennen (AudD)'), 'setmusic', '', () => { const i = stJson(Android.settingsInfo()); return { aan: !!i.audd, tekst: i.audd ? t('Sleutel ingesteld') : t('Nog geen sleutel ingesteld') }; });
-  if (heeft('statState')) erbij('stat', 'upload', t('Statistieken (je eigen GitHub-repository)'), 'setcrash', '', () => { const s = stJson(Android.statState()), aan = s.on !== false && !!(s.repo && s.token);
+  } else erbij('nieuws', 'news', t('Nieuws: inloggen bij de website'), 'nieuws', 'nieuws', () => ({ aan: false, tekst: '' }));
+  erbij('audd', 'music', t('Muziek herkennen (AudD)'), 'setmusic', '', () => { const i = stJson(Android.settingsInfo()); return { aan: !!i.audd, tekst: i.audd ? t('Sleutel ingesteld') : t('Nog geen sleutel ingesteld') }; });
+  erbij('stat', 'upload', t('Statistieken (je eigen GitHub-repository)'), 'setcrash', '', () => { const s = stJson(Android.statState()), aan = s.on !== false && !!(s.repo && s.token);
     return { aan, tekst: s.on === false ? t('Uit: er wordt niets geteld of verstuurd') : !(s.repo && s.token) ? t('Aan, maar nog geen bestemming: er gaat niets weg') : t('Ingesteld'), eigen: aan ? s.repo : '' }; });
   return uit;
 }

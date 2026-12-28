@@ -63,10 +63,10 @@ class PlayBundleTest(unittest.TestCase):
             self.validate()
 
     def test_offline_document_ocr(self):
-        names = ['base/lib/' + abi + '/' + lib for abi in ('arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64')
+        names = ['base/lib/' + abi + '/' + lib for abi in ('arm64-v8a', 'x86_64')
                  for lib in ('libtesseract.so', 'libleptonica.so', 'libpngx.so', 'libjpeg.so')]
         self.validate(names=names)
-        for unexpected in ('base/lib/arm64-v8a/libwhisper.so', 'base/lib/other/libtesseract.so', 'assets/libtesseract.so'):
+        for unexpected in ('base/lib/arm64-v8a/libwhisper.so', 'base/lib/x86/libtesseract.so', 'base/lib/other/libtesseract.so', 'assets/libtesseract.so'):
             with self.subTest(path=unexpected), self.assertRaises(ValueError):
                 self.validate(names=names + [unexpected])
 

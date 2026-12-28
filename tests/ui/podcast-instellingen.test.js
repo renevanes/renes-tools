@@ -99,17 +99,6 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => rgSave({ lang: 'nl' }));
     await pg.close();
 
-    // Een oudere app: een onderwerp waar die niets van kan, staat er niet bij
-    const oud = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
-    oud.on('pageerror', e => errs.push(e.message));
-    await oud.goto(URL); await oud.waitForTimeout(300);
-    await oud.evaluate(() => { ['podOverslaan', 'podSlaap', 'podZacht', 'podGelijkInfo', 'fijnVolume'].forEach(k => delete Android[k]); const dl = Android.podDlPrefs.bind(Android); Android.podDlPrefs = () => { const p = JSON.parse(dl()); delete p.bijwerkenUur; return JSON.stringify(p); }; pgInfoCache = null; show('podset'); });
-    await oud.waitForTimeout(200);
-    const zicht = await oud.$$eval('#ps-hub .strow', x => x.filter(e => e.checkVisibility()).map(e => e.id));
-    ok(JSON.stringify(zicht) === '["ps-r-weergave","ps-r-indeling","ps-r-spelen","ps-r-avond","ps-r-dl","ps-r-abo"]', 'oudere app: alleen Weergave en Speler indelen (alleen de interface), Afspelen, Avond en slapen (de slaaptimer), Downloaden en Abonnementen (' + zicht.join(', ') + ')');
-    ok(await oud.evaluate(() => ['#ps-spoel', '#ps-pauze', '#ps-meld-rij', '#ps-bw-achter-k'].every(s => $(s).hidden)), 'oudere app: geen spoelknoppen, pauze, meldingen of bijwerken op de achtergrond');
-    ok(!(await oud.isVisible('#ps-hub-hint')), 'oudere app: geen verwijzing naar Instellingen van deze podcast');
-    await oud.close();
   }
   await b.close();
   console.log('errors', errs);

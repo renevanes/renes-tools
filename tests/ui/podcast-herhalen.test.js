@@ -1,7 +1,7 @@
 // Herhalen in de podcastspeler (wens van Rene, 14-12-2026): een knop Herhalen in de rij onder de knoppen van de grote
 // speler, altijd te zien (ook klaargezet of losgelaten), met een keuzemenu: deze aflevering steeds of nog 1 tot 3 keer,
 // of de nieuwste 2 of 3 van de podcast in een lus (uit bij een andere aflevering of Stop), en in het venster Slaaptimer "Aflevering
-// herhalen" (tot de timer afloopt; niet bij "einde van deze aflevering"). Niet bij de radio of met een oudere app.
+// herhalen" (tot de timer afloopt; niet bij "einde van deze aflevering"). Niet bij de radio.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -46,7 +46,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._pc.st.status === 'ended' && !Android._pc.her), 'daarna gewoon verder (en de keuze is weg)');
 
     // Dezelfde aflevering opnieuw kiezen: blijft aan; een andere: uit
-    await pg.evaluate(() => { const st = Android._pc.st; Android.podPlay(JSON.stringify({ ep: st.ep, pod: st.pod })); Android.podHerhaal(true); pcPoll(true); });
+    await pg.evaluate(() => { const st = Android._pc.st; Android.podPlay(JSON.stringify({ ep: st.ep, pod: st.pod })); Android.podHerhaalZet(JSON.stringify({ wijze: 'steeds' })); pcPoll(true); });
     await pg.evaluate(() => { const st = Android._pc.st; Android.podPlay(JSON.stringify({ ep: st.ep, pod: st.pod })); pcPoll(true); });
     ok(await pg.evaluate(() => plHerBij(plModel())), 'zelfde aflevering: blijft aan');
     await pg.evaluate(() => { const r = pcNew.find(x => x.ep.key !== Android._pc.st.ep.key); Android.podPlay(JSON.stringify({ ep: r.ep, pod: r.pod })); pcPoll(true); });
@@ -67,7 +67,7 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(k => Android._pc.st.ep.key === k, na1), 'lus: en weer rond');
     await kies('Niet herhalen');
     ok(await pg.evaluate(() => !plHerBij(plModel())) && /Herhalen uit/.test(await pg.textContent('#toast')), 'Niet herhalen: uit');
-    await pg.evaluate(() => { Android.podHerhaal(true); pcPoll(true); });
+    await pg.evaluate(() => { Android.podHerhaalZet(JSON.stringify({ wijze: 'steeds' })); pcPoll(true); });
     await pg.evaluate(() => { Android.podStop(); Android.podPlay(JSON.stringify({ ep: pcNew[0].ep, pod: pcNew[0].pod })); pcPoll(true); });
     ok(await pg.evaluate(() => !plHerBij(plModel())), 'na Stop: uit');
 
@@ -106,16 +106,6 @@ const { chromium } = require('playwright');
     ok(!(await pg.isVisible('#sl-her-rij')), 'einde van de aflevering: geen keuze herhalen');
     await pg.evaluate(() => sleepOff());
 
-    // App van 1.354 (alleen aan of uit): de knop zet aan of uit, zonder menu
-    await pg.evaluate(() => { window._phz = Android.podHerhaalZet; Android.podHerhaalZet = undefined; Android.podHerhaal(false); pcPoll(true); plRender(true); }); await pg.waitForTimeout(100);
-    await pg.click('#pl-herhaal'); await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => !$('#sheet').classList.contains('on') && Android._pc.her && Android._pc.her.wijze === 'steeds'), 'app van 1.354: aan zonder menu');
-    await pg.evaluate(() => { Android.podHerhaal(false); Android.podHerhaalZet = window._phz; pcPoll(true); });
-    // Oudere app: geen knop en geen keuze
-    await pg.evaluate(() => { window._ph = Android.podHerhaal; window._psh = Android.podSleepHerhaal; window._phz = Android.podHerhaalZet; Android.podHerhaal = undefined; Android.podSleepHerhaal = undefined; Android.podHerhaalZet = undefined; plRender(true); sleepOpen('pod'); });
-    await pg.waitForTimeout(100);
-    ok(!(await pg.isVisible('#pl-herhaal')) && !(await pg.isVisible('#sl-her-rij')), 'oudere app: geen knop en geen keuze');
-    await pg.evaluate(() => { sleepClose(); Android.podHerhaal = window._ph; Android.podSleepHerhaal = window._psh; Android.podHerhaalZet = window._phz; });
 
     // Losgelaten (melding weggeveegd): de speler blijft staan, en Herhalen kan al vóór Afspelen
     await pg.evaluate(() => { if (!plIsOpen) plOpen(); Android._pcLos(); pcPoll(true); plRender(); }); await pg.waitForTimeout(150);

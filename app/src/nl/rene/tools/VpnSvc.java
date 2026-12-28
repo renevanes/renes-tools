@@ -16,7 +16,6 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
 import android.net.VpnService;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
@@ -76,7 +75,7 @@ public class VpnSvc extends VpnService {
         if (why == null) why = "app";
         startFg();
         boolean dns = DnsWacht.ID.equals(id);
-        if (dns && (Build.VERSION.SDK_INT < 29 || !DnsWacht.aan(this))) { error = null; finish(); return START_NOT_STICKY; }
+        if (dns && !DnsWacht.aan(this)) { error = null; finish(); return START_NOT_STICKY; }
         if (!dns && (id.isEmpty() || Vpn.tunnel(this, id) == null)) { error = "Geen tunnel ingesteld"; finish(); return START_NOT_STICKY; }
         boolean restart = intent != null && intent.getBooleanExtra("restart", false);
         if (on() && id.equals(tunnelId) && !restart) { // draait al
@@ -89,11 +88,10 @@ public class VpnSvc extends VpnService {
 
     private void startFg() {
         createChannel(this);
-        Fg.start(this, NOTIF_ID, notif(), 0x40000000 /* FOREGROUND_SERVICE_TYPE_SPECIAL_USE */, 34);
+        Fg.start(this, NOTIF_ID, notif(), Fg.SPECIAAL);
     }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(Vpn.CHANNEL, Taal.t(c, "VPN"), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         ch.setDescription("Of de VPN aan staat, en een vraag als hij vanzelf aan moet maar Android dat niet toeliet");
@@ -202,10 +200,10 @@ public class VpnSvc extends VpnService {
     VpnService.Builder builder(String session) {
         Builder b = new Builder();
         b.setSession(session == null ? "VPN" : session);
-        if (Build.VERSION.SDK_INT >= 29) b.setMetered(false);
+        b.setMetered(false);
         Network base = underlying != null ? underlying : bestNetwork();
         underlying = base;
-        if (base != null && Build.VERSION.SDK_INT >= 22) b.setUnderlyingNetworks(new Network[]{base});
+        if (base != null) b.setUnderlyingNetworks(new Network[]{base});
         b.setBlocking(true);
         Intent open = new Intent(this, MainActivity.class).putExtra("open", "vpn").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         b.setConfigureIntent(PendingIntent.getActivity(this, 4705, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
@@ -280,7 +278,7 @@ public class VpnSvc extends VpnService {
         stopTunnel("vangnet");
         try {
             Intent open = new Intent(this, MainActivity.class).putExtra("open", "veiligdns").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, Vpn.CHANNEL)) : new Notification.Builder(this);
+            Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, Vpn.CHANNEL));
             b.setSmallIcon(R.drawable.ic_vpn).setContentTitle(Taal.t(this, "Servercontrole uitgezet"))
                     .setContentText(Taal.t(this, "Het opzoeken van servers lukte niet. Internet werkt weer zoals eerst."))
                     .setContentIntent(PendingIntent.getActivity(this, 4709, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
@@ -325,9 +323,7 @@ public class VpnSvc extends VpnService {
                 netCb = new NetCb(this);
                 NetworkRequest req = new NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                         .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
-                if (Build.VERSION.SDK_INT >= 31) cm.registerBestMatchingNetworkCallback(req, netCb, h);
-                else if (Build.VERSION.SDK_INT >= 26) cm.registerNetworkCallback(req, netCb, h);
-                else cm.registerNetworkCallback(req, netCb);
+                cm.registerBestMatchingNetworkCallback(req, netCb, h);
             } catch (Exception e) { netCb = null; }
         });
     }
@@ -409,7 +405,7 @@ public class VpnSvc extends VpnService {
     }
 
     private Notification notif() {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, Vpn.CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, Vpn.CHANNEL));
         VpnBackend d = backend;
         if (DnsWacht.ID.equals(tunnelId)) return dnsNotif(b);
         String name = tunnelName == null ? "VPN" : tunnelName;
@@ -465,7 +461,7 @@ public class VpnSvc extends VpnService {
         h.post(this::finish);
         // Een tunnel ging uit terwijl de Servercontrole aan staat: die weer aan (niet als een andere VPN-app het overnam).
         // Op een eigen Handler: onDestroy van deze dienst haalt alles van h weg.
-        if (!wasDns && !"ingetrokken".equals(why) && Build.VERSION.SDK_INT >= 29 && DnsWacht.aan(this)) {
+        if (!wasDns && !"ingetrokken".equals(why) && DnsWacht.aan(this)) {
             final Context app = getApplicationContext();
             NA_TUNNEL.postDelayed(() -> {
                 try { if (!on() && DnsWacht.aan(app) && !DnsWacht.andereVpn(app)) Vpn.start(app, DnsWacht.ID, "na-tunnel"); }
@@ -481,7 +477,7 @@ public class VpnSvc extends VpnService {
         status = "off";
         if (netCb != null) { try { getSystemService(ConnectivityManager.class).unregisterNetworkCallback(netCb); } catch (Exception ignored) { } netCb = null; }
         h.removeCallbacks(tick);
-        try { if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true); } catch (Exception ignored) { }
+        try { stopForeground(STOP_FOREGROUND_REMOVE); } catch (Exception ignored) { }
         Vpn.refreshTile(this);
         MainActivity.jsAll("onVpnChanged", "");
         stopSelf(lastStartId); // niet als er intussen een nieuwe opdracht kwam

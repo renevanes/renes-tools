@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Gedeeld door de telefoonscripts (`source tests/telefoon/installeer.sh`): een APK installeren met een eindtijd en
-# herkansingen. `adb install` bleef in de emulator soms hangen zonder fout, vooral op API 24 vlak na het opstarten
+# herkansingen. `adb install` bleef in de emulator soms hangen zonder fout, vooral vlak na het opstarten
 # (20, 21 en 23-12-2026: de Play-taak hing 68 minuten in de eerste of tweede `adb install` tot de limiet van 70
 # minuten). Een hangende adb-server komt met reconnect niet altijd los: de tweede herkansing start daarom een nieuwe
 # server en installeert zonder streamen (eerst kopiëren, dan installeren).

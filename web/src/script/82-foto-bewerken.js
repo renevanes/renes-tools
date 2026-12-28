@@ -16,12 +16,10 @@ function fobEnter(name, prev){
 }
 function fobWis(){
   fob.nr++; fob.sessie = ''; fob.naam = ''; fob.src = ''; fob.ops = null; fob.bezig = false;
-  if (typeof Android.fotoWis === 'function') Android.fotoWis();
+  Android.fotoWis();
 }
 function fobRender(){
-  const kan = typeof Android.fotoKies === 'function';
-  $('#fob-oud').hidden = kan;
-  const leeg = $('#fob-leeg'); leeg.hidden = !kan || !!fob.sessie;
+  const leeg = $('#fob-leeg'); leeg.hidden = !!fob.sessie;
   if (!leeg.hidden && !leeg.childElementCount) leeg.innerHTML = uiEmpty('image', t('Kies een foto om bij te snijden, te draaien of te verbeteren.'), t('Foto kiezen'), 'fobKies()');
   $('#fob-kaart').hidden = !fob.sessie;
   $('#fob-soort').value = fobSoort();
@@ -33,7 +31,7 @@ function fobRender(){
   }
 }
 function fobKies(){
-  if (fob.bezig || typeof Android.fotoKies !== 'function') return;
+  if (fob.bezig) return;
   bronKies({ titel: t('Foto kiezen'), soort: 'beeld', kiezer: 'foto', bestand: () => { fob.bezig = true; Android.fotoKies(); } });
 }
 window.onFotoGekozen = function(r){
@@ -82,12 +80,11 @@ function fobSoortZet(v){ store.set('fotoSoort', ['doc', 'idkaart', 'paspoort', '
 function fobVoorstelZet(){ store.set('fotoVoorstel', !fobVoorstelAan()); fobRender(); }
 
 /* ---------- Stamgegevens: een kaartfoto bewerken, en een voorstel bij een nieuwe kaartfoto ---------- */
-function cmfKan(){ return typeof Android.masterPhotoBewerk === 'function'; }
 function cmfSoort(r){ return (typeof idCopySoort === 'function' && idCopySoort(r.soort || (r.fields || {}).documentsoort)) || 'idkaart'; }
 const cmfVoor = cmcPhotos;
 cmcPhotos = function(box, r, blok){
   cmfVoor(box, r, blok);
-  if (!cmfKan() || !(r.images?.front || r.images?.back)) return;
+  if (!(r.images?.front || r.images?.back)) return;
   const grid = document.querySelector('#cmc-foto-front')?.parentNode, sec = grid?.parentNode; if (!sec) return;
   const plek = cmEl('div', undefined, 'cmf-voorstellen'); plek.id = 'cmf-voorstellen'; grid.after(plek);
   let acts = sec.querySelector('.cmi-actions'); if (!acts) { acts = cmEl('div', undefined, 'row cmi-actions'); sec.append(acts); }
@@ -95,10 +92,9 @@ cmcPhotos = function(box, r, blok){
   cmfVersiesLaad(r, acts);
 };
 /* ---------- eerdere versies van een kaartfoto: bekijken naast de foto van nu, en terugzetten ---------- */
-function cmfVersiesKan(){ return typeof Android.masterPhotoVersies === 'function'; }
-function cmfControleTekst(){ return cmfVersiesKan() ? t('Controleer wat er verandert. Bewaren vervangt de foto; de foto van nu blijft bewaard bij Eerdere versies, zodat je terug kunt.') : t('Controleer wat er verandert. Bewaren vervangt de foto.'); }
+function cmfControleTekst(){ return t('Controleer wat er verandert. Bewaren vervangt de foto; de foto van nu blijft bewaard bij Eerdere versies, zodat je terug kunt.'); }
 function cmfVersiesLaad(r, acts){
-  if (!cmfVersiesKan() || !cmOpen()) return;
+  if (!cmOpen()) return;
   cmRequest('masterPhotoVersies', [r.id], out => {
     if (cmc.rec?.id !== r.id || !acts.isConnected) return;
     const lijst = ['front', 'back'].flatMap(side => (out[side] || []).map(v => ({ side, n: v.n, t: v.t })));
@@ -138,7 +134,7 @@ async function cmfFoto(side){
   return cmc.fotos[side] || '';
 }
 async function cmfBewerk(side, ops){
-  const r = cmc.rec; if (!cmOpen() || cm.mutating || !r || !cmfKan()) return;
+  const r = cmc.rec; if (!cmOpen() || cm.mutating || !r) return;
   const src = await cmfFoto(side); if (!src || cmc.rec !== r) return;
   cmTouch();
   const res = await fotoBewerk({ src, bron: 'stam', titel: side === 'front' ? t('Voorkant bewerken') : t('Achterkant bewerken'), knop: t('Bewaren'),
@@ -155,7 +151,7 @@ function cmfToepassen(r, side, ops){
 /* Na een nieuwe kaartfoto: welke kant(en) een voorstel mogen krijgen (alleen dit document, kort daarna) */
 const cmfNa0 = cmiPhotoAfterUnlock;
 cmiPhotoAfterUnlock = function(photo){
-  if (photo && !photo.error && photo.saved && photo.id && cmfKan() && fobVoorstelAan())
+  if (photo && !photo.error && photo.saved && photo.id && fobVoorstelAan())
     cmc.fbNa = { id: photo.id, zijden: photo.side === 'front' || photo.side === 'back' ? [photo.side] : ['front', 'back'], tot: Date.now() + 5 * 60000 };
   return cmfNa0(photo);
 };
@@ -188,7 +184,7 @@ function fbVormVoorstel(v){ return !!v && v.redenen.some(x => x === 'bijsnijden'
 function cmfWeg(side){ const k = $('#cmf-' + side); if (k) k.remove(); }
 /* Ook op het bewerkscherm (blok Foto's): per kant een knop zodra de foto getoond is */
 async function cmiPhotoBewerk(side){
-  if (!cmfKan() || !cmiPhotoCanChange()) return;
+  if (!cmiPhotoCanChange()) return;
   const r = cm.edit, src = $('#cmi-' + side + '-image').getAttribute('src'); if (!src || !r.images?.[side]) return;
   cmTouch();
   const res = await fotoBewerk({ src, bron: 'stam', titel: side === 'front' ? t('Voorzijde bewerken') : t('Achterzijde bewerken'), knop: t('Bewaren'),
@@ -197,7 +193,7 @@ async function cmiPhotoBewerk(side){
   cmBusy(true);
   cmRequest('masterPhotoBewerk', [r.id, r.revision, side, JSON.stringify(res.ops)], out => { cmBusy(false); r.revision = out.revision; cmiEditor(); if (!cmi.show) cmiPhotoShow(); cmNote(t('Kaartfoto bewerkt.')); });
 }
-function cmfKnoppen(){ for (const side of ['front', 'back']) { const b = document.getElementById(['cmi', side, 'bewerk'].join('-')), z = document.getElementById(['cmi', side, 'zoom'].join('-')); const weg = z ? z.hidden || !cmfKan() : true; if (b && b.hidden !== weg) b.hidden = weg; } } // alleen bij verschil: anders roept de waarnemer zichzelf eindeloos aan
+function cmfKnoppen(){ for (const side of ['front', 'back']) { const b = document.getElementById(['cmi', side, 'bewerk'].join('-')), z = document.getElementById(['cmi', side, 'zoom'].join('-')); const weg = z ? z.hidden : true; if (b && b.hidden !== weg) b.hidden = weg; } } // alleen bij verschil: anders roept de waarnemer zichzelf eindeloos aan
 if ($('#cmi-photos')) new MutationObserver(cmfKnoppen).observe($('#cmi-photos'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 const cmfClear0 = cmClearCentral;
 cmClearCentral = function(){ if (fbAan() && fb.opts.bron === 'stam') fbSluit(null); cmc.fbNa = null; return cmfClear0.apply(this, arguments); };
@@ -207,7 +203,6 @@ function fbCanvas(src){
 }
 
 /* ---------- ID-kopie: bijsnijden en rechtzetten per pagina; bij een nieuwe pagina meteen een voorstel ---------- */
-function idfKan(){ return typeof Android.idCopyPreviewBewerkt === 'function'; }
 const idfPreview0 = window.onIdCopyPreview;
 window.onIdCopyPreview = function(r){
   if (r && r.bron) { const w = idc.bronWacht; if (w && r.volg === w.volg) { idc.bronWacht = null; w.klaar(r.error || r.session !== idc.session || r.revision !== idc.revision ? '' : r.image); } return; }
@@ -219,7 +214,7 @@ window.onIdCopyPreview = function(r){
   }
   idfPreview0(r);
   const p = idc.pages[idc.page];
-  if (!r || r.error || !p || !idfKan() || !fobVoorstelAan() || p.ops || p.auto !== undefined || r.page !== idc.page) return;
+  if (!r || r.error || !p || !fobVoorstelAan() || p.ops || p.auto !== undefined || r.page !== idc.page) return;
   p.auto = false; p.autoBezig = true; // velden zoeken wacht tot duidelijk is of de pagina nog bijgesneden wordt
   idfVoorstel0(p, r.image).then(toegepast => toegepast, () => false).then(toegepast => { p.autoBezig = false; if (!toegepast && typeof idCopyHerkenStart === 'function') idCopyHerkenStart(); });
 };
@@ -238,7 +233,7 @@ function idfBron(p){
   return new Promise(klaar => { const volg = ++idc.volg; idc.bronWacht = { volg, klaar }; Android.idCopyPreviewBewerkt(idc.revision, idc.page, p.turn, '', volg, true); setTimeout(() => { if (idc.bronWacht && idc.bronWacht.volg === volg) { idc.bronWacht = null; klaar(''); } }, 20000); });
 }
 async function idCopyBewerk(){
-  const p = idc.pages[idc.page]; if (idc.busy || idc.loading || !idc.meta || !p || !idfKan()) return;
+  const p = idc.pages[idc.page]; if (idc.busy || idc.loading || !idc.meta || !p) return;
   const rev = idc.revision, page = idc.page;
   idc.busy = true; idCopyControls(); uiWachtTekst($('#id-status'), t('Pagina laden…'));
   const src = await idfBron(p); idc.busy = false; idCopyControls(); $('#id-status').textContent = '';
@@ -254,7 +249,7 @@ const idfControls0 = idCopyControls;
 idCopyControls = function(){
   idfControls0();
   const b = $('#id-bewerk'); if (!b) return;
-  b.hidden = !idfKan(); b.disabled = idc.busy || idc.loading || !idc.meta;
+  b.hidden = false; b.disabled = idc.busy || idc.loading || !idc.meta;
 };
 const idfReset0 = idCopyReset;
 idCopyReset = function(){ if (fbAan() && fb.opts.bron === 'id') fbSluit(null); idc.bronWacht = null; return idfReset0.apply(this, arguments); };

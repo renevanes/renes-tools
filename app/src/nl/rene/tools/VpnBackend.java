@@ -2,7 +2,6 @@ package nl.rene.tools;
 
 import android.content.pm.PackageManager;
 import android.net.VpnService;
-import android.os.Build;
 
 import java.net.InetAddress;
 
@@ -98,7 +97,7 @@ interface VpnBackend {
             if (p.addresses.isEmpty()) throw new Exception("De server gaf geen adres (ifconfig)");
             for (WgConfig.Cidr c : p.addresses) b.addAddress(InetAddress.getByAddress(c.addr), c.prefix);
             for (WgConfig.Cidr c : p.routes) b.addRoute(InetAddress.getByAddress(c.network()), c.prefix);
-            if (Build.VERSION.SDK_INT >= 33) for (WgConfig.Cidr c : p.excluded)
+            for (WgConfig.Cidr c : p.excluded)
                 try { b.excludeRoute(new android.net.IpPrefix(InetAddress.getByAddress(c.network()), c.prefix)); } catch (Exception ignored) { }
             for (String d : p.dns) b.addDnsServer(InetAddress.getByAddress(WgConfig.ip(d)));
             for (String d : p.domains) b.addSearchDomain(d);

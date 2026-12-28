@@ -128,7 +128,7 @@ function aiRenderMain(){
   // Zonder taalmodel kan het gesprek wel: vragen over de instellingen van de app (zie 59-assistent-instellingen.js)
   $('#ai-chat').style.display = '';
   $('#ai-new').style.display = ok ? '' : 'none';
-  const tb = $('#ai-talk-btn'); if (tb) tb.style.display = aiTalkCan() ? '' : 'none';
+  const tb = $('#ai-talk-btn'); if (tb) tb.style.display = '';
   $('#ai-in').placeholder = ok ? 'Vraag iets…' : 'Vraag iets over de instellingen van de app…';
   if (typeof aiMcpKnop === 'function') aiMcpKnop();
   if (!ok) {
@@ -140,7 +140,7 @@ function aiRenderMain(){
     $('#ai-sugg').innerHTML = '<p class="note" style="margin:0 4px 8px">Ook zonder taalmodel kun je opdrachten geven, vragen stellen over je eigen gegevens en over de instellingen van de app, bijvoorbeeld:</p>' +
       AI_SET_SUGG.map((s, i) => '<button class="chip" onclick="aiSetSugg(' + i + ')">' + esc(s) + '</button>').join('') +
       '<button class="chip new" onclick="show(\'aizeggen\')">' + uiIcon('mic') + esc(t('Wat kan ik zeggen?')) + '</button>' +
-      (aiTalkCan() ? '<button class="chip" onclick="aiTalkStart()">' + uiIcon('mic') + 'Start een gesprek</button>' : '');
+      ('<button class="chip" onclick="aiTalkStart()">' + uiIcon('mic') + 'Start een gesprek</button>');
     aiSendBtn();
     return;
   }
@@ -150,7 +150,7 @@ function aiRenderMain(){
   n.classList.toggle('on', !!aiSt.notes); n.setAttribute('aria-checked', aiSt.notes ? 'true' : 'false');
   const kop = typeof aiMcpNu === 'function' ? aiMcpNu() : null;
   $('#ai-sugg').innerHTML = (kop ? '<p class="note aisugh" translate="no">' + esc(t('Elke vraag in dit gesprek gaat naar {naam}. Opdrachten en vragen over je eigen gegevens blijven op je telefoon als Tools ze herkent.', { naam: mcIn(kop) })) + '</p>' : '<p class="note aisugh">Wat ik kan: vragen beantwoorden, je eigen gegevens bekijken (alleen wat je aanzet), en dingen voor je klaarzetten, altijd pas na jouw tik. Alles blijft op je telefoon, tenzij je zelf een koppeling of internet gebruikt.</p>') +
-    AI_SUGG.filter(s => (!s[2] || aiReady('zoek') && !SOLO) && (s[3] !== 'gesprek' || aiTalkCan())).map(s => '<button class="chip' + (s[3] ? ' new' : '') + '" onclick="aiSugg(' + AI_SUGG.indexOf(s) + ')">' + (s[3] === 'gesprek' ? uiIcon('mic') : '') + esc(t(s[0])) + '</button>').join('') +
+    AI_SUGG.filter(s => (!s[2] || aiReady('zoek') && !SOLO)).map(s => '<button class="chip' + (s[3] ? ' new' : '') + '" onclick="aiSugg(' + AI_SUGG.indexOf(s) + ')">' + (s[3] === 'gesprek' ? uiIcon('mic') : '') + esc(t(s[0])) + '</button>').join('') +
     '<button class="chip new" onclick="show(\'aizeggen\')">' + uiIcon('mic') + esc(t('Wat kan ik zeggen?')) + '</button>';
   aiSendBtn();
 }
@@ -589,7 +589,7 @@ function aiRenderSet(){
   const w = $('#ais-wifi'); w.classList.toggle('on', !!aiSt.wifiOnly); w.setAttribute('aria-checked', aiSt.wifiOnly ? 'true' : 'false');
   aisRenderVoice(); aicRender(); aiRenderData(); aisDelenRender();
   // Modellen beheren (alleen nog hier, niet meer los bij Instellingen): korte stand in de rij
-  if (current === 'aiset' && typeof Android.modelsState === 'function' && typeof mdSummary === 'function') { const e = $('#ai-sum-models'); if (e) e.textContent = mdSummary(rdJson(Android.modelsState(), {})); }
+  if (current === 'aiset' && typeof mdSummary === 'function') { const e = $('#ai-sum-models'); if (e) e.textContent = mdSummary(rdJson(Android.modelsState(), {})); }
   const ix = aiSt.index, box = $('#ais-index');
   if (!ix || !aiReady('zoek')) { box.innerHTML = ''; return; }
   const busy = ix.busy || aiIdx.busy;
@@ -739,7 +739,7 @@ function aiMic(){
   Android.vibrate(15); aiMicUi(); aiWaveDraw(); aiVSay('Luisteren. Tik op het vinkje als je klaar bent, of op het kruisje om te annuleren.');
   let n = 0;
   const tick = () => {
-    const o = typeof Android.aiVoiceLive === 'function' ? rdJson(Android.aiVoiceLive(), {}) : { state: Android.aiVoiceState(), ms: Android.voiceElapsed() };
+    const o = rdJson(Android.aiVoiceLive(), {});
     const st = o.state || Android.aiVoiceState();
     // Stopte de opname vanzelf (na 5 minuten: dan wordt er uitgeschreven; of de app ging even weg: dan is hij weg)?
     if (aiRec && st === 'working') { clearInterval(aiRecT); aiRec = false; aiVoiceBusy = true; aiVState('Uitschrijven…'); aiVSay('Uitschrijven'); aiMicUi(); return; }
@@ -874,7 +874,7 @@ function aicRender(){
   sum('model', (ready.length ? (chat && chat.state === 'ready' ? chat.label : ready[0].label) : t('Nog geen model gedownload')) + (nieuw ? ' · ' + t('nieuw model beschikbaar') : ''));
   sum('answer', [AIC_LABEL.style[c.style], AIC_LABEL.creative[c.creative], AIC_LABEL.lang[c.lang]].filter(Boolean).map(x => t(x)).join(' · '));
   sum('pers', c.about && c.instr ? t('Over mij en eigen instructies ingevuld') : c.about ? t('Over mij ingevuld') : c.instr ? t('eigen instructies ingevuld') : t('Nog niets ingevuld'));
-  const v = typeof Android.aiVoiceInfo === 'function' ? rdJson(Android.aiVoiceInfo(), {}) : {};
+  const v = rdJson(Android.aiVoiceInfo(), {});
   sum('voice', t(v.model ? 'Spraakmodel klaar' : 'Nog geen spraakmodel') + (v.send === true ? ' · ' + t('meteen versturen') : '') + (aiSt.speakVoice ? ' · ' + t('antwoord voorlezen') : '') + ' · ' + t('gesprek: {s} s stilte', { s: fmtNum((+c.talkSilence || 1300) / 1000, { maximumFractionDigits: 3 }) }));
   const zoek = (aiSt.models || []).find(m => m.id === 'zoek') || {};
   sum('search', zoek.state === 'ready' ? (aiSt.index && aiSt.index.items ? t('{n} bronnen in de zoekindex', { n: aiSt.index.items }) : tc('status', 'Klaar')) : t('Nog niet gedownload'));
@@ -985,8 +985,8 @@ const AI_ACT = {
   agenda: { icon: 'calendar', label: 'In je agenda zetten', btn: 'Agenda openen', done: 'Naar je agenda gestuurd' }
 };
 function aiActLabel(a){ return (AI_ACT[a.type] || AI_ACT.notitie).label; }
-/* Een afspraak gaat (met een app die het kan) rechtstreeks in de Agenda van Tools, anders naar de agenda-app */
-function aiActTools(a){ return a.type === 'agenda' && (a.via === 'tools' || (a.via !== 'app' && typeof aiAgKan === 'function' && aiAgKan())); }
+/* Een afspraak gaat rechtstreeks in de Agenda van Tools; staat Agenda uit (Toepassingen), dan naar de agenda-app */
+function aiActTools(a){ return a.type === 'agenda' && (a.via === 'tools' || (a.via !== 'app' && aiAgKan())); }
 function aiActFmt(tt, allDay){
   const d = new Date(tt);
   return allDay ? fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + t('(hele dag)')

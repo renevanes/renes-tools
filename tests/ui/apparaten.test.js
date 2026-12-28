@@ -105,7 +105,7 @@ const { chromium } = require('playwright');
     const ll = await pg.textContent('#ap-lan-list');
     ok(ll.includes('FRITZ!Box 7590') && ll.includes('Woonkamer') && ll.includes('HP ENVY 6000') && ll.includes('NAS-ZOLDER') && ll.includes('192.168.1.77'), 'router, Chromecast, printer, NAS en een onbekend adres');
     ok((await pg.textContent('#ap-lan-list .ap-row[data-k="l:b:nas-zolder"]')).includes('nieuw') && (await pg.textContent('#ap-lan-st')).includes('1 nieuw'), 'nieuw apparaat valt op');
-    ok((await pg.textContent('#ap-lan-foot')).includes('Android vanaf versie 10 verborgen') && (await pg.textContent('#ap-lan-foot')).includes('192.168.1.37/24'), 'eerlijk over MAC-adressen, eigen subnet genoemd');
+    ok((await pg.textContent('#ap-lan-foot')).includes('houdt Android verborgen') && (await pg.textContent('#ap-lan-foot')).includes('192.168.1.37/24'), 'eerlijk over MAC-adressen, eigen subnet genoemd');
     await pg.click('#ap-lan-list .ap-row[data-k="l:b:nas-zolder"]'); await pg.waitForTimeout(150);
     ok(!(await pg.isVisible('#apd-find')) && (await pg.textContent('#apd-info')).includes('Gedeelde map') && (await pg.textContent('#apd-info')).includes('192.168.1.40'), 'detail op het netwerk: diensten, IP, geen Bluetooth-zoeken');
     await pg.click('#apd-acts button'); await pg.waitForTimeout(100); await pg.fill('#modal-input', 'NAS zolder'); await pg.click('#modal-ok'); await pg.waitForTimeout(150);

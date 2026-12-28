@@ -16,7 +16,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -77,7 +76,7 @@ public class AutoActions extends JobService {
                     if (TracksService.running) return true;
                     if (!Auto.bgLocOk(c) && !MainActivity.visible) return false; // Android weigert dan vanaf de achtergrond: vragen
                     Intent i = new Intent(c, TracksService.class).setAction(TracksService.ACTION_START);
-                    if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+                    c.startForegroundService(i);
                     return true;
                 }
                 case "track_stop": {
@@ -105,7 +104,7 @@ public class AutoActions extends JobService {
                     Intent i = new Intent(c, RedialService.class).setAction(RedialService.ACTION_START)
                             .putExtra("number", r.optString("number")).putExtra("name", r.optString("numberName"))
                             .putExtra("attempts", 10).putExtra("interval", 10).putExtra("stopWhenAnswered", true);
-                    if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+                    c.startForegroundService(i);
                     return true;
                 }
                 default: return true;
@@ -140,13 +139,13 @@ public class AutoActions extends JobService {
         Auto.channel(c);
         Intent openNote = new Intent(c, MainActivity.class).putExtra("open", "note:" + n.optString("id"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).setData(android.net.Uri.fromParts("autonote", n.optString("id"), null));
-        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, Auto.CHANNEL)) : new Notification.Builder(c);
+        Notification.Builder nb = new Notification.Builder(c, NotifCenter.ch(c, Auto.CHANNEL));
         String title = shown.isEmpty() ? Taal.t(c, "Notitie") : shown;
         Taal.keep(nb, Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT); // titel en items van de notitie zijn van Rene
         nb.setSmallIcon(R.drawable.ic_notif).setContentTitle(title + (open > 0 ? " · " + Taal.t(c, "{n} open", "n", open) : ""))
                 .setContentText(text.split("\n")[0]).setStyle(new Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, Auto.notifId(r.optString("id")) * 2, openNote, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        if (Build.VERSION.SDK_INT >= 26) nb.setTimeoutAfter(3 * 60 * 60_000L);
+        nb.setTimeoutAfter(3 * 60 * 60_000L);
         Auto.post(c, Auto.notifId(r.optString("id")), nb.build());
     }
 
@@ -189,7 +188,7 @@ public class AutoActions extends JobService {
             String id = r.optString("id");
             now.add(id);
             try {
-                if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, timeOp(c, id));
+                if (!am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, timeOp(c, id));
                 else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, timeOp(c, id));
             } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, timeOp(c, id)); }
         }

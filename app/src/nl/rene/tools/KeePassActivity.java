@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.app.KeyguardManager;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -57,11 +56,11 @@ public final class KeePassActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        if (b != null || Build.VERSION.SDK_INT < 26) { finish(); return; }
+        if (b != null) { finish(); return; }
         en = getIntent().getBooleanExtra("en", false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        setRecentsScreenshotEnabled(false);
         keyUri = onthouden();
         // Vanuit de wachtwoordmanager (die net ontgrendelde): niet nog een keer de schermvergrendeling.
         if (WachtwoordVrijgave.neem(getIntent().getStringExtra("pas"), SystemClock.elapsedRealtime()) && secure()) { terugOk = true; ontgrendeld(); }
@@ -219,20 +218,15 @@ public final class KeePassActivity extends Activity {
         root.setBackgroundColor(bg);
         root.setFocusableInTouchMode(true);
         root.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        if (Build.VERSION.SDK_INT >= 29) root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
+        root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets e = insets.getInsets(android.view.WindowInsets.Type.systemBars()
-                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
-                v.setPadding(e.left, e.top, e.right, e.bottom);
-                return android.view.WindowInsets.CONSUMED;
-            }
-            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
+            android.graphics.Insets e = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+            v.setPadding(e.left, e.top, e.right, e.bottom);
+            return android.view.WindowInsets.CONSUMED;
         });
         getWindow().getDecorView(); // eerst het venster maken: anders gaf getInsetsController() op sommige telefoons een NullPointerException
-        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+        if (getWindow().getInsetsController() != null) {
             int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                      | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
             getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : mask, mask);

@@ -13,7 +13,7 @@ timeout 30 adb shell am force-stop nl.rene.tools.play
 # zoals na toesteloverdracht. Geen toegang tot een gebruikersapparaat of echte gegevens.
 # adb root start adbd opnieuw; dat meldt soms "unable to connect for root: closed" terwijl het wel lukte. Kijk dus
 # zelf of de shell root is, en probeer het anders nog eens.
-# Elke adb-aanroep hier heeft een tijdslimiet: na het herstarten van adbd bleef `adb root` of `adb shell` op API 24 soms
+# Elke adb-aanroep hier heeft een tijdslimiet: na het herstarten van adbd bleef `adb root` of `adb shell` soms
 # eeuwig hangen (14-12 en 15-12: de taak liep tegen de limiet van 70 minuten). Lukt het niet, dan de verbinding opnieuw
 # opbouwen (adb reconnect, en bij de laatste pogingen de adb-server zelf).
 root_ok() { [ "$(timeout 20 adb shell id -u 2>/dev/null | tr -d '\r')" = 0 ]; }

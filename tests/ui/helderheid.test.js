@@ -42,9 +42,6 @@ const { chromium } = require('playwright');
     // De assistent: aanzetten bewaart en meldt geen fout
     const reg = await pg.evaluate(() => { const e = SET_REG.find(x => x.id === 'weergave.helderheid'); Android._hh.aan = false; const r = e.set('aan'); return { r, aan: Android._hh.aan }; });
     ok(reg.r === '' && reg.aan === true, 'assistent: aanzetten lukt zonder foutzin');
-    // Een oudere app zonder de brugfunctie: geen kaart
-    await pg.evaluate(() => { window._hhB = Android.helderheid; Android.helderheid = undefined; hhRender(); });
-    ok(!(await pg.isVisible('#st-hh')), 'oudere app: de kaart blijft weg');
     await pg.evaluate(() => { Android.helderheid = window._hhB; Android._hh.kan = false; hhRender(); });
     ok(!(await pg.isVisible('#st-hh')), 'Play-versie (kan niet): de kaart blijft weg');
     await pg.close();

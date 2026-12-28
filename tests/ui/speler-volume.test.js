@@ -1,5 +1,5 @@
 // Volumeschuif in de grote speler: van de telefoon (met Fijner volume in de fijne stappen), van de Chromecast tijdens
-// casten, de volumeknoppen zetten hem mee, en een oudere app zonder deze brugfunctie.
+// casten; de volumeknoppen zetten hem mee.
 const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
@@ -95,15 +95,6 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok(await pg.evaluate(() => Android._spelerOpen === false), 'spelerOpenZet(false) bij sluiten');
     await pg.close();
 
-    // Oudere app zonder telefoonVolume: geen schuif zonder Chromecast
-    const oud = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
-    oud.on('pageerror', e => errs.push(e.message));
-    await oud.goto(URL); await oud.waitForTimeout(300);
-    await oud.evaluate(() => { delete Android.telefoonVolume; const f = Android._pcFeed('https://feeds.example.org/vandaag'); Android.podPlay(JSON.stringify({ ep: f.items[3], pod: f.pod })); pcPoll(true); });
-    await oud.waitForFunction(() => pcSt.ep, null, { timeout: 5000 });
-    await oud.evaluate(() => plOpen()); await oud.waitForTimeout(300);
-    ok(!(await oud.isVisible('#pl-vol')), 'oudere app: geen schuif');
-    await oud.close();
   }
   console.log('errors', errs);
   await b.close();

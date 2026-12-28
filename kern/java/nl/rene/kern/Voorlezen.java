@@ -4,7 +4,6 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -204,17 +203,12 @@ public final class Voorlezen {
     private static boolean focus(boolean on, int gebruik) {
         try {
             AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
-            if (Build.VERSION.SDK_INT >= 26) {
-                if (on) {
-                    focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                            .setAudioAttributes(new AudioAttributes.Builder().setUsage(gebruik).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                            .setOnAudioFocusChangeListener(FOCUS, h()).build();
-                    if (am.requestAudioFocus(focusReq) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { focusReq = null; return false; }
-                } else if (focusReq != null) { am.abandonAudioFocusRequest(focusReq); focusReq = null; }
-            } else {
-                if (on) return am.requestAudioFocus(FOCUS, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-                else am.abandonAudioFocus(FOCUS);
-            }
+            if (on) {
+                focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                        .setAudioAttributes(new AudioAttributes.Builder().setUsage(gebruik).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        .setOnAudioFocusChangeListener(FOCUS, h()).build();
+                if (am.requestAudioFocus(focusReq) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { focusReq = null; return false; }
+            } else if (focusReq != null) { am.abandonAudioFocusRequest(focusReq); focusReq = null; }
         } catch (Throwable ignored) { }
         return true;
     }

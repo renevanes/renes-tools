@@ -88,11 +88,6 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { closeSheet(); belGevraagd.podcast = 0; Android._pc.st.belVraag = Date.now() - 60000; pcPoll(false); }); await pg.waitForTimeout(60);
     ok(!(await items()).length, 'een oude weigering: geen vraag');
 
-    // Een oudere app zonder deze functies
-    await pg.evaluate(() => { Android.bellenStaat = undefined; belNu = null; }); await menu();
-    ok(!(await tegel(NAAM)), 'oudere app: geen keuze');
-    await pg.evaluate(() => { closeSheet(); plClose(); show('podsetspelen'); }); await pg.waitForTimeout(150);
-    ok(await pg.evaluate(() => $('#ps-bel').hidden && $('#ps-belander').hidden), 'oudere app: geen kaarten');
     await pg.close();
   }
   await b.close();

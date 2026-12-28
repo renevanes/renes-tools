@@ -132,7 +132,7 @@ public final class WachtwoordenActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        if (b != null || Build.VERSION.SDK_INT < 26) { finish(); return; }
+        if (b != null) { finish(); return; }
         en = getIntent().getBooleanExtra("en", false);
         authNu = getIntent().getBooleanExtra("auth", false);
         // Tot de kluis er staat: de kleur van het thema, en als losse app het pictogram van de tool (wens van Rene, 27-12-2026:
@@ -142,11 +142,9 @@ public final class WachtwoordenActivity extends Activity {
         balken();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        if (Build.VERSION.SDK_INT >= 33) {
-            setRecentsScreenshotEnabled(false);
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                    (android.window.OnBackInvokedCallback) this::terugKnop);
-        }
+        setRecentsScreenshotEnabled(false);
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                (android.window.OnBackInvokedCallback) this::terugKnop);
         KeyguardManager km = getSystemService(KeyguardManager.class);
         Intent confirm = km == null || !km.isDeviceSecure() ? null
                 : km.createConfirmDeviceCredentialIntent(naam(), authNu ? tr("Ontgrendel je telefoon voor je codes", "Unlock your phone for your codes")
@@ -477,8 +475,8 @@ public final class WachtwoordenActivity extends Activity {
 
     // ---------- opbouw ----------
 
-    /** Een kop voor TalkBack (pas vanaf Android 9; dit venster draait vanaf Android 8). */
-    static void kopje(View v) { if (Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true); }
+    /** Een kop voor TalkBack. */
+    static void kopje(View v) { v.setAccessibilityHeading(true); }
 
     int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -498,7 +496,7 @@ public final class WachtwoordenActivity extends Activity {
     private void balken() {
         boolean dark = Thema.dark(this);
         getWindow().getDecorView(); // eerst het venster maken: anders gaf getInsetsController() op sommige telefoons een NullPointerException
-        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+        if (getWindow().getInsetsController() != null) {
             int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                      | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
             getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : mask, mask);
@@ -516,17 +514,12 @@ public final class WachtwoordenActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
         root.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        if (Build.VERSION.SDK_INT >= 29) root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
+        root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets e = insets.getInsets(android.view.WindowInsets.Type.systemBars()
-                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
-                v.setPadding(e.left, e.top, e.right, e.bottom);
-                return android.view.WindowInsets.CONSUMED;
-            }
-            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
+            android.graphics.Insets e = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+            v.setPadding(e.left, e.top, e.right, e.bottom);
+            return android.view.WindowInsets.CONSUMED;
         });
         balken();
         setContentView(root);

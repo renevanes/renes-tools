@@ -6,7 +6,6 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -654,7 +653,7 @@ final class FacturenIndeling {
             String tekst = Taal.tn(c, facturen, "Eén factuur uit je mail staat nu bij zijn eigen leverancier.", "{n} facturen uit je mail staan nu bij hun eigen leverancier.")
                     + (leveranciers > 0 ? " " + Taal.tn(c, leveranciers, "Er is één nieuwe leverancier bij gekomen.", "Er zijn {n} nieuwe leveranciers bij gekomen.") : "")
                     + " " + Taal.t(c, "Kijk even of het klopt.");
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, Facturen.CHANNEL)) : new Notification.Builder(c);
+            Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, Facturen.CHANNEL));
             Intent i = new Intent(c, MainActivity.class).putExtra("open", "facturen").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             int nr = 4398;
             Taal.keep(b, Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT);

@@ -19,7 +19,6 @@ import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.BatteryManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -416,12 +415,7 @@ public final class SleepService extends Service {
         try {
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             saver = pm.isPowerSaveMode();
-            if (Build.VERSION.SDK_INT >= 29) hot = pm.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
-            else {
-                // Oudere Android: de temperatuur van de accu (in tienden van een graad), warm vanaf 40 °C
-                Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-                hot = b != null && b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) >= 400;
-            }
+            hot = pm.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
         } catch (Throwable ignored) { }
         return SleepTalk.directWait(SleepTalk.directWhen(this), SleepTalk.directBat(this), bat[1] == 1, bat[0], inCall, hot, saver);
     }
@@ -469,21 +463,19 @@ public final class SleepService extends Service {
 
     private Notification build() {
         boolean quiet = SleepTalk.quiet(this);
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (quiet) quietChannel(this);
-            else {
-                NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(this, "Slaappraat"), NotificationManager.IMPORTANCE_LOW);
-                ch.setDescription("Zichtbaar zolang Slaappraat luistert of uitschrijft, met een stopknop; 's ochtends wat er gehoord is");
-                ch.setShowBadge(false);
-                nm.createNotificationChannel(ch);
-            }
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (quiet) quietChannel(this);
+        else {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(this, "Slaappraat"), NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("Zichtbaar zolang Slaappraat luistert of uitschrijft, met een stopknop; 's ochtends wat er gehoord is");
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
         }
         Intent open = new Intent(this, MainActivity.class).putExtra("open", "sleep").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent content = PendingIntent.getActivity(this, NOTIFICATION, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stopI = PendingIntent.getService(this, NOTIFICATION, new Intent(this, SleepService.class).setAction("stop"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, quiet ? CHANNEL_QUIET : CHANNEL) : new Notification.Builder(this);
-        if (Build.VERSION.SDK_INT >= 31 && !quiet) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        Notification.Builder b = new Notification.Builder(this, quiet ? CHANNEL_QUIET : CHANNEL);
+        if (!quiet) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         if (quiet) quietStyle(b); // niet op het vergrendelscherm, zonder tijdteller (hoe groot bepaalt Android)
         boolean tx = "uitschrijven".equals(phase);
         if ("proef".equals(phase)) return b.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Slaappraat: proef van 30 seconden")
@@ -504,7 +496,6 @@ public final class SleepService extends Service {
      * voorgrondmelding op minimaal zelf op Laag; wat je daarna zelf in Android instelt (bijv. Minimaliseren) blijft staan.
      */
     static void quietChannel(android.content.Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         try {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             if (nm.getNotificationChannel(CHANNEL_QUIET) != null) return;
@@ -524,7 +515,7 @@ public final class SleepService extends Service {
     }
 
     /** Altijd type microfoon (ook tijdens het uitschrijven): geen dagelijkse tijdslimiet zoals bij dataSync. */
-    private boolean goForeground() { return Fg.start(this, NOTIFICATION, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE, 30); }
+    private boolean goForeground() { return Fg.start(this, NOTIFICATION, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE); }
 
     private void notifyNow() {
         if (destroyed || phase.isEmpty()) return; // nooit een melding van een ronde die al voorbij is
@@ -538,7 +529,7 @@ public final class SleepService extends Service {
             Intent open = new Intent(this, MainActivity.class).putExtra("open", "sleep").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent content = PendingIntent.getActivity(this, NOTIFICATION + 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             String ch = NotifCenter.ch(this, CHANNEL);
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, ch) : new Notification.Builder(this);
+            Notification.Builder b = new Notification.Builder(this, ch);
             Notification nn = b.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Slaappraat")
                     .setContentText(heard + " keer iets gehoord vannacht. Tik om te kijken.").setAutoCancel(true).setContentIntent(content).build();
             getSystemService(NotificationManager.class).notify(NOTIFICATION + 1, Taal.n(this, nn));

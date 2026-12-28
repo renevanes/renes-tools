@@ -103,19 +103,19 @@ $AAPT2 compile --dir app/res -o $B/res.zip
 $AAPT2 link --proto-format -I "$ANDROID_JAR" --manifest $B/AndroidManifest.xml -A $B/assets \
   --rename-manifest-package "$PAKKET" \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-  --min-sdk-version 24 --target-sdk-version 36 \
+  --min-sdk-version 33 --target-sdk-version 36 \
   --java $B/gen -o $B/base-proto.apk $B/res.zip
 
 # 5. Java -> dex
 run javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR:$BT/core-lambda-stubs.jar" \
   -classpath "$VOICE_CP:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d $B/classes $(find $B/src $B/gen -name '*.java') || { echo "javac mislukt"; exit 1; }
-run java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "$ANDROID_JAR" \
+run java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 33 --lib "$ANDROID_JAR" \
   --output $B/dex app/ocr/tesseract4android.jar "${VOICE_JARS[@]}" "${KEEPASS_JARS[@]}" $(find $B/classes -name '*.class') || { echo "d8 mislukt"; exit 1; }
 
 # 6. Module samenstellen: manifest/, dex/, res/, assets/, lib/, resources.pb
 (cd $B/module && unzip -q ../base-proto.apk && mkdir -p manifest dex && mv AndroidManifest.xml manifest/ && cp ../dex/classes*.dex dex/)
 # Offline OCR is ook beschikbaar in de Play-app zonder de zware AI-programma's.
-for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+for abi in arm64-v8a x86_64; do
   mkdir -p "$B/module/lib/$abi"
   cp "app/lib/$abi/"{libjpeg,libleptonica,libpngx,libtesseract}.so "$B/module/lib/$abi/"
 done

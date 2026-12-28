@@ -12,7 +12,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -50,7 +49,7 @@ final class Reminders {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         try {
-            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op(c, rid));
+            if (!am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op(c, rid));
             else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op(c, rid));
         } catch (SecurityException e) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, op(c, rid));
@@ -228,14 +227,12 @@ final class Reminders {
     }
 
     static void show(Context c, String rid, String note, String title, long nxt) {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, Taal.t(c, "Herinneringen"), NotificationManager.IMPORTANCE_HIGH));
-        }
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, Taal.t(c, "Herinneringen"), NotificationManager.IMPORTANCE_HIGH));
         Intent open = new Intent(c, MainActivity.class).putExtra("open", "note:" + note).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .setData(android.net.Uri.fromParts("note", rid, null));
         PendingIntent pi = PendingIntent.getActivity(c, 6000 + (rid.hashCode() & 0xffff), open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+        Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
         String sub = nxt > 0 ? Taal.t(c, "Volgende keer: {wanneer}", "wanneer", Regio.fmt(c, "EEE d MMM HH:mm", nxt)) : Taal.t(c, "Herinnering uit je notities");
         Taal.keep(b, Notification.EXTRA_TITLE, Notification.EXTRA_TEXT); // de tekst van de herinnering is van Rene; sub staat al vertaald
         b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title.isEmpty() ? Taal.t(c, "Herinnering") : title)
@@ -244,7 +241,6 @@ final class Reminders {
                 .addAction(new Notification.Action.Builder(null, "Over 10 min", action(c, ACTION_SNOOZE, rid, note, title, 10)).build())
                 .addAction(new Notification.Action.Builder(null, "Over 1 uur", action(c, ACTION_SNOOZE, rid, note, title, 60)).build())
                 .addAction(new Notification.Action.Builder(null, "Klaar", action(c, ACTION_DONE, rid, note, title, 0)).build());
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
         NotifCenter.post(c, notifId(rid), b.build());
     }
 

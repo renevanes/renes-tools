@@ -9,17 +9,13 @@ for(const colorScheme of ['light','dark']){
   await p.evaluate(()=>show('settings'));assert.equal(await p.textContent('#st-sum-scherm'),'Overal afgeschermd');
   await p.click('#st-scherm');assert.equal(await p.evaluate(()=>current),'setscherm');
   for(const s of ['idkopie','stamgegevens','bank'])assert.equal(await p.getAttribute('#sa-'+s,'aria-checked'),'false');
-  assert.equal(await p.textContent('#sa-bank-st'),'Afgeschermd');assert.equal(await p.isVisible('#sa-oud'),false);
+  assert.equal(await p.textContent('#sa-bank-st'),'Afgeschermd');
   await p.click('#sa-bank');assert.equal(await p.evaluate(()=>Android._sa.bank),false,'eerst een vraag');
   await p.getByRole('button',{name:'Toestaan',exact:true}).click();assert.equal(await p.evaluate(()=>Android._sa.bank),true);
   assert.equal(await p.getAttribute('#sa-bank','aria-checked'),'true');assert.equal(await p.textContent('#sa-bank-st'),'Toegestaan');
   await p.evaluate(()=>goBack());assert.equal(await p.textContent('#st-sum-scherm'),'Toegestaan bij één onderdeel');
   // Uitzetten vraagt niets
   await p.click('#st-scherm');await p.click('#sa-bank');assert.equal(await p.evaluate(()=>Android._sa.bank),false);
-  // Vóór Android 13: niet te kiezen, met de reden
-  await p.evaluate(()=>{Android._sa.kan=false;saRender();});
-  assert.equal(await p.isDisabled('#sa-idkopie'),true);assert.equal(await p.isVisible('#sa-android'),true);
-  await p.evaluate(()=>{delete Android._sa.kan;saRender();});assert.equal(await p.isDisabled('#sa-idkopie'),false);assert.equal(await p.isVisible('#sa-android'),false);
   await p.evaluate(()=>goBack());
   // Zoeken in de instellingen vindt het
   assert.ok(await p.evaluate(()=>SET_REG.some(r=>r.id==='schermafbeeldingen')));

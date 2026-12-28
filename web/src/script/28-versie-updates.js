@@ -8,7 +8,7 @@ function renderInfo(){
   $('#i-kern').textContent = v.kern && v.kern !== KERN_VERSIE ? t('{web}, in de app {app}', { web: KERN_VERSIE, app: v.kern }) : KERN_VERSIE;
   $('#i-android').textContent = v.android;
   // Publiceren en tests: alleen met een app die het kan ophalen, en niet in de Play-versie
-  const gk = $('#i-gh-kaart'); if (gk) gk.hidden = isPlay() || typeof Android.githubStatus !== 'function';
+  const gk = $('#i-gh-kaart'); if (gk) gk.hidden = isPlay();
   updVzRender();
   let log = CHANGELOG;
   try { const m = JSON.parse(Android.lastManifest()); if (m && m.changelog && m.versionCode >= VERSION_CODE) log = infoLog(m.changelog, CHANGELOG); } catch(e){}
@@ -33,7 +33,7 @@ let infoAllOn = false;
 function infoAll(){ infoAllOn = !infoAllOn; renderInfo(); if (!infoAllOn) $('#log').closest('.card').scrollIntoView({ block: 'start' }); }
 /* Nieuwe app vanzelf downloaden (Updater.vanzelf): standaard aan, alleen via wifi. Niet in de Play-versie (Google Play)
    en niet met een app die het nog niet kent. */
-function updVzInfo(){ return typeof Android.updVanzelf === 'function' && !isPlay() ? rdJson(Android.updVanzelf(), null) : null; }
+function updVzInfo(){ return !isPlay() ? rdJson(Android.updVanzelf(), null) : null; }
 function updVzRender(){
   const k = $('#i-vz'); if (!k) return;
   const v = updVzInfo();

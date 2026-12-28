@@ -29,7 +29,7 @@ public class ReadAloudService extends Service {
     static android.media.session.MediaSession sessie(){synchronized(ReadAloud.LOCK){ReadAloudService s=live.get();return s==null||s.request.isEmpty()?null:s.session;}}
     static void mediaState(ReadAloud.Job j){ReadAloudService s=live.get();if(s==null||s.session==null||!s.request.equals(j.request))return;try{s.session.setActive(true);s.session.setMetadata(new android.media.MediaMetadata.Builder().putString(android.media.MediaMetadata.METADATA_KEY_TITLE,Taal.t(j.context,"Boek voorlezen")).build());s.session.setPlaybackState(new android.media.session.PlaybackState.Builder().setActions(android.media.session.PlaybackState.ACTION_PLAY|android.media.session.PlaybackState.ACTION_PAUSE|android.media.session.PlaybackState.ACTION_STOP|android.media.session.PlaybackState.ACTION_PLAY_PAUSE).setState(j.paused?android.media.session.PlaybackState.STATE_PAUSED:android.media.session.PlaybackState.STATE_PLAYING,android.media.session.PlaybackState.PLAYBACK_POSITION_UNKNOWN,1).build());}catch(Throwable ignored){ }ReadAloud.fijnVernieuw();}
 
-    static void begin(Context c,String request){try{Intent i=new Intent(c,ReadAloudService.class).putExtra("request",request);if(Build.VERSION.SDK_INT>=26)c.startForegroundService(i);else c.startService(i);}catch(Throwable ignored){ReadAloud.stop(null,request);}}
+    static void begin(Context c,String request){try{Intent i=new Intent(c,ReadAloudService.class).putExtra("request",request);c.startForegroundService(i);}catch(Throwable ignored){ReadAloud.stop(null,request);}}
     /** Alleen bijwerken terwijl deze dienst voor dit verzoek op de voorgrond staat: nooit een losse melding achterlaten. */
     static void changed(Context c,String request){synchronized(ReadAloud.LOCK){ReadAloud.Job j=ReadAloud.current;ReadAloudService s=live.get();
         if(j!=null&&!j.cancelled&&j.background&&j.request.equals(request)&&s!=null&&s.request.equals(request))try{mediaState(j);((NotificationManager)c.getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION,safe(c,j));}catch(Throwable ignored){ }}}
@@ -42,8 +42,8 @@ public class ReadAloudService extends Service {
      */
     void end(int startId){synchronized(ReadAloud.LOCK){request="";started="";try{if(session!=null)session.setActive(false);}catch(Throwable ignored){ }try{stopForeground(STOP_FOREGROUND_REMOVE);}catch(Throwable ignored){ }try{((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(NOTIFICATION);}catch(Throwable ignored){ }if(startId>0)stopSelfResult(startId);else stopSelf();}}
     static PendingIntent action(Context c,String name,String request){return PendingIntent.getService(c,name.equals("stop")?3:2,new Intent(c,ReadAloudService.class).setAction(name).setData(android.net.Uri.parse("renes-tools:voorlezen/"+request+"/"+name)).putExtra("request",request),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
-    static void channel(Context c){if(Build.VERSION.SDK_INT>=26){NotificationChannel channel=new NotificationChannel(CHANNEL,Taal.t(c,"Boek voorlezen"),NotificationManager.IMPORTANCE_LOW);((NotificationManager)c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);}}
-    static Notification.Builder builder(Context c){channel(c);return Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);}
+    static void channel(Context c){NotificationChannel channel=new NotificationChannel(CHANNEL,Taal.t(c,"Boek voorlezen"),NotificationManager.IMPORTANCE_LOW);((NotificationManager)c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);}
+    static Notification.Builder builder(Context c){channel(c);return new Notification.Builder(c,CHANNEL);}
     /** Melding zonder boektitel of tekst: ook op het vergrendelscherm alleen "Boek voorlezen". */
     static Notification notification(Context c,ReadAloud.Job j){
         Notification.Builder b=builder(c);
@@ -61,7 +61,7 @@ public class ReadAloudService extends Service {
         if(action==null){
             // Gestart met startForegroundService: altijd eerst op de voorgrond, ook als de sessie intussen al voorbij is.
             ReadAloud.Job shown=ours?j:j!=null&&!request.isEmpty()&&j.request.equals(request)?j:null;
-            boolean fg=Fg.start(this,NOTIFICATION,safe(this,shown),ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,29);
+            boolean fg=Fg.start(this,NOTIFICATION,safe(this,shown),ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             if(!ours||!fg){if(ours)ReadAloud.stop(null,id);if(!fg||request.isEmpty()&&!otherBook(id))end(start);return START_NOT_STICKY;}
             request=id;mediaState(j);try{((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION,safe(this,j));}catch(Throwable ignored){ }
             if(!id.equals(started)){started=id;ReadAloud.startService(id);}return START_NOT_STICKY;

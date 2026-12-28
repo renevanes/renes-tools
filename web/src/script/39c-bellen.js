@@ -4,8 +4,7 @@
  * bij Speler indelen, de kaarten op Instellingen van Podcasts → Afspelen → Bellen, en de vraag als afspelen niet mocht
  * omdat er gebeld wordt (belVraag in de toestand van de speler). */
 let belNu = null; // de keuzes; alleen via belZet te veranderen, dus niet elke seconde opnieuw vragen
-function belKan(){ return typeof Android.bellenStaat === 'function'; }
-function belStaat(vers){ if (!belKan()) return null; if (vers || !belNu) belNu = rdJson(Android.bellenStaat(), {}); return belNu; }
+function belStaat(vers){ if (vers || !belNu) belNu = rdJson(Android.bellenStaat(), {}); return belNu; }
 /** Speelt hij door als er gebeld wordt (terwijl het belt of tijdens het gesprek)? */
 function belAan(){ const s = belStaat(); return !!s && !!(s.over || s.gesprek); }
 function belSamen(s){
@@ -13,7 +12,6 @@ function belSamen(s){
   return s.over && s.gesprek ? t('Speelt door') : s.over ? t('Tot je opneemt') : s.gesprek ? t('Alleen in gesprek') : t('Pauzeert');
 }
 function belZet(o){
-  if (!belKan()) return;
   belNu = rdJson(Android.bellenZet(JSON.stringify(o)), {});
   psBelRender();
   if (plIsOpen) plRender();
@@ -25,7 +23,6 @@ const BEL_ALLES = { over: true, gesprek: true, start: true, gelijk: true, meld: 
 const BEL_NIETS = { over: false, gesprek: false, start: false, meld: false, apps: false };
 /** De tegel in het menu ⋯ van de speler: altijd, ook gepauzeerd of klaargezet. */
 function plBellenAct(){
-  if (!belKan()) return null; // een oudere app kan het nog niet
   return [t('Doorspelen bij bellen'), () => { setTimeout(belBlad, 0); }, 'phone', { aan: belAan(), stand: belSamen() }];
 }
 function belPct(p){ return +p >= 100 ? t('Gewoon volume') : t('{p}% van het gewone volume', { p: fmtNum(+p) }); }
@@ -68,7 +65,7 @@ function psBelPct(){ belZet({ pctOver: +$('#ps-bel-pover').value, pctGesprek: +$
 const belGevraagd = { podcast: 0, radio: 0 };
 function belVraagKijk(bron, st){
   const w = +(st && st.belVraag) || 0;
-  if (!w || w === belGevraagd[bron] || !belKan()) return;
+  if (!w || w === belGevraagd[bron]) return;
   if (Date.now() - w > 20000) { belGevraagd[bron] = w; return; } // van voor het openen van de app
   if (document.querySelector('#sheet.on, .modal.on') || tsZichtbaar()) return; // straks, als er niets anders open is
   belGevraagd[bron] = w;

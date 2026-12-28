@@ -7,7 +7,6 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.VolumeProvider;
 import android.media.session.MediaSession;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -184,7 +183,7 @@ final class FijnVolume {
             AudioManager a = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             if (a == null || a.isVolumeFixed()) return null;
             int max = a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-            int min = Build.VERSION.SDK_INT >= 28 ? Math.max(0, a.getStreamMinVolume(AudioManager.STREAM_MUSIC)) : 0;
+            int min = Math.max(0, a.getStreamMinVolume(AudioManager.STREAM_MUSIC));
             if (max <= 0) return null;
             int oud = a.getStreamVolume(AudioManager.STREAM_MUSIC);
             int doel;
@@ -194,7 +193,7 @@ final class FijnVolume {
                 java.util.Arrays.fill(gevraagd, Double.MAX_VALUE);
                 Curve curve = i -> { // alleen de stappen die nodig zijn (meestal 2 tot 5), elk één keer
                     if (i <= 0) return Double.NEGATIVE_INFINITY;
-                    if (i > max || i < laag || Build.VERSION.SDK_INT < 28) return Double.NaN;
+                    if (i > max || i < laag) return Double.NaN;
                     if (gevraagd[i] == Double.MAX_VALUE) {
                         double d;
                         try { d = a.getStreamVolumeDb(AudioManager.STREAM_MUSIC, i, uit); } catch (Throwable e) { d = Double.NaN; }
@@ -670,7 +669,7 @@ final class FijnVolume {
         snelNa = snelNa(app);
         maxPct = maxPct(app);
         int nmax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        int nmin = Build.VERSION.SDK_INT >= 28 ? am.getStreamMinVolume(AudioManager.STREAM_MUSIC) : 0;
+        int nmin = am.getStreamMinVolume(AudioManager.STREAM_MUSIC);
         if (nmax <= 0) { stop(); return; }
         if (bezig && nk == k && nmax == max) { volg(); return; }
         if (provider != null) lokaal(); // andere schaal: straks opnieuw
@@ -684,7 +683,7 @@ final class FijnVolume {
             kijker = new Kijker(this, h);
             try { app.getContentResolver().registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, kijker); } catch (Throwable e) { kijker = null; }
         }
-        if (uitgangen == null && Build.VERSION.SDK_INT >= 23) {
+        if (uitgangen == null) {
             uitgangen = new Uitgangen(this);
             try { am.registerAudioDeviceCallback(uitgangen, h); } catch (Throwable e) { uitgangen = null; }
         }
@@ -829,7 +828,7 @@ final class FijnVolume {
     /** Hoe hard een stap van Android klinkt op het apparaat waar het geluid nu heen gaat (dB), of NaN. */
     private double db(int s) {
         if (s <= 0) return Double.NEGATIVE_INFINITY;
-        if (Build.VERSION.SDK_INT < 28 || s > max) return Double.NaN;
+        if (s > max) return Double.NaN;
         // Onthouden per uitgang: zo vraagt een druk Android niets extra's (snel, ook bij vasthouden)
         if (dbs == null || dbs.length != max + 1) { dbs = new double[max + 1]; java.util.Arrays.fill(dbs, Double.MAX_VALUE); dbsUitgang = uitgang(); }
         if (dbs[s] == Double.MAX_VALUE) {
@@ -843,7 +842,7 @@ final class FijnVolume {
     private int uitgang() { return uitgang(am, attrs); }
     /** Waar het geluid heen gaat (attrs null = gewone media). */
     static int uitgang(AudioManager am, AudioAttributes attrs) {
-        if (Build.VERSION.SDK_INT >= 33) try {
+        try {
             AudioAttributes at = attrs != null ? attrs : new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
             List<AudioDeviceInfo> l = am.getAudioDevicesForAttributes(at);
             if (l != null && !l.isEmpty()) return l.get(0).getType();

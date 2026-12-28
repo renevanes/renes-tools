@@ -89,18 +89,6 @@ const { chromium } = require('playwright');
     await pg.close();
   }
 
-  // Een oudere app (zonder naBinnen): de vier vaste keuzes, zonder grens of keuze per podcast
-  const oud = await b.newPage({ viewport: { width: 390, height: 844 } });
-  oud.on('pageerror', e => errs.push(e.message));
-  await oud.goto(URL); await oud.waitForTimeout(300);
-  await oud.evaluate(() => { const o = Android.podOverslaan.bind(Android); Android.podOverslaan = () => { const v = JSON.parse(o()); ['naBinnen', 'naOudDagen'].forEach(k => delete v[k]); return JSON.stringify(v); }; Android.podNaSet('nieuw', true); show('podsetspelen'); });
-  await oud.waitForTimeout(150);
-  ok(JSON.stringify(await oud.$$eval('#ps-na option', o => o.map(x => x.value))) === '["stop","hierna","podcast","nieuw"]' && await oud.inputValue('#ps-na') === 'nieuw', 'oudere app: de vier vaste keuzes');
-  ok(!(await oud.isVisible('#ps-na-oud')), 'oudere app: geen grens');
-  ok(await oud.evaluate(() => SET_REG.find(x => x.id === 'podcast.na').set('ander') === 'Dat kan pas met de nieuwe app' && Android._pc.na === 'nieuw'), 'oudere app: de assistent kan "meteen een andere podcast" niet zetten');
-  await oud.evaluate(() => { pdOpen(Android._pc.top[0]); show('podskip'); }); await oud.waitForTimeout(250);
-  ok(!(await oud.isVisible('#pk-na-binnen')), 'oudere app: per podcast ook niet');
-  await oud.close();
   await b.close();
   console.log('errors', errs);
   process.exit(errs.length ? 1 : 0);

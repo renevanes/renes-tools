@@ -37,8 +37,7 @@ opruimen() { # ook als de tijdslimiet ingrijpt: ophangen en de keuzes terug naar
 trap opruimen EXIT
 trap 'exit 0' TERM INT
 sleep 1
-SDK=$(sh_ getprop ro.build.version.sdk)
-START=start-foreground-service; [ "${SDK:-0}" -lt 26 ] && START=startservice
+START=start-foreground-service
 
 # De keuzes van Doorspelen bij bellen in de instellingen van de speler (de app staat stil)
 keuzes() {

@@ -39,10 +39,6 @@ const { chromium } = require('playwright');
     ok(/Download new app automatically/.test(await pg.textContent('#i-vz')), 'Engels: ' + (await pg.textContent('#i-vz')).trim().slice(0, 60));
     await pg.evaluate(() => rgSave({ lang: 'nl' }));
 
-    // Een oudere app zonder deze keuze: de kaart blijft weg
-    await pg.evaluate(() => { window.__vz = Android.updVanzelf; Android.updVanzelf = undefined; show('home'); show('info'); }); await pg.waitForTimeout(150);
-    ok(!await pg.isVisible('#i-vz'), 'oudere app: geen kaart');
-    await pg.evaluate(() => { Android.updVanzelf = window.__vz; });
     await pg.close();
   }
   await b.close();

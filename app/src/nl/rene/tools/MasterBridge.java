@@ -229,8 +229,6 @@ public class MasterBridge extends BankBridge {
     @JavascriptInterface public void masterPhotoTerug(String token,String id,long revision,String side,double n,String request){work(token,request,key->MasterStore.photoRestore(ctx,key,a.masterSession,token,id,revision,side,(long)n));}
     /** Voor- en achterkant van een identiteitsdocument omwisselen (de app zette ze andersom). */
     @JavascriptInterface public void masterPhotoSwap(String token,String id,long revision,String request){work(token,request,key->MasterStore.photoSwap(ctx,key,a.masterSession,token,id,revision));}
-    /** Deze app kan een kaartfoto (voor- of achterkant) ook uit een PDF of Word-document halen (voor een nieuwere interface op een oudere app). */
-    @JavascriptInterface public boolean masterKaartDocument(){return true;}
     @JavascriptInterface public void masterPhotoCancel(){a.masterPhotos.cancel("annuleren");}
     @JavascriptInterface public void masterUse(String token,String id,long revision,String source,String role,String fields,boolean consent,String request){
         work(token,request,key->{

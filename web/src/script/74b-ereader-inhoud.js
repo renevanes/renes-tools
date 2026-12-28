@@ -7,7 +7,7 @@ function erOrder(b){return b.chapters.map((_,i)=>i).filter(i=>erLinear(b,i));}
 function erNeighbor(direction){for(let i=erIndex+direction;i>=0&&i<erBook.chapters.length;i+=direction)if(erLinear(erBook,i))return i;return -1;}
 function erLocation(){return erPendingLocation||{chapter:erIndex,anchor:erText.length?erAnchor():-1,offset:erOffset()};}
 function erRestoreLocation(p){if(!erText.length||p.anchor<0)erPendingLocation={chapter:erIndex,anchor:-1,offset:p.offset||0};if(p.anchor>0&&erText.length)erRestoreAnchor(p.anchor);else $('#er-text').scrollTop=Math.max(0,Math.min(1,p.offset||0))*Math.max(0,$('#er-text').scrollHeight-$('#er-text').clientHeight);erCurrentAnchor=erPendingLocation?erPendingLocation.anchor:erAnchor();erCurrentOffset=erPendingLocation?erPendingLocation.offset:erOffset();}
-function erCancelImages(){erImageEpoch++;erImageRequests.clear();erImages.clear();if(typeof Android.ereaderImagesCancel==='function')Android.ereaderImagesCancel();}
+function erCancelImages(){erImageEpoch++;erImageRequests.clear();erImages.clear();Android.ereaderImagesCancel();}
 function erRichPaint(ranges,points){
   erCancelImages();erNodes=[];const box=$('#er-content');box.replaceChildren();box.classList.add('er-rich');
   const text=(leaf,parent)=>{
@@ -56,7 +56,7 @@ function erMediaNode(n,parent){
   if(!Number.isInteger(asset)||asset<0){entry.failed=true;status.textContent=t('Deze afbeelding ontbreekt in het boek');}
 }
 function erQueueImages(){
-  if(!erBook||current!=='erbook'||typeof Android.ereaderImage!=='function')return;
+  if(!erBook||current!=='erbook')return;
   const root=$('#er-text').getBoundingClientRect();
   for(const entry of erImages.values()){
     if(erImageRequests.size>=2)break;

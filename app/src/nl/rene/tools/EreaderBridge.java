@@ -75,9 +75,6 @@ public class EreaderBridge extends ToilettenBridge {
             }
         }, "ereader-search").start();
     }
-    @JavascriptInterface public String ereaderPosition(String id, int chapter, double offset) {
-        try { Ereader.position(ctx, id, chapter, offset); return ""; } catch (Throwable e) { return Taal.t(ctx, "Leespositie bewaren lukt niet"); }
-    }
     @JavascriptInterface public String ereaderDelete(String id) {
         try { Ereader.delete(ctx, id); return ""; } catch (Throwable e) { return Taal.t(ctx, "Boek verwijderen lukt niet"); }
     }

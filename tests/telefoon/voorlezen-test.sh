@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Echte synthese met vast model op API 24/36, plus ownershipcontrole op AudioTrack.
+# Echte synthese met vast model op API 33/36, plus ownershipcontrole op AudioTrack.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 TARGET_PACKAGE=${1:-nl.rene.tools.play}
@@ -17,12 +17,12 @@ fi
 mkdir -p "$B/classes" "$B/dex" "$B/assets"
 cp "$VOICE_TEST_FILE" "$B/assets/voice.tar.bz2"
 cat > "$B/AndroidManifest.xml" <<XML
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$TARGET_PACKAGE.voicetest"><uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36"/><application android:label="Voice CI"/><instrumentation android:name="nl.rene.tools.test.VoiceDeviceTest" android:targetPackage="$TARGET_PACKAGE" android:functionalTest="true"/></manifest>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$TARGET_PACKAGE.voicetest"><uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36"/><application android:label="Voice CI"/><instrumentation android:name="nl.rene.tools.test.VoiceDeviceTest" android:targetPackage="$TARGET_PACKAGE" android:functionalTest="true"/></manifest>
 XML
 "$T/aapt2" link -I "$T/ap/android-36/android.jar" --manifest "$B/AndroidManifest.xml" -A "$B/assets" -o "$B/unsigned.apk"
 javac -nowarn -Xlint:-options -source 8 -target 8 -bootclasspath "$T/ap/android-36/android.jar:$BT/core-lambda-stubs.jar" -d "$B/classes" tests/telefoon/voorlezen/VoiceDeviceTest.java
 mapfile -t VOICE_CLASSES < <(find "$B/classes" -name '*.class')
-java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "$T/ap/android-36/android.jar" --output "$B/dex" "${VOICE_CLASSES[@]}"
+java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 33 --lib "$T/ap/android-36/android.jar" --output "$B/dex" "${VOICE_CLASSES[@]}"
 (cd "$B/dex" && zip -q ../unsigned.apk classes.dex)
 "$BT/zipalign" -f 4 "$B/unsigned.apk" "$B/aligned.apk"
 "$BT/apksigner" sign --ks keys/release.p12 --ks-key-alias release --ks-pass file:keys/keystore.pass --out "$B/test.apk" "$B/aligned.apk"

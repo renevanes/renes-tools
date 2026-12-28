@@ -3,17 +3,13 @@ package nl.rene.kern;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.Signature;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Binder;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Process;
 
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -87,13 +83,7 @@ public final class EmbedAanbieder extends ContentProvider {
 
     static boolean heeftCertificaat(PackageManager pm, String pakket, String hex) throws Exception {
         byte[] doel = bytes(hex);
-        if (Build.VERSION.SDK_INT >= 28) return pm.hasSigningCertificate(pakket, doel, PackageManager.CERT_INPUT_SHA256);
-        @SuppressWarnings("deprecation")
-        PackageInfo pi = pm.getPackageInfo(pakket, PackageManager.GET_SIGNATURES);
-        @SuppressWarnings("deprecation")
-        Signature[] s = pi.signatures;
-        if (s == null || s.length != 1) return false; // meer ondertekenaars: niet raden welke telt
-        return MessageDigest.isEqual(MessageDigest.getInstance("SHA-256").digest(s[0].toByteArray()), doel);
+        return pm.hasSigningCertificate(pakket, doel, PackageManager.CERT_INPUT_SHA256);
     }
 
     static byte[] bytes(String hex) {

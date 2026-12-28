@@ -65,7 +65,7 @@
   volumeknoppen), Avond en slapen (`s-podsetavond`: zacht beginnen, scherm 's avonds zacht `#ps-hh` (dezelfde instelling als bij
   Weergave, `hhRender` vult beide), slaaptimer, misschien gemist), Downloaden en bijwerken (`s-podsetdl`) en Abonnementen (`s-podsetabo`: Uit Spotify
   overnemen, OPML importeren en exporteren; `psAboRender`). `psRender` werkt alle velden bij, op elk
-  van die schermen (`PS_SCHERMEN`); een rij gaat weg als de kaarten van zijn scherm verborgen zijn (oudere app, Play-versie).
+  van die schermen (`PS_SCHERMEN`); een rij gaat weg als de kaarten van zijn scherm verborgen zijn (Play-versie).
   Van buitenaf (Downloads, de speler: `plPodsetAct`) met `jumpTo`, zodat terug naar waar je was gaat. Nieuw onderwerp =
   een scherm in `PS_SCHERMEN`, `BACK`, `children` in `66-play-versie.js`, `DETAIL` van `ui-patronen.test.js`, een rij en
   `psHubRender`; een nieuwe instelling krijgt in het register het `scr` van zijn scherm. Test: `tests/ui/podcast-instellingen.test.js`.
@@ -74,11 +74,10 @@
   `pauzeNa`), een melding bij een nieuwe aflevering (`melding`, `PodcastMelding`, kanaal `podcast-nieuw`) en per podcast
   ook een eigen snelheid, in `podcasts/overslaan.json` (`PodcastOverslaan.schoon`); bijwerken op de achtergrond
   (`bijwerkenUur` in `podcast_dl`); bijwerken bij openen, de volgorde van de lijst (ook per podcast) en de standaardtijd
-  van de slaaptimer alleen in de interface (store `podBijwerken`, `podLijst`, `sleepStd`). Een oudere app laat de velden
-  weg (`schoon`), dan blijven de kaarten weg (`psEigenKan`: `'spoelTerug' in pkInst()`).
+  van de slaaptimer alleen in de interface (store `podBijwerken`, `podLijst`, `sleepStd`).
 - **Na een aflevering: welke komt er vanzelf** (wens van Rene, 06-12-2026: één keuzelijst; `PodcastVolgende` zuiver,
-  `PodcastVolgendeTest`, `Podcasts.nextFor`, `tests/ui/podcast-volgende.test.js`): `na` in de prefs van Podcasts houdt zijn
-  oude betekenis (stop/hierna/podcast/nieuw, zodat een oudere app blijft werken). Een app die `naBinnen` kent toont er
+  `PodcastVolgendeTest`, `Podcasts.nextFor`, `tests/ui/podcast-volgende.test.js`): `na` in de prefs van Podcasts is
+  stop, hierna, podcast of nieuw. In de lijst staat er ook
   "Hierna, daarna meteen de nieuwste van een andere podcast" bij (`psNaKeuze`: bewaard als `nieuw` met `naBinnen: "niet"`;
   de andere keuzes zetten `nieuwer`, `psNaKies`). In `podcasts/overslaan.json`: `naBinnen` (voor alle podcasts alleen
   nieuwer of niet, `binnenAlle`), `naOudDagen` (niet vanzelf als hij ouder is, 1 week tot 1 jaar) en per podcast `binnen`
@@ -174,7 +173,7 @@ Instellingen van Podcasts → Speler indelen (`#ps-r-indeling`, register `podcas
   pointer-events (een onderdeel met de vinger na `PI_HOUD` vasthouden: vegen is scrollen; de losse knoppen onderin schuiven
   opzij), of aantikken en de knoppen in het paneel (liggend staat dat ernaast). De speler doet dan niets (`piKlik` vangt elke klik); speelt er
   niets, dan een voorbeeld (`piModel`). Elke wijziging geldt meteen, met Ongedaan maken.
-- Nieuwe knop = `PI_EL`, `piNaam`, `piKan` (kan een oudere app of de Play-versie hem niet, dan niet aanbieden), een regel in `PI_NIEUW` (`piEl` maakt het element pas als het nodig is), de stand in `piKnoppen` en de test. Een knop
+- Nieuwe knop = `PI_EL`, `piNaam`, `piKan` (kan de Play-versie hem niet, dan niet aanbieden), een regel in `PI_NIEUW` (`piEl` maakt het element pas als het nodig is), de stand in `piKnoppen` en de test. Een knop
   van de speler zoek je op zijn id, nooit op zijn plek in een rij. Test: `tests/ui/speler-indelen.test.js`.
 
 ## Podcasts: herhalen

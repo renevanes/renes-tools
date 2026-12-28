@@ -48,7 +48,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
   await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-  assert.strictEqual(await pg.evaluate(() => plArtLokaal('https://x.nl/a.jpg')), '', 'oudere app zonder cache: het adres zelf');
+  assert.strictEqual(await pg.evaluate(() => plArtLokaal('https://x.nl/a.jpg')), '', 'niet in de cache: het adres zelf');
   await pg.evaluate(() => { Android._artLokaal = true; });
   assert.strictEqual(await pg.evaluate(() => plArtLokaal('https://x.nl/a b.jpg')), '/art?u=' + encodeURIComponent('https://x.nl/a b.jpg'), 'nieuwe app: adres versleuteld in /art');
   // Staat hij in de cache: dat plaatje, geen vraag aan de app

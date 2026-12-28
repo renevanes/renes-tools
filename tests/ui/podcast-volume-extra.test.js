@@ -1,6 +1,5 @@
 // Meer controle over het volume (wens van Rene, 17-12-2026): elke podcast zijn eigen volume (Geluid) en een hoogste volume
-// voor de avond (Avond en slapen), de melding als een podcast zijn eigen volume krijgt,
-// het register van de assistent, en een oudere app zonder deze functies (kaarten weg).
+// voor de avond (Avond en slapen), de melding als een podcast zijn eigen volume krijgt, en het register van de assistent.
 const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
@@ -44,15 +43,6 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
       return { a: e.set('50'), na: Android._pv.avondMax, p: p.set('uit'), pa: Android._pv.aan }; });
     ok(r.a === '' && r.na === 50 && r.p === '' && r.pa === false, 'register: ' + JSON.stringify(r));
 
-    // Oudere app: geen kaarten
-    const oud = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
-    oud.on('pageerror', e => errs.push(e.message));
-    await oud.goto(URL); await oud.waitForTimeout(300);
-    await oud.evaluate(() => { delete Android.podVolume; show('podsetvolume'); }); await oud.waitForTimeout(150);
-    ok(!(await oud.isVisible('#ps-pvk')), 'oudere app: geen kaart volume per podcast');
-    await oud.evaluate(() => show('podsetavond')); await oud.waitForTimeout(150);
-    ok(await oud.evaluate(() => $('#ps-avmax').hidden), 'oudere app: geen hoogste volume');
-    await oud.close();
     await pg.close();
   }
   console.log('errors', errs);

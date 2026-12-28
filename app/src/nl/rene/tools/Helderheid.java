@@ -10,7 +10,6 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.provider.Settings;
 
 import org.json.JSONObject;
@@ -154,7 +153,7 @@ final class Helderheid {
 
     static boolean mag(Context c) {
         if (Updater.viaPlay(c)) return false;
-        try { return Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(c); } catch (Throwable t) { return false; }
+        try { return Settings.System.canWrite(c); } catch (Throwable t) { return false; }
     }
 
     /** Toestand voor de interface. */
@@ -375,7 +374,7 @@ final class Helderheid {
         long op = t + 5_000L, al = prefs(c).getLong("gepland", 0);
         if (er != null && al > now - 6 * 3_600_000L && al <= op) return; // (heel lang over tijd: toch opnieuw)
         prefs(c).edit().putLong("gepland", op).apply(); // komt hij veel later, dan sliep de telefoon (scherm uit)
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, op, pi);
+        if (am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, op, pi);
         else am.setWindow(AlarmManager.RTC, op, 10 * 60_000L, pi);
     }
 }

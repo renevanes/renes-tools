@@ -45,12 +45,11 @@ final class Vault {
         finally { spec.clearPassword(); }
     }
 
-    /** Nieuwe sleutel met nieuw zout; SHA-256 als het toestel dat kent (Android 8+), anders SHA-1. */
+    /** Nieuwe sleutel met nieuw zout. */
     static Key create(char[] pw) throws Exception {
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
-        try { return derive(pw, salt, ITER, 1); }
-        catch (java.security.NoSuchAlgorithmException e) { return derive(pw, salt, ITER, 2); }
+        return derive(pw, salt, ITER, 1);
     }
 
     static void int32(byte[] b, int off, int v) { b[off] = (byte) (v >>> 24); b[off + 1] = (byte) (v >>> 16); b[off + 2] = (byte) (v >>> 8); b[off + 3] = (byte) v; }

@@ -241,8 +241,8 @@ function cmcPhotos(box,r,blok){
     sec.append(cmEl('p',t('Tik op een foto om hem groot te bekijken en in te zoomen.'),'hint'));
     // Zelf de gegevens laten herkennen uit de bewaarde foto's, en voor- en achterkant omwisselen als ze andersom staan
     const acts=cmEl('div',undefined,'row cmi-actions');
-    if(typeof Android.masterPhotoScan==='function'){const h=cmEl('button',t('Gegevens herkennen'),'mini');h.type='button';h.id='cmc-herken';h.onclick=cmcHerken;acts.append(h);}
-    if(typeof Android.masterPhotoSwap==='function'){const w=cmEl('button',r.images?.front&&r.images?.back?t('Voor- en achterkant omwisselen'):r.images?.front?t('Naar de achterkant verplaatsen'):t('Naar de voorkant verplaatsen'),'mini');w.type='button';w.id='cmc-wissel';w.onclick=cmcWissel;acts.append(w);}
+    {const h=cmEl('button',t('Gegevens herkennen'),'mini');h.type='button';h.id='cmc-herken';h.onclick=cmcHerken;acts.append(h);}
+    {const w=cmEl('button',r.images?.front&&r.images?.back?t('Voor- en achterkant omwisselen'):r.images?.front?t('Naar de achterkant verplaatsen'):t('Naar de voorkant verplaatsen'),'mini');w.type='button';w.id='cmc-wissel';w.onclick=cmcWissel;acts.append(w);}
     if(acts.children.length)sec.append(acts);
   }
   for(const side of ['front','back'])if(r.images?.[side])cmcPhotoLoad(side);
@@ -295,7 +295,7 @@ function cmcDocAdd(person){
   openSheet(t('Welk document van {naam}?',{naam:cmiPersonName(person)}),'',CMC_SOORTEN.map(([s,l])=>[t(l),()=>cmcDocHow(person,s),'document']));
 }
 function cmcDocHow(person,soort){
-  if(typeof Android.masterScanPick!=='function'||soort==='anders'){cmiDocNew(person,soort);return;}
+  if(soort==='anders'){cmiDocNew(person,soort);return;}
   const tip=soort==='paspoort'?t('Kies een foto van de pagina met je foto, met de twee regels tekens onderaan. Herkennen gebeurt op je telefoon.')
     :soort==='rijbewijs'?t('Kies een foto van de voorkant, met naam, datums en nummer. Herkennen gebeurt op je telefoon.')
     :t('Kies eerst een foto van de achterkant, met de strook tekens (<<<). Herkennen gebeurt op je telefoon.');
@@ -350,7 +350,7 @@ function cmcUnlink(){
 // Uit Contacten overnemen: alleen lege velden; BSN, documenten en notities nooit
 const CM_UIT_CONTACT=['roepnaam','voornamen','naam','geboortedatum','telefoon','email','adres','postcode','plaats','land'];
 // De Play-versie heeft geen toegang tot Contacten (play/basis.json)
-function cmContactKan(){return typeof Android.masterContactPick==='function'&&!(typeof isPlay==='function'&&isPlay());}
+function cmContactKan(){return !(typeof isPlay==='function'&&isPlay());}
 function cmContactFill(fields,c){
   const f=c.fields||{};for(const k of CM_UIT_CONTACT)if(typeof f[k]==='string'&&f[k]&&!fields[k])fields[k]=f[k].slice(0,240);
   if(!fields.roepnaam&&!fields.voornamen&&!fields.naam&&typeof f.weergave==='string'&&f.weergave)fields.roepnaam=f.weergave.slice(0,120);

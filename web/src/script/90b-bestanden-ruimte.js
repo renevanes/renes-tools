@@ -4,7 +4,6 @@
 // dubbele bestanden er altijd één staan. Er gaat niets weg zonder dat Rene het kiest en bevestigt.
 let bsr = { d: null, bezig: false, stopt: false, fout: '', keuze: new Set(), houd: {}, oud: null, oudL: [] };
 
-function bsrKan(){ return typeof Android.bestandenRuimte === 'function'; }
 function bsrTab(){ return uiTabNu('#bsr-tabs') || 'groot'; }
 function bsrRonde(){ return (bsr.d && bsr.d.ronde) || null; }
 
@@ -13,7 +12,7 @@ function bsrEnter(prev){
   // Van buiten: het eerste tabblad, niets gekozen (terug uit een geopend bestand of de instellingen: zoals het was)
   if (!BS_SCHERMEN.includes(prev) && prev !== 'doclezer' && prev !== 'melden') uiTab('#bsr-tabs', 'groot');
   bsrRender();
-  if (bsrKan()) Android.bestandenRuimteStand();
+  Android.bestandenRuimteStand();
 }
 /** Bestanden verlaten: niets meer gekozen. Wat gevonden is, houdt Java nog hooguit een dag in het geheugen. */
 function bsrVerlaat(){ bsr.keuze.clear(); bsr.oud = null; bsr.oudL = []; bsr.houd = {}; }
@@ -240,7 +239,7 @@ function bsrWeg(){
 }
 window.onBestandenRuimteWeg = function(r){
   r = r || {};
-  if (!r.ok) { toast(r.fout || t('Dat lukte niet')); if (bsrKan()) Android.bestandenRuimteStand(); return; }
+  if (!r.ok) { toast(r.fout || t('Dat lukte niet')); Android.bestandenRuimteStand(); return; }
   const w = { n: fmtNum(r.n), grootte: fmtSize(r.s || 0) };
   const goed = r.prullenbak ? tn(r.n, 'Eén bestand naar de prullenbak ({grootte})', '{n} bestanden naar de prullenbak ({grootte})', w) : tn(r.n, 'Eén bestand verwijderd ({grootte})', '{n} bestanden verwijderd ({grootte})', w);
   toast(bsSamen(goed, r.mis > 0 && t('{n} niet gelukt', { n: fmtNum(r.mis) }), r.anders > 0 && t('{n} overgeslagen: intussen veranderd of al weg', { n: fmtNum(r.anders) }), r.fout));

@@ -72,8 +72,7 @@ public class GebruikShot extends Activity {
         super.onCreate(b);
         if (!PlayPolicy.allows(this, "unlockPhoto")) { finish(); return; }
         reason = getIntent() != null && getIntent().getStringExtra("reason") != null ? getIntent().getStringExtra("reason") : "ontgrendeld";
-        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
-        else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        setShowWhenLocked(true);
         // Onzichtbaar en geen focus/aanraking stelen (zodat het de pincode-invoer niet in de weg zit).
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
@@ -185,7 +184,7 @@ public class GebruikShot extends Activity {
         JSONObject o = new JSONObject();
         try {
             boolean cam = c.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
-            boolean overlay = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(c);
+            boolean overlay = android.provider.Settings.canDrawOverlays(c);
             boolean front = false;
             try { front = frontCamera((CameraManager) c.getSystemService(Context.CAMERA_SERVICE)) != null; } catch (Throwable ignored) { }
             o.put("camera", cam).put("overlay", overlay).put("front", front);

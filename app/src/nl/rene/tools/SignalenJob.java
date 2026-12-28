@@ -9,7 +9,6 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.net.ConnectivityManager;
-import android.os.Build;
 
 import org.json.JSONArray;
 
@@ -82,7 +81,7 @@ public class SignalenJob extends JobService {
         JobInfo.Builder b = new JobInfo.Builder(id, new ComponentName(c, SignalenJob.class))
                 .setMinimumLatency(wacht).setOverrideDeadline(wacht + (id == JOB_MELD ? 15 * 60_000L : 6 * 3_600_000L))
                 .setRequiredNetworkType(net).setPersisted(true);
-        if (id != JOB_MELD && Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
+        if (id != JOB_MELD) b.setRequiresBatteryNotLow(true);
         js.schedule(b.build());
     }
 
@@ -106,7 +105,7 @@ public class SignalenJob extends JobService {
         if (js.getPendingJob(JOB_ID) != null) return;
         JobInfo.Builder b = new JobInfo.Builder(JOB_ID, new ComponentName(c, SignalenJob.class))
                 .setPeriodic(86_400_000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true);
-        if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
+        b.setRequiresBatteryNotLow(true);
         js.schedule(b.build());
     }
 }

@@ -58,7 +58,7 @@
  het app-slot beschermt (nu Alles back-uppen en Automatiseringen) hoort in `ToolSlot.LOS_SLOT`; die vraagt als losse app
  met het app-slot aan altijd eerst de schermvergrendeling.
   Alleen de telefoon-skin gebruikt zijn bestaande `HomeActivity`. Zie `docs/startscherm-en-automatiseringen.md`.
-  **Opstarten** (wens van Rene, 30-11-2026): het opstartscherm van Android (Android 12+, vóór er code draait) volgt het thema
+  **Opstarten** (wens van Rene, 30-11-2026): het opstartscherm van Android (vóór er code draait) volgt het thema
   van de app via de nachtstand van de app (`ThemaNacht` → `Nachtstand` in de kern, de keuze in `ThemaKeuze`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
   volgen, anders donker of licht zoals `Thema.dark`; bij een automatische wissel zet een wekker zonder wekken via
   `AlarmReceiver` hem om, met de grenzen als wandklok in de app-zone via `Regio.nextAt`; `start_bg` in `values`/`values-night`,

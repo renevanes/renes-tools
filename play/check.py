@@ -29,10 +29,8 @@ def check(xml, package, names):
         require(all(a.startswith(package + '.') for a in c.get(A + 'authorities', '').split(';')), 'Provider gebruikt de gewone pakketnaam')
     if not p['native']:
         ocr = {'libjpeg.so', 'libleptonica.so', 'libpngx.so', 'libtesseract.so'}
-        abis = {'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'}
-        allowed = {'base/lib/' + abi + '/' + name for abi in abis for name in ocr}
-        allowed |= {'base/lib/' + abi + '/' + name for abi in ('arm64-v8a', 'x86_64')
-                    for name in ('libonnxruntime.so', 'libsherpa-onnx-jni.so')}
+        stem = {'libonnxruntime.so', 'libsherpa-onnx-jni.so'}
+        allowed = {'base/lib/' + abi + '/' + name for abi in ('arm64-v8a', 'x86_64') for name in ocr | stem}
         require(all(n in allowed for n in names if n.endswith('.so')), 'Onverwachte native programma\'s in de basisversie')
 
 

@@ -9,7 +9,6 @@
 
 /* De afspraak, herinnering of notitie in je eigen vraag (of null): het antwoord met de kaart, zoals aiLocalAnswer het wil */
 function aiActFor(q){
-  if (typeof Android.aiActQ !== 'function') return null;
   const a = rdJson(Android.aiActQ(q), null);
   if (!a || !AI_ACT[a.type]) return null;
   a.st = 'voorgesteld'; a.src = 'vraag';
@@ -24,7 +23,7 @@ const AI_ACT_TEKST = {
 
 /* ---------- Afspraak in de Agenda van Tools ---------- */
 let aiAgSt = null; // agendaStaat, één keer per voorstel (de agenda's van de telefoon lezen kost even)
-function aiAgKan(){ return typeof Android.agendaBewaar === 'function' && typeof Android.agendaStaat === 'function' && !!document.getElementById('s-agenda') && !(typeof playWeg === 'function' && playWeg('agenda')); }
+function aiAgKan(){ return !!document.getElementById('s-agenda') && !(typeof playWeg === 'function' && playWeg('agenda')); }
 function aiAgStaat(){ if (!aiAgSt) aiAgSt = rdJson(Android.agendaStaat(), {}) || {}; return aiAgSt; }
 /* Agenda's waarin je kunt schrijven (die je in Agenda niet hebt uitgezet) */
 function aiAgKals(){ const st = aiAgStaat(); return st.schrijf ? (st.kalenders || []).filter(k => k && k.schrijf && k.aan !== false) : []; } // zonder schrijfrecht: alleen in Tools
@@ -94,11 +93,10 @@ function enterAiZeggen(){
 }
 function aizRender(){
   const snel = $('#aiz-snel');
-  if (snel) snel.hidden = (typeof SOLO !== 'undefined' && !!SOLO) || typeof Android.aiOpdrachtStaat !== 'function';
+  if (snel) snel.hidden = typeof SOLO !== 'undefined' && !!SOLO;
   if (snel && !snel.hidden) {
     const st = rdJson(Android.aiOpdrachtStaat(), {}) || {};
     $('#aiz-assist-st').textContent = st.assistent === true ? t('Tools is je digitale assistent') : st.assistent === false ? t('Niet gekozen; tik om te kiezen') : t('Kiezen in de instellingen van Android');
-    $('#aiz-widget').hidden = st.widget === false;
   }
   const box = $('#aiz-lijst'); if (!box) return;
   // Per onderwerp ingeklapt (geen lange lijst): de eerste open, wat Rene openklapte blijft open

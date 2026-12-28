@@ -79,14 +79,14 @@ let mdRec = '';
 function mdLeave(){ clearTimeout(mdPollT); }
 
 function enterModels(){
-  if (typeof Android.aiResume === 'function') Android.aiResume();
+  Android.aiResume();
   mdResumed();
 }
 /** Terug in de app (ook na de instellingen van de stem): opnieuw kijken, en straks nog eens (een download kan net verder gaan). */
 function mdResumed(){
   mdLoad();
   const tt = mdSt.tts || {};
-  if (!mdSt.speech && tt.state !== 'ok' && tt.state !== 'checking' && typeof Android.ttsCheck === 'function') Android.ttsCheck();
+  if (!mdSt.speech && tt.state !== 'ok' && tt.state !== 'checking') Android.ttsCheck();
   mdRefresh();
   setTimeout(() => { if (current === 'models') mdRefresh(); }, 800);
 }

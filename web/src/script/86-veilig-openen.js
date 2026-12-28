@@ -3,9 +3,7 @@
 // afgeschermde venster (VeiligOpenenActivity: een eigen proces zonder brug naar de app). Alles uit de link of van de
 // website (adres, naam, titel) is gegevens: esc/textContent en translate="no". Er wordt niets bewaard: alles is weg zodra
 // je het scherm verlaat (voWis); een late uitkomst van een vorige ronde telt niet (vo.nr).
-let vo = { links: [], weg: {}, bezig: {}, nr: 0, kan: null };
-function voOud(){ return typeof Android.veiligControleer !== 'function'; }
-function voKan(){ if (!vo.kan) vo.kan = voOud() ? {} : (rdJson(Android.veiligKan(), {}) || {}); return vo.kan; }
+let vo = { links: [], weg: {}, bezig: {}, nr: 0 };
 function voEnter(name, prev){
   if (name === 'veiligopenen') { voRender(); voDeel(); }
   else if (prev === 'veiligopenen') voWis();
@@ -18,13 +16,11 @@ function voWis(){
 }
 /* Gedeeld vanuit een andere app (Delen → Link nakijken): één keer, en meteen nakijken */
 function voDeel(){
-  if (voOud() || typeof Android.veiligDeelWacht !== 'function') return;
   const r = rdJson(Android.veiligDeelWacht() || '', null);
   if (!r || !r.tekst) return;
   voWis(); $('#vo-in').value = r.tekst; voControleer();
 }
 function voControleer(){
-  if (voOud()) return;
   const tekst = $('#vo-in').value.trim();
   vo.nr++; vo.weg = {}; vo.bezig = {};
   if (!tekst) { vo.links = []; voRender(); $('#vo-stand').textContent = ''; toast(t('Plak eerst een link of tekst.')); $('#vo-in').focus(); return; }
@@ -34,13 +30,9 @@ function voControleer(){
   $('#vo-stand').textContent = !vo.links.length ? t('Geen link gevonden in deze tekst.') : tn(vo.links.length, 'Eén link nagekeken.', '{n} links nagekeken.');
 }
 function voRender(){
-  const oud = voOud();
-  $('#vo-oud').hidden = !oud; $('#vo-invoer').hidden = oud;
   const box = $('#vo-uit');
-  if (oud) { box.innerHTML = ''; $('#vo-net').hidden = true; $('#vo-geen-venster').hidden = true; return; }
   const web = vo.links.some(l => l.ok);
   $('#vo-net').hidden = !web;
-  $('#vo-geen-venster').hidden = !web || voKan().venster !== false;
   box.innerHTML = vo.links.map((l, i) => voKaart(l, i)).join('');
 }
 function voKort(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }
@@ -114,7 +106,7 @@ function voKaart(l, i){
   h += voBevindingen(l.bevindingen);
   if (l.oordeel === 'geen' || l.oordeel === 'laag') h += '<p class="vo-garantie">' + esc(t('Dat is geen garantie. Twijfel je, ga dan zelf naar de site of app van de organisatie.')) + '</p>';
   h += '<div class="vo-knoppen">';
-  if (voKan().venster !== false) h += '<button class="big tonal" type="button" onclick="voOpen(' + i + ')">' + esc(t('Veilig openen')) + '</button>';
+  h += '<button class="big tonal" type="button" onclick="voOpen(' + i + ')">' + esc(t('Veilig openen')) + '</button>';
   h += '<button class="big ghost" type="button" onclick="voVolg(' + i + ')">' + esc(t('Eindbestemming opzoeken')) + '</button>';
   h += '<button class="big ghost" type="button" onclick="voMeer(' + i + ')">' + esc(t('Meer')) + '</button>';
   h += '</div><div class="vo-weg" id="vo-weg' + i + '"' + (vo.weg[i] || vo.bezig[i] ? '' : ' hidden') + '>' + voWeg(i) + '</div></div>';
@@ -185,7 +177,7 @@ function voOpen(i){
   const l = vo.links[i]; if (!l || !l.ok) return;
   const gaan = () => {
     const r = rdJson(Android.veiligOpen(l.url, false), {}) || {};
-    if (!r.ok) toast(r.reden === 'kan-niet' ? t('Het afgeschermde venster kan vanaf Android 9.') : t('Tools kan dit adres niet openen.'));
+    if (!r.ok) toast(r.reden === 'kan-niet' ? t('Het afgeschermde venster kan niet in deze versie van de app.') : t('Tools kan dit adres niet openen.'));
   };
   if (l.oordeel === 'hoog') askConfirm(t('Toch openen?'), t('Tools vond aanwijzingen dat deze link je wil misleiden. In het afgeschermde venster kan de website niet bij Tools of je gegevens, maar vul er niets in.'), t('Afgeschermd openen'), gaan);
   else gaan();
@@ -193,7 +185,7 @@ function voOpen(i){
 function voMeer(i){
   const l = vo.links[i]; if (!l || !l.ok) return;
   const acts = [[t('Openen in je browser'), () => voBrowser(i), 'external']];
-  if (typeof Android.veiligKopieer === 'function') acts.push([t('Link kopiëren'), () => { Android.veiligKopieer(l.url); toast(t('Gekopieerd')); }, 'copy']);
+  acts.push([t('Link kopiëren'), () => { Android.veiligKopieer(l.url); toast(t('Gekopieerd')); }, 'copy']);
   openSheet(t('Link'), voKort(l.weergave || l.host, 80), acts);
   $('#sheet-sub').setAttribute('translate', 'no');
 }

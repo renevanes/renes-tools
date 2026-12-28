@@ -21,8 +21,8 @@ def main(uit, pakket):
         if item.tag.startswith('uses-permission'):
             if item.get(A + 'name') not in p['toestemmingen']:
                 root.remove(item)
-            elif item.get(A + 'name') == 'android.permission.SCHEDULE_EXACT_ALARM':
-                item.attrib.pop(A + 'maxSdkVersion', None)
+    # De gewone app heeft USE_EXACT_ALARM; Google Play staat dat alleen wekker- en agenda-apps toe.
+    ET.SubElement(root, 'uses-permission', {A + 'name': 'android.permission.SCHEDULE_EXACT_ALARM'})
     queries = root.find('queries')
     if queries is not None:
         for query in list(queries):
@@ -43,7 +43,6 @@ def main(uit, pakket):
                 nieuw = pakket + authority[len('nl.rene.tools'):]
                 item.set(A + 'authorities', nieuw)
                 print(authority, nieuw)
-    app.set(A + 'fullBackupContent', '@xml/play_backup_rules')
     app.set(A + 'dataExtractionRules', '@xml/play_data_rules')
     ET.indent(tree, space='    ')
     tree.write(uit, encoding='utf-8', xml_declaration=True)

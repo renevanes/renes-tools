@@ -12,7 +12,7 @@ andere apps over. Tot die tijd werkt geen agent in Spelletjes, Eigen Cloud of Sc
 | Updatelijst ondertekenen | Tools `build.sh`, Spelletjes `release.py`, Schakel en Eigen Cloud eigen workflows | ja (`hulp/updatelijst.py`, 1.7.0) | klaar |
 | Kern-scripts en -opmaak in een andere interface zetten | Tools `volgorde.txt` | ja (`hulp/web.py`, 1.7.0) | klaar |
 | Vaste vensters (toast, voortgang, ongedaan maken, menu, slot, vraag) | Tools `vensters.html` | ja (`hulp/vensters.html`, `web.py --vensters`, 1.8.0) | klaar; de code van het slotscherm in de interface zit nog in Tools |
-| Stil installeren (Android 12+, zonder tik) | Eigen Cloud | ja (`Updater.installeerStil`, 2.1.0; per app aan te zetten, Tools nooit) | klaar |
+| Stil installeren (zonder tik) | Eigen Cloud | ja (`Updater.installeerStil`, 2.1.0; per app aan te zetten, Tools nooit) | klaar |
 | Bijwerkstand vanzelf / alleen wifi / met de hand | Spelletjes, Eigen Cloud | ja (vanzelf downloaden, alleen wifi) | klaar |
 | Grote downloads met verdergaan na een onderbreking | Tools (AI-modellen) | ja (`Download`, 2.9.0; ook voor de nieuwe app) | klaar |
 | Wat is er nieuw | alle vier | deels (`seenVersion`; scherm en knoppen in de app) | klaar voor 2.0.0: de app maakt het scherm zelf (`OVERSTAPPEN.md` stap 7) |

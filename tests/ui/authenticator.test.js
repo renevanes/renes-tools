@@ -1,4 +1,4 @@
-// De tegel Authenticator: opent meteen het beveiligde venster (geen codes in de WebView); terugval bij een oudere app; losse
+// De tegel Authenticator: opent meteen het beveiligde venster (geen codes in de WebView); losse
 // app; niet in de Play-versie; te vinden met zoeken op 2FA.
 const assert = require('assert/strict');
 const path = require('path');
@@ -40,14 +40,6 @@ const { chromium } = require('playwright');
           await pg.waitForFunction(() => [...document.querySelectorAll('#gs-res .gi[data-k="tools"] b')].some(b => /Authenticator/.test(b.textContent)), null, { timeout: 8000 });
         }
         await pg.evaluate(() => show('home'));
-        // Een app zonder deze functie: het scherm zegt dat je moet bijwerken.
-        await pg.evaluate(() => { delete Android.authenticatorOpen; });
-        await tegel.click();
-        await scherm.waitFor({ state: 'visible' });
-        assert.equal(await pg.locator('#auth-update').isVisible(), true);
-        assert.equal(await pg.locator('#auth-open').isVisible(), false);
-        await pg.evaluate(() => goBack());
-        assert.equal(await pg.locator('#s-home').isVisible(), true, 'terug naar het startscherm');
       } else {
         // Losse app: het venster gaat open, het scherm ligt eronder.
         await pg.waitForFunction(() => window.__authenticatorOpened === 'nl');

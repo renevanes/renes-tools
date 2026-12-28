@@ -160,7 +160,7 @@ final class WachtwoordLijst {
         veld.setContentDescription(s.tr("Zoeken in titel, gebruikersnaam en website", "Search title, username and website"));
         veld.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         veld.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_ACTION_SEARCH);
-        if (Build.VERSION.SDK_INT >= 26) veld.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        veld.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         veld.setSaveEnabled(false);
         veld.setTextColor(s.ink);
         veld.setMinHeight(dp(48));
@@ -328,7 +328,7 @@ final class WachtwoordLijst {
         if (geheim) {
             // Android 13+ toont dan geen voorbeeld; oudere toetsenborden kennen dezelfde sleutel ook.
             PersistableBundle extra = new PersistableBundle();
-            extra.putBoolean(Build.VERSION.SDK_INT >= 33 ? ClipDescription.EXTRA_IS_SENSITIVE : "android.content.extra.IS_SENSITIVE", true);
+            extra.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
             clip.getDescription().setExtras(extra);
         }
         try { cm.setPrimaryClip(clip); } catch (Exception e) { return; }
@@ -339,8 +339,6 @@ final class WachtwoordLijst {
         int sec = WachtwoordInstellingen.klembordSec(c);
         H().postAtTime(() -> leeg(app, nu), KLEMBORD, SystemClock.uptimeMillis() + sec * 1000L);
         // Android 13+ laat zelf zien dat er iets gekopieerd is.
-        if (Build.VERSION.SDK_INT < 33) Toast.makeText(c, s.tr("Gekopieerd. Over " + sec + " seconden wordt het klembord leeggemaakt.",
-                "Copied. The clipboard will be cleared in " + sec + " seconds."), Toast.LENGTH_SHORT).show();
     }
 
     /** Alleen als er sindsdien niet opnieuw iets uit de kluis gekopieerd is. Wat Rene intussen in een andere app kopieerde
@@ -350,8 +348,7 @@ final class WachtwoordLijst {
         try {
             ClipboardManager cm = c.getSystemService(ClipboardManager.class);
             if (cm == null) return;
-            if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
-            else cm.setPrimaryClip(ClipData.newPlainText("", ""));
+            cm.clearPrimaryClip();
         } catch (Exception ignored) { /* klembord niet bereikbaar */ }
     }
 

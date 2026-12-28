@@ -113,10 +113,10 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => Android._ag.laatste.kalender === '1') && !(await pg.$('.aiact.done small span[translate=no]')) && !(await pg.textContent('.aiact.done')).includes('Alleen in Tools'), 'op slot: in de standaardagenda, zonder naam');
     await pg.evaluate(() => { window.tsVerborgen = window.__tsv; });
     await pg.evaluate(() => { Object.assign(Android._agInit(), { perm: false, schrijf: false, standaard: '' }); });
-    // Een oudere app zonder Agenda-brug: de agenda-app opent met alles ingevuld
-    await pg.evaluate(y => { Android._agB = Android.agendaBewaar; Android.agendaBewaar = undefined; aiNew(); Android._ai.reply = 'Zal ik dat in je agenda zetten?\n[[agenda: ' + y + ' 10:00 | Tandarts]]'; Android._cal = null; }, ymd);
+    // Agenda uitgezet bij Toepassingen: de agenda-app opent met alles ingevuld
+    await pg.evaluate(y => { window.__kan = aiAgKan; aiAgKan = () => false; aiNew(); Android._ai.reply = 'Zal ik dat in je agenda zetten?\n[[agenda: ' + y + ' 10:00 | Tandarts]]'; Android._cal = null; }, ymd);
     await ask('Zet de tandarts morgen om 10 uur in mijn agenda'); await klaar();
-    ok((await pg.textContent('.aiact .mini.on')).includes('Agenda openen'), 'oudere app: Agenda openen');
+    ok((await pg.textContent('.aiact .mini.on')).includes('Agenda openen'), 'Agenda uitgezet: Agenda openen');
     await pg.click('.aiact .mini.on'); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => Android._cal && Android._cal.title === 'Tandarts' && new Date(Android._cal.begin).getHours() === 10 && Android._cal.end - Android._cal.begin === 36e5 && !Android._cal.allDay), 'agenda-app met titel, begin en eind');
     ok((await pg.textContent('.aiact.done')).includes('agenda-app'), 'gedaan: bewaar het in je agenda-app');
@@ -124,7 +124,7 @@ const { chromium } = require('playwright');
     await ask('Zet de verjaardag van Daan morgen in mijn agenda'); await klaar();
     await pg.click('.aiact .mini.on'); await pg.waitForTimeout(100);
     ok((await pg.textContent('#toast')).includes('geen agenda-app') && await pg.isVisible('.aiact .mini.on'), 'geen agenda-app: melding, voorstel blijft');
-    await pg.evaluate(() => { Android._calErr = ''; Android.agendaBewaar = Android._agB; });
+    await pg.evaluate(() => { Android._calErr = ''; aiAgKan = window.__kan; });
 
     // 5. Niet gevraagd: geen voorstel (wel de regel weg); "onthoud dat" blijft het geheugen
     await pg.evaluate(y => { aiNew(); Android._ai.reply = 'Vier.\n[[herinnering: ' + y + ' 09:00 | iets]]'; }, ymd);

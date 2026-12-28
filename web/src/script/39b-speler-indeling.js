@@ -68,10 +68,10 @@ const PI_VOORBEELD = () => [
   { id: 'eenvoudig', naam: t('Eenvoudig'), uitleg: t('Alleen spoelen en afspelen, met grote knoppen'), c: { rijen: { ctl: ['back', 'pp', 'fwd'], opts: ['speed', 'sleep'], extra: [] }, weg: ['volume'], kies: { maat: 'groot', plaats: 'midden', titel: 'midden' } } },
   { id: 'duim', naam: t('Met één hand'), uitleg: t('De belangrijkste knoppen rechts, bij je duim'), c: { rijen: { ctl: ['back', 'fwd', 'pp'], opts: ['prev', 'next', 'out', 'speed', 'sleep'], extra: [] }, kies: { maat: 'groot', plaats: 'rechts' } } },
   { id: 'alles', naam: t('Alles in beeld'), uitleg: t('Een extra rij knoppen'), c: { rijen: { ctl: PI_STD.rijen.ctl, opts: PI_STD.rijen.opts, extra: ['avond', 'bellen', 'zweef', 'begin', 'lees'].filter(piKan) } } }];
-/** Kan deze app het (een oudere app, de Play-versie)? Zo niet, dan staat de knop niet bij de losse knoppen en de voorbeelden. */
+/** Kan deze app het (de Play-versie)? Zo niet, dan staat de knop niet bij de losse knoppen en de voorbeelden. */
 function piKan(id){
   if (id === 'avond') { const s = plAvmStand(); return !!s && s.kan !== false; }
-  return id === 'bellen' ? belKan() : id === 'herhaal' ? typeof Android.podHerhaal === 'function' : true;
+  return true;
 }
 /** Kort voor de rij op Instellingen van Podcasts. */
 function piSamen(){ const c = piCfg(); if (piIsStd(c)) return t('Standaard'); const n = PI_RIJEN.reduce((s, r) => s + c.rijen[r].length, 0); return t('Eigen indeling') + ' · ' + tn(n, 'één knop', '{n} knoppen'); }
@@ -119,7 +119,7 @@ function piKnoppen(m){
   const staat = id => { const b = document.getElementById(PI_EL[id]); return !!b && !!b.closest('#pl-main'); };
   const zet = (id, aan, kan) => { const b = piEl(id); b.classList.toggle('on', !!aan); if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', aan ? 'true' : 'false'); b.disabled = !kan && !piAan; };
   if (staat('avond')) { const s = plAvmStand(); zet('avond', s && s.aan, !!s && s.kan !== false && !m.cast); }
-  if (staat('bellen')) { zet('bellen', belAan(), belKan()); const n = t('Doorspelen bij bellen') + ': ' + belSamen(), b = piEl('bellen'); if (b.getAttribute('aria-label') !== n) b.setAttribute('aria-label', n); }
+  if (staat('bellen')) { zet('bellen', belAan(), true); const n = t('Doorspelen bij bellen') + ': ' + belSamen(), b = piEl('bellen'); if (b.getAttribute('aria-label') !== n) b.setAttribute('aria-label', n); }
   if (staat('zweef')) { if (!piZweefStand || Date.now() - piZweefT > 3000) { piZweefStand = rdJson(Android.floatState(), {}); piZweefT = Date.now(); } zet('zweef', piZweefStand.on && piZweefStand.allowed, true); }
   if (staat('begin')) zet('begin', false, m.voorbeeld || (m.dur > 0 && !m.cast));
   if (staat('lees')) zet('lees', false, !!m.ep);

@@ -13,7 +13,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.InputType;
@@ -54,7 +53,7 @@ public final class BitwardenTestActivity extends Activity {
         super.onCreate(state);
         en = getIntent().getBooleanExtra("en", false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        setRecentsScreenshotEnabled(false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         KeyguardManager km = getSystemService(KeyguardManager.class);
         // Vanuit de wachtwoordmanager (die net ontgrendelde): niet nog een keer de schermvergrendeling.
@@ -152,7 +151,7 @@ public final class BitwardenTestActivity extends Activity {
         text.setPadding(0, dp(5), 0, dp(5));
         if (heading) {
             text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            if (Build.VERSION.SDK_INT >= 28) text.setAccessibilityHeading(true);
+            text.setAccessibilityHeading(true);
         }
         panel.addView(text);
         return text;
@@ -167,7 +166,7 @@ public final class BitwardenTestActivity extends Activity {
         field.setInputType(inputType);
         field.setSaveEnabled(false);
         field.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        if (Build.VERSION.SDK_INT >= 26) field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         field.setTextColor(ink);
         field.setTextSize(16);
         field.setMinHeight(dp(48));
@@ -260,18 +259,13 @@ public final class BitwardenTestActivity extends Activity {
         frame.setBackgroundColor(bg);
         ScrollView root = new ScrollView(this);
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars()
-                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
-                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
-                return android.view.WindowInsets.CONSUMED;
-            }
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
+            android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+            view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+            return android.view.WindowInsets.CONSUMED;
         });
         getWindow().getDecorView(); // eerst het venster maken: anders gaf getInsetsController() op sommige telefoons een NullPointerException
-        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+        if (getWindow().getInsetsController() != null) {
             int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                      | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
             getWindow().getInsetsController().setSystemBarsAppearance(Thema.dark(this) ? 0 : mask, mask);
@@ -279,7 +273,7 @@ public final class BitwardenTestActivity extends Activity {
             getWindow().setStatusBarColor(bg);
             getWindow().setNavigationBarColor(bg);
             getWindow().getDecorView().setSystemUiVisibility(Thema.dark(this) ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                    | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
+                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
         Button back = styledButton("‹", Color.TRANSPARENT, ink, this::finish);
         back.setTextSize(30);
@@ -295,7 +289,7 @@ public final class BitwardenTestActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), 0, dp(16), dp(24));
         content.setFocusableInTouchMode(true);
-        if (Build.VERSION.SDK_INT >= 26) content.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        content.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         root.addView(content, new ScrollView.LayoutParams(-1, -2));
         setContentView(frame);
         content.requestFocus();
@@ -473,17 +467,12 @@ public final class BitwardenTestActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars()
-                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
-                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
-                return android.view.WindowInsets.CONSUMED;
-            }
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
+            android.graphics.Insets edges = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+            view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+            return android.view.WindowInsets.CONSUMED;
         });
-        if (Build.VERSION.SDK_INT >= 26) root.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        root.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         setContentView(root);
         root.requestApplyInsets();
         lijst = new WachtwoordLijst(this, new WachtwoordLijst.Stijl(ink, muted, card, primary, onPrimary, en), "Bitwarden",

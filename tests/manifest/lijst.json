@@ -51,14 +51,6 @@
     "android.permission.MANAGE_EXTERNAL_STORAGE": {
       "reden": "WhatsApp backup en terugzetten, gespreksopnames vinden, de backup-map en Bestanden (bladeren en beheren): bestanden buiten de eigen map (bijzondere toegang die Rene zelf geeft)"
     },
-    "android.permission.READ_EXTERNAL_STORAGE": {
-      "maxSdk": "32",
-      "reden": "Oudere Android-versies: bestanden lezen voor backups en opnames"
-    },
-    "android.permission.WRITE_EXTERNAL_STORAGE": {
-      "maxSdk": "29",
-      "reden": "Android 10 en ouder: backups in de gekozen map schrijven"
-    },
     "android.permission.FOREGROUND_SERVICE_DATA_SYNC": {
       "reden": "Backups, downloads en uitschrijven als zichtbare dienst"
     },
@@ -125,10 +117,6 @@
     "android.permission.ACCESS_BACKGROUND_LOCATION": {
       "reden": "Automatiseringen op een plek en Apparaten, ook als de app niet open is (Rene geeft dit zelf in Instellingen)"
     },
-    "android.permission.BLUETOOTH": {
-      "maxSdk": "30",
-      "reden": "Android 11 en ouder: Bluetooth van de auto (automatiseringen) en Apparaten"
-    },
     "android.permission.BLUETOOTH_CONNECT": {
       "reden": "Automatiseringen en Mijn auto: zien welk Bluetooth-apparaat verbonden is"
     },
@@ -137,10 +125,6 @@
     },
     "android.permission.QUERY_ALL_PACKAGES": {
       "reden": "Beveiligingscheck: alle geïnstalleerde apps nalopen, ook apps zonder pictogram (zo verstopt stalkerware zich); de lijst blijft op de telefoon. Niet in de Play-versie"
-    },
-    "android.permission.BLUETOOTH_ADMIN": {
-      "maxSdk": "30",
-      "reden": "Android 11 en ouder: Apparaten in de buurt zoeken"
     },
     "android.permission.BLUETOOTH_SCAN": {
       "reden": "Apparaten: Bluetooth-apparaten in de buurt (trackerwaarschuwing); zonder neverForLocation omdat de app er grof de plek uit afleidt"
@@ -154,10 +138,6 @@
     "android.permission.CHANGE_WIFI_STATE": {
       "reden": "Apparaten: een wifi-scan starten (ApparatenScan)"
     },
-    "android.permission.SCHEDULE_EXACT_ALARM": {
-      "maxSdk": "32",
-      "reden": "Android 12: exacte wekkers (vanaf 13 USE_EXACT_ALARM)"
-    },
     "android.permission.WRITE_SETTINGS": {
       "reden": "Scherm 's avonds zacht (Instellingen → Weergave): 's avonds de helderheid van de telefoon één keer laag zetten en 's ochtends terug; Rene geeft deze toegang zelf in Android"
     }
@@ -165,7 +145,7 @@
   "application": {
     "allowBackup": {
       "waarde": "true",
-      "reden": "Android-backup met eigen regels (backup_rules, data_rules) die geheimen, Bankzaken en de kluis uitsluiten"
+      "reden": "Android-backup met eigen regels (data_rules) die geheimen, Bankzaken en de kluis uitsluiten"
     },
     "usesCleartextTraffic": {
       "waarde": "true",
@@ -183,21 +163,13 @@
       "waarde": null,
       "reden": "Geen eigen netwerkregels: alleen de certificaten van het systeem, geen certificaten die de gebruiker toevoegt"
     },
-    "fullBackupContent": {
-      "waarde": "@xml/backup_rules",
-      "reden": "Regels voor de Android-backup (Android 11 en ouder): wat buiten de backup blijft"
-    },
     "dataExtractionRules": {
       "waarde": "@xml/data_rules",
-      "reden": "Regels voor de Android-backup en overzetten (Android 12+): wat buiten de backup blijft"
-    },
-    "requestLegacyExternalStorage": {
-      "waarde": "true",
-      "reden": "Android 10: bestanden buiten de eigen map voor de WhatsApp backup en opnames"
+      "reden": "Regels voor de Android-backup en overzetten: wat buiten de backup blijft"
     },
     "backupAgent": {
       "waarde": null,
-      "reden": "Geen eigen backup-agent: de Android-backup volgt alleen backup_rules en data_rules"
+      "reden": "Geen eigen backup-agent: de Android-backup volgt alleen data_rules"
     },
     "fullBackupOnly": {
       "waarde": null,

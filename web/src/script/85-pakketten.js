@@ -5,8 +5,7 @@
 const PA_SCHERMEN = ['pakketten', 'pakket', 'pakketset'];
 const PA_V = { dhl: 'DHL', postnl: 'PostNL', dpd: 'DPD', gls: 'GLS' }; // merknamen: niet vertalen
 let pa = { d: null, filter: 'open', id: '', gev: [], keuze: -1, bron: 'hand', bezig: false, mail: false };
-function paOud(){ return typeof Android.pakketten !== 'function'; }
-function paLaad(){ pa.d = paOud() ? {} : (rdJson(Android.pakketten(), {}) || {}); return pa.d; }
+function paLaad(){ pa.d = rdJson(Android.pakketten(), {}) || {}; return pa.d; }
 function paZendingen(){ return (pa.d && pa.d.zendingen) || []; }
 function paInst(){ return (pa.d && pa.d.instellingen) || {}; }
 /* De postcode uit de instellingen: zelf ingevuld, anders die uit Stamgegevens (zoals Pakketten.eigenPostcode) */
@@ -53,10 +52,8 @@ function paRegel(z){
   return paFaseTekst(s.fase) + (eta ? ' · ' + eta : '');
 }
 function paRender(){
-  const d = pa.d || {}, oud = paOud();
-  $('#pa-oud').hidden = !oud;
-  ['#pa-nu', '#pa-set', '#pa-toevoeg', '#pa-filter'].forEach(s => { $(s).hidden = oud; });
-  if (oud) { $('#pa-lijst').innerHTML = ''; $('#pa-stand').textContent = ''; return; }
+  const d = pa.d || {};
+  ['#pa-nu', '#pa-set', '#pa-toevoeg', '#pa-filter'].forEach(s => { $(s).hidden = false; });
   document.querySelectorAll('#pa-filter button').forEach(b => { const on = b.dataset.f === pa.filter; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   const alle = paZendingen(), open = alle.filter(z => !paKlaar(z));
   const stand = $('#pa-stand');
@@ -96,7 +93,6 @@ function paOpen(id){ if (!paZending(id)) { toast(t('Dit pakket staat er niet mee
 
 /* ----- toevoegen ----- */
 function paNieuw(tekst, bron, gevonden){
-  if (paOud()) return;
   $('#pa-nieuw').hidden = false; $('#pa-toevoeg').hidden = true;
   $('#pa-plak').value = tekst || ''; $('#pa-naam').value = ''; $('#pa-pc').value = ''; $('#pa-vervoerder').value = '';
   pa.bron = bron || 'hand'; pa.gev = []; pa.keuze = -1;
@@ -159,7 +155,6 @@ function paVolg(){
 }
 /* Gedeeld vanuit een andere app (Delen → Pakket volgen) */
 function paDeel(){
-  if (paOud() || typeof Android.pakketDeelWacht !== 'function') return;
   const r = rdJson(Android.pakketDeelWacht() || 'null', null);
   if (!r || !r.tekst) return;
   paNieuw(r.tekst, 'gedeeld', r.gevonden);
@@ -167,7 +162,6 @@ function paDeel(){
 
 /* ----- nakijken ----- */
 function paNu(){
-  if (paOud()) return;
   if (!paZendingen().some(z => !paKlaar(z))) { toast(t('Er is niets onderweg.')); return; }
   pa.bezig = true; Android.pakketBijwerken(''); paRender();
 }
@@ -181,7 +175,6 @@ window.onPakketten = function(r){
   else if (r.fouten && r.bekeken && r.fouten >= r.bekeken) toast(t('Nakijken lukte niet.'));
 };
 function paMail(){
-  if (paOud()) return;
   if (!(pa.d && pa.d.gmail)) { toast(t('Koppel eerst Google (Facturen → Instellingen → Koppelingen) en geef toegang tot Gmail')); return; }
   pa.mail = true; Android.pakketMail();
   if (current === 'pakketten') paRender(); else if (current === 'pakketset') pasRender();

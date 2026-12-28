@@ -6,9 +6,8 @@ const HH_PLEK = ['st', 'ps'], HH_SCHERM = ['setlook', 'podsetavond'];
 function hhLees(){ try { hh = JSON.parse(Android.helderheid()) || {}; } catch (e) { hh = {}; } return hh; }
 function hhRender(){
   if (!HH_PLEK.some(p => $('#' + p + '-hh'))) return;
-  const kan = typeof Android.helderheid === 'function'; // een oudere app kan het nog niet
-  if (kan) hhLees();
-  HH_PLEK.forEach(p => hhKaart(p, kan && !!hh.kan));
+  hhLees();
+  HH_PLEK.forEach(p => hhKaart(p, !!hh.kan));
 }
 function hhKaart(p, kan){
   const kaart = $('#' + p + '-hh'); if (!kaart) return;
@@ -57,6 +56,6 @@ function hhProef(){
 }
 // Terug van de instellingen van Android (toestemming gegeven): meteen opnieuw kijken, dan geldt het ook al vanavond
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || typeof current === 'undefined' || !HH_SCHERM.includes(current) || typeof Android.helderheidZet !== 'function') return;
+  if (document.hidden || typeof current === 'undefined' || !HH_SCHERM.includes(current)) return;
   Android.helderheidZet('{}'); hhRender();
 });

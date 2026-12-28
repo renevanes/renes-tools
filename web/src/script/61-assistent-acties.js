@@ -11,7 +11,6 @@
 /* ---------- je eigen gegevens ---------- */
 const AI_DATA_TOOL = { gebruik: 'gebruik', apparaten: 'apparaten', sleep: 'sleep', checkin: 'checkin', agenda: 'agenda' };
 function aiDataFor(q){
-  if (typeof Android.aiData !== 'function') return null;
   const r = rdJson(Android.aiData(q), null);
   if (!r || !r.topic) return null;
   const label = r.label || r.topic;
@@ -75,7 +74,6 @@ function aiFindEp(q, newest){
 }
 /* De opdracht in je vraag (of null): het antwoord met de kaart, zoals aiLocalAnswer het wil */
 function aiCmdFor(q){
-  if (typeof Android.aiCmd !== 'function') return null;
   const c = rdJson(Android.aiCmd(q), null);
   if (!c || !AI_CMD[c.type] && c.type !== 'speel') return null;
   if (typeof SOLO !== 'undefined' && SOLO && !AI_CMD_SOLO.includes(c.type) && c.type !== 'speel') return { text: t('In een losse app kan ik dat niet: die opent zonder app-slot. Open daarvoor Tools zelf. (Een timer of wekker kan wel.)') };

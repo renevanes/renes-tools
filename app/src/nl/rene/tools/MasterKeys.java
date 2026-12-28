@@ -5,7 +5,6 @@ import nl.rene.kern.Lock;
 import nl.rene.kern.Taal;
 
 import android.content.Context;
-import android.os.Build;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import javax.crypto.KeyGenerator;
@@ -25,9 +24,8 @@ final class MasterKeys {
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).setRandomizedEncryptionRequired(true);
         if(seconds>0){
             b.setUserAuthenticationRequired(true).setInvalidatedByBiometricEnrollment(false);
-            if(Build.VERSION.SDK_INT>=30)b.setUserAuthenticationParameters(seconds,KeyProperties.AUTH_BIOMETRIC_STRONG|KeyProperties.AUTH_DEVICE_CREDENTIAL);
-            else b.setUserAuthenticationValidityDurationSeconds(seconds);
-            if(Build.VERSION.SDK_INT>=28)b.setUnlockedDeviceRequired(true);
+            b.setUserAuthenticationParameters(seconds,KeyProperties.AUTH_BIOMETRIC_STRONG|KeyProperties.AUTH_DEVICE_CREDENTIAL);
+            b.setUnlockedDeviceRequired(true);
         }
         KeyGenerator g=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");g.init(b.build());return g.generateKey();
     }

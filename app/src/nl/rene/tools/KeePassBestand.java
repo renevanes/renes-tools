@@ -33,7 +33,7 @@ final class KeePassBestand {
         } catch (IOException e) { return false; }
     }
 
-    /** Alleen vanaf Android 8 (of JVM) aangeroepen. Temp bevat uitsluitend KDBX, geen gedecodeerde waarden. */
+    /** Temp bevat uitsluitend KDBX, geen gedecodeerde waarden. */
     static boolean bewaar(File target, byte[] raw, BooleanSupplier geldig) throws IOException {
         File dir = target.getParentFile();
         if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) throw new IOException();

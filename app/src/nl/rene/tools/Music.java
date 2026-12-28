@@ -3,7 +3,6 @@ package nl.rene.tools;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.MediaRecorder;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -47,7 +46,7 @@ final class Music {
         if (CallRecorderService.busy) throw new Exception("Stop eerst de gespreksopname voordat je de microfoon gebruikt voor muziekherkenning");
         File f = new File(c.getCacheDir(), "herken-" + id + ".m4a");
         f.delete();
-        MediaRecorder r = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(c) : new MediaRecorder();
+        MediaRecorder r = new MediaRecorder(c);
         boolean started = false;
         try {
             r.setAudioSource(MediaRecorder.AudioSource.MIC);

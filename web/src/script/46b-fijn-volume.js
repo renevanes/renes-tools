@@ -2,10 +2,8 @@
    Dezelfde kaart staat bij Podcasts → Instellingen (voorvoegsel ps) en bij Spraak (sv). */
 function fvInfo(){
   const d = { aan: true, fijn: 3, keuzes: [2, 3, 4], stappen: 15 };
-  if (typeof Android.fijnVolume !== 'function') return null; // oudere app: geen fijn volume
   const o = rdJson(Android.fijnVolume(), {});
   const i = Object.assign(d, o, { stappen: o.stappen > 0 ? o.stappen : 15 });
-  if (!(i.groot > 0)) i.groot = 1; // oudere app: een grote stap is één stap van Android
   return i;
 }
 /** Een grote stap (gemiddeld, vasthouden, snel drukken) in procenten van het hele volume. Zuiver. */
@@ -28,15 +26,10 @@ function fvPctUitleg(i, pct){
 /** Uitleg bij de stand. Zuiver. */
 function fvUitleg(i){
   if (!i.aan) return t('Uit: de gewone stappen van Android ({s}).', { s: fmtNum(i.stappen) });
-  if (i.stapPct != null && typeof Android.fijnVolumeOpties === 'function') {
-    const cap = i.maxPct && i.maxPct < 100 ? ' ' + t('Maximum: {p}%.', { p: fmtNum(i.maxPct) }) : '';
-    const snel = i.snelPct > 0 ? t('Vasthouden of snel drukken: {p}%.', { p: fmtNum(i.snelPct) }) : t('Vasthouden en snel drukken gebruiken dezelfde stap.');
-    if (i.stapPct > 0) return t('Elke druk verandert het volume met {stap}. {snel}', { stap: fvPctUitleg(i, i.stapPct), snel }) + cap;
-    return t('Elke druk verandert het volume met zo\'n 1 dB, zodat je het hoort (de schuif in de speler heeft {m} stappen in plaats van {s}). {snel}', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), snel }) + cap;
-  }
-  if (i.perDruk === 'gemiddeld') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 1)) });
-  if (i.perDruk === 'groot') return t('Elke druk op de volumeknop is zo\'n {p}% van het volume; met de schuif in de speler kan het fijner.', { p: fmtNum(fvGrootPct(i, 2)) });
-  return t('De volumeknoppen hebben {m} kleinere stappen in plaats van {s}. Vasthouden of snel drukken gaat met stappen van zo\'n {p}%.', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), p: fmtNum(fvGrootPct(i, 1)) });
+  const cap = i.maxPct && i.maxPct < 100 ? ' ' + t('Maximum: {p}%.', { p: fmtNum(i.maxPct) }) : '';
+  const snel = i.snelPct > 0 ? t('Vasthouden of snel drukken: {p}%.', { p: fmtNum(i.snelPct) }) : t('Vasthouden en snel drukken gebruiken dezelfde stap.');
+  if (i.stapPct > 0) return t('Elke druk verandert het volume met {stap}. {snel}', { stap: fvPctUitleg(i, i.stapPct), snel }) + cap;
+  return t('Elke druk verandert het volume met zo\'n 1 dB, zodat je het hoort (de schuif in de speler heeft {m} stappen in plaats van {s}). {snel}', { m: fmtNum(fvAantal(i.fijn, i.stappen)), s: fmtNum(i.stappen), snel }) + cap;
 }
 /** Hoeveel drukken van stil naar het hoogste (bij 1,25, 1,5 of 1,75 keer zo fijn naar boven afgerond, zoals FijnVolume.doel). Zuiver. */
 function fvAantal(fijn, stappen){ return Math.ceil(fijn * stappen - 1e-9); }
@@ -71,7 +64,6 @@ function fvOptieTxt(pre){
   }
 }
 function fvOptieZet(pre, veld, v){
-  if (typeof Android.fijnVolumeOpties !== 'function') return;
   const o = {}; o[veld] = +v | 0;
   Android.fijnVolumeOpties(JSON.stringify(o));
   fvRender('ps'); fvRender('sv');
@@ -80,39 +72,22 @@ function fvOptieZet(pre, veld, v){
 }
 function fvRender(pre){
   const kaart = $('#' + pre + '-fvk'); if (!kaart) return;
-  const i = fvInfo(); kaart.hidden = !i; if (!i) return;
+  const i = fvInfo();
   const b = $('#' + pre + '-fv'); b.classList.toggle('on', !!i.aan); b.setAttribute('aria-checked', i.aan ? 'true' : 'false');
   const r = $('#' + pre + '-fvstap');
   r.max = String(i.keuzes.length - 1); r.value = String(fvPlek(i, i.fijn)); r.disabled = !i.aan;
   fvStapTxt(pre);
-  const opt = $('#' + pre + '-fvopties'), dw = $('#' + pre + '-fvdrukw'), dr = $('#' + pre + '-fvdruk');
-  const nieuw = i.stapPct != null && typeof Android.fijnVolumeOpties === 'function';
-  if (opt) {
-    opt.hidden = !nieuw;
-    if (nieuw) {
-      const sp = $('#' + pre + '-fvstappct'), sn = $('#' + pre + '-fvsnelpct'), sna = $('#' + pre + '-fvsnelna'), mx = $('#' + pre + '-fvmax');
-      if (sp) { sp.value = String(i.stapPct || 0); sp.disabled = !i.aan; }
-      if (sn) { sn.value = String(i.snelPct == null ? 7 : i.snelPct); sn.disabled = !i.aan; }
-      if (sna) { sna.value = String(i.snelNa == null ? 2 : i.snelNa); sna.disabled = !i.aan || !(+sn.value); }
-      if (mx) { mx.value = String(i.maxPct || 100); mx.disabled = false; } // maximumvolume geldt ook voor de schuif in de speler
-      fvOptieTxt(pre);
-    }
-  }
-  if (dw && dr) {
-    dw.hidden = nieuw || !i.perDruk;
-    if (!dw.hidden) {
-      const o = dr.querySelector('option[value="gemiddeld"]'), g = dr.querySelector('option[value="groot"]');
-      if (o) o.textContent = t('Gemiddeld: zo\'n {p}% per druk', { p: fmtNum(fvGrootPct(i, 1)) });
-      if (g) g.textContent = t('Groot: zo\'n {p}% per druk', { p: fmtNum(fvGrootPct(i, 2)) });
-      dr.value = i.perDruk; dr.disabled = !i.aan;
-    }
-  }
+  const sp = $('#' + pre + '-fvstappct'), sn = $('#' + pre + '-fvsnelpct'), sna = $('#' + pre + '-fvsnelna'), mx = $('#' + pre + '-fvmax');
+  if (sp) { sp.value = String(i.stapPct || 0); sp.disabled = !i.aan; }
+  if (sn) { sn.value = String(i.snelPct == null ? 7 : i.snelPct); sn.disabled = !i.aan; }
+  if (sna) { sna.value = String(i.snelNa == null ? 2 : i.snelNa); sna.disabled = !i.aan || !(+sn.value); }
+  if (mx) { mx.value = String(i.maxPct || 100); mx.disabled = false; } // maximumvolume geldt ook voor de schuif in de speler
+  fvOptieTxt(pre);
   $('#' + pre + '-fvu').textContent = fvUitleg(i);
 }
 function fvZet(pre, wat, v){
   const i = fvInfo(); if (!i) return;
   if (wat === 'aan') Android.fijnVolumeSet(!i.aan, i.fijn);
-  else if (wat === 'druk') { if (typeof Android.fijnVolumeDruk === 'function') Android.fijnVolumeDruk(String(v)); }
   else { const n = i.keuzes[+v]; if (n != null) Android.fijnVolumeSet(i.aan, n); } // v = plek op de schuif
   fvRender('ps'); fvRender('sv');
   if (typeof psPlVolRender === 'function') psPlVolRender();
@@ -127,8 +102,7 @@ function psPlVolStand(n, max){
 }
 function psPlVolRender(){
   const kaart = $('#ps-plvol'); if (!kaart) return;
-  const heeftVol = typeof Android.telefoonVolume === 'function' && typeof Android.fijnVolume === 'function';
-  kaart.hidden = !heeftVol; if (!heeftVol) return;
+  kaart.hidden = false;
   const v = rdJson(Android.telefoonVolume(), {});
   psPlVolStand(v.n, v.max);
   const toon = typeof plVolToonGet === 'function' ? plVolToonGet() : 'pct';
@@ -136,9 +110,8 @@ function psPlVolRender(){
   $('#ps-plvol-toon').value = toon;
   const b = $('#ps-plvol-knop'); b.classList.toggle('on', knop); b.setAttribute('aria-checked', knop ? 'true' : 'false');
   const i = fvInfo(), sw = $('#ps-plvol-stapw');
-  const kanStap = !!(i && typeof Android.fijnVolumeOpties === 'function');
   if (sw) {
-    sw.hidden = !kanStap || !knop;
+    sw.hidden = !knop;
     if (!sw.hidden) {
       const sp = i.spelerPct || 0;
       const wijze = sp === -1 ? 'fijn' : sp > 0 ? 'eigen' : 'zelfde';
@@ -155,7 +128,6 @@ function psPlVolZet(wat, v){
   if (typeof plIsOpen !== 'undefined' && plIsOpen && typeof plVolRender === 'function') plVolRender(typeof plModel === 'function' ? plModel() : null);
 }
 function psPlVolSpWijze(w){
-  if (typeof Android.fijnVolumeOpties !== 'function') return;
   const val = w === 'fijn' ? -1 : w === 'eigen' ? Math.max(1, +$('#ps-plvol-sppct').value || 5) : 0;
   Android.fijnVolumeOpties(JSON.stringify({ spelerPct: val }));
   psPlVolRender();
@@ -166,7 +138,6 @@ function psPlVolSpTxt(){
   out.textContent = tx; r.setAttribute('aria-valuetext', tx);
 }
 function psPlVolSpPct(v){
-  if (typeof Android.fijnVolumeOpties !== 'function') return;
   Android.fijnVolumeOpties(JSON.stringify({ spelerPct: Math.max(1, Math.min(25, +v | 0)) }));
   psPlVolRender();
 }
@@ -189,7 +160,7 @@ window.onFijnVolume = function(n, max, stil){
 };
 
 /* Zacht beginnen (Java: PodcastZacht): een luisterbeurt in de avond begint op een zacht volume. Kaart op Instellingen van Podcasts. */
-function psZachtInfo(){ return typeof Android.podZacht === 'function' ? rdJson(Android.podZacht(), null) : null; } // oudere app: de kaart blijft weg
+function psZachtInfo(){ return rdJson(Android.podZacht(), null); }
 function psZachtHm(m){ return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 function psZachtMin(v, std){ const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : std; }
 /** Uitleg bij de stand. Zuiver. */
@@ -214,30 +185,27 @@ function psZachtRender(){
   const r = $('#ps-zacht-pct'); r.min = i.min || 1; r.max = i.max || 40; r.value = i.pct; psZachtTxt();
   const nu = $('#ps-zacht-nu'), kan = i.nuPct >= (i.min || 1) && i.nuPct <= (i.max || 40) && i.nuPct !== i.pct;
   nu.style.display = kan ? '' : 'none'; if (kan) nu.textContent = t('Het volume van nu gebruiken ({p}%)', { p: fmtNum(i.nuPct) });
-  const op = $('#ps-zacht-op'); op.hidden = !i.opnieuw; // oudere app: deze keuzes blijven weg
-  if (i.opnieuw) {
-    $('#ps-zacht-opn').value = i.opnieuw;
-    $('#ps-zacht-opn option[value="eigen"]').textContent = i.wijze === 'altijd' ? t('Niet als je het die dag zelf harder zette') : t('Niet als je het zelf harder zette');
-    $('#ps-zacht-opn option[value="avond"]').textContent = i.wijze === 'altijd' ? t('Eén keer per dag') : t('Eén keer per avond');
-    const ps = $('#ps-zacht-pauze'), l = Array.isArray(i.pauzes) && i.pauzes.length ? i.pauzes : [0, 5, 15, 30, 60, 120, 240];
-    ps.innerHTML = l.map(m => '<option value="' + (+m) + '">' + esc(psZachtPauzeNaam(+m)) + '</option>').join('');
-    ps.value = String(i.pauze);
-  }
+  $('#ps-zacht-opn').value = i.opnieuw;
+  $('#ps-zacht-opn option[value="eigen"]').textContent = i.wijze === 'altijd' ? t('Niet als je het die dag zelf harder zette') : t('Niet als je het zelf harder zette');
+  $('#ps-zacht-opn option[value="avond"]').textContent = i.wijze === 'altijd' ? t('Eén keer per dag') : t('Eén keer per avond');
+  const ps = $('#ps-zacht-pauze'), l = Array.isArray(i.pauzes) && i.pauzes.length ? i.pauzes : [0, 5, 15, 30, 60, 120, 240];
+  ps.innerHTML = l.map(m => '<option value="' + (+m) + '">' + esc(psZachtPauzeNaam(+m)) + '</option>').join('');
+  ps.value = String(i.pauze);
   const ls = $('#ps-zacht-ls'); ls.classList.toggle('on', !!i.luidspreker); ls.setAttribute('aria-checked', i.luidspreker ? 'true' : 'false');
   $('#ps-zacht-u').textContent = psZachtUitleg(i);
   psAvondRender();
 }
-function psZachtZet(o){ const i = psZachtInfo(); if (!i) return; const op = i.opnieuw ? { opnieuw: i.opnieuw, pauze: i.pauze } : {}; Android.podZachtZet(JSON.stringify(Object.assign({ wijze: i.wijze, van: i.van, tot: i.tot, pct: i.pct, luidspreker: !!i.luidspreker }, op, o))); if (PS_SCHERMEN.includes(current)) psZachtRender(); }
+function psZachtZet(o){ const i = psZachtInfo(); if (!i) return; const op = { opnieuw: i.opnieuw, pauze: i.pauze }; Android.podZachtZet(JSON.stringify(Object.assign({ wijze: i.wijze, van: i.van, tot: i.tot, pct: i.pct, luidspreker: !!i.luidspreker }, op, o))); if (PS_SCHERMEN.includes(current)) psZachtRender(); }
 function psZacht(){
   const i = psZachtInfo(); if (!i) return;
-  const op = i.opnieuw ? { opnieuw: $('#ps-zacht-opn').value, pauze: $('#ps-zacht-pauze').value === '' ? i.pauze : +$('#ps-zacht-pauze').value } : {};
+  const op = { opnieuw: $('#ps-zacht-opn').value, pauze: $('#ps-zacht-pauze').value === '' ? i.pauze : +$('#ps-zacht-pauze').value };
   psZachtZet(Object.assign({ wijze: $('#ps-zacht').value, pct: +$('#ps-zacht-pct').value }, op));
 }
 /* De avond (wens van Rene, 15-12-2026: één avond): de tijden van Zacht beginnen gelden ook voor Scherm 's avonds zacht en
    Misschien gemist (Java: PodcastZacht.avond). Kaart bovenaan Avond en slapen; op Weergave via de kaart van het scherm. */
-/* Volume per podcast en het hoogste volume 's avonds (wens van Rene, 17-12-2026; Java: PodcastVolume). Een oudere app: kaarten weg. */
-function psVolInfo(){ return typeof Android.podVolume === 'function' ? rdJson(Android.podVolume(), null) : null; }
-function psVolZet(o){ if (typeof Android.podVolumeZet === 'function') Android.podVolumeZet(JSON.stringify(o)); psVolRender(); }
+/* Volume per podcast en het hoogste volume 's avonds (wens van Rene, 17-12-2026; Java: PodcastVolume). */
+function psVolInfo(){ return rdJson(Android.podVolume(), null); }
+function psVolZet(o){ Android.podVolumeZet(JSON.stringify(o)); psVolRender(); }
 /** Tekst bij het hoogste volume 's avonds (0 = geen grens). Zuiver. */
 function psAvMaxTekst(pct){ return pct > 0 && pct < 100 ? t('Niet harder dan {p}% van het hoogste volume', { p: fmtNum(pct) }) : t('Geen grens'); }
 function psAvMaxTxt(){ const r = $('#ps-avmax-pct'); if (!r) return; const tx = psAvMaxTekst(+r.value * 5); $('#ps-avmax-t').textContent = tx; r.setAttribute('aria-valuetext', tx); }

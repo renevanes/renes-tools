@@ -11,7 +11,7 @@ function ghSoortTekst(s){
 }
 function ghEnter(){ ghMeldingRender(); ghLaad(false); }
 function ghLaad(vers){
-  if (gh.laden || typeof Android.githubStatus !== 'function') return;
+  if (gh.laden) return;
   gh.laden = true;
   $('#gh-fout').hidden = true;
   if (!gh.data) { $('#gh-samen').textContent = t('Stand ophalen bij GitHub…'); $('#gh-samen').classList.add('wacht'); }
@@ -87,14 +87,14 @@ function ghOpen(url){
 
 /* Melding als iets mislukt: via Signalen (bron "Publiceren en tests"), met de keuzes van Signalen (direct, overzicht, stille uren) */
 function ghMeldingBron(){
-  if (typeof snLaad !== 'function' || typeof snOud === 'function' && snOud()) return null;
+  if (typeof snLaad !== 'function') return null;
   snLaad();
   return snBronnen().find(b => b.soort === 'github') || null;
 }
 function ghMeldingRender(){
   const kaart = $('#gh-melding-kaart');
   if (!kaart) return;
-  const kan = typeof snBronNieuw === 'function' && !(typeof snOud === 'function' && snOud());
+  const kan = typeof snBronNieuw === 'function';
   kaart.hidden = !kan;
   if (!kan) return;
   const b = ghMeldingBron();

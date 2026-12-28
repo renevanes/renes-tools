@@ -55,8 +55,6 @@ const path=require('path');
   assert.deepEqual(await p.evaluate(()=>Android._pc.zacht),{wijze:'uit',van:1290,tot:420,pct:20,luidspreker:true,opnieuw:'beurt',pauze:120});
   // De melding als het zacht begon
   await p.evaluate(()=>{Android._pc.st.meld={wat:'zacht',t:Date.now()+1};pcPoll(true);});assert.match(await p.textContent('#toast'),/Zacht begonnen/);
-  // Een oudere app zonder deze brugfuncties: de kaart en de lijst blijven weg
-  await p.evaluate(()=>{Android.podZacht=undefined;Android.podEerder=undefined;psRender();plQueueSig='';});assert.equal(await p.isHidden('#ps-zk'),true);
   await p.close();
  }
  console.log('errors',errors);await browser.close();assert.deepEqual(errors,[]);

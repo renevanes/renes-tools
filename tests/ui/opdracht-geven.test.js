@@ -46,11 +46,6 @@ const path = require('path');
     ok(await pg.evaluate(() => !window.__x && !document.querySelector('.aiact img') && $('.aiact').textContent.includes('<img')), 'titel als tekst, niet als HTML');
     await pg.evaluate(() => { delete Android._actQ; });
 
-    // 4. Een oudere app zonder aiActQ: zoals vroeger (taalmodel nodig)
-    await pg.evaluate(() => { aiNew(); Android._aq = Android.aiActQ; Android.aiActQ = undefined; });
-    await ask('Maak een afspraak morgen om 10 uur met Jos');
-    ok(!(await pg.$('.aiact')) && (await pg.textContent('#ai-msgs')).includes('taalmodel nodig'), 'oudere app: geen kaart, melding over het taalmodel');
-    await pg.evaluate(() => { Android.aiActQ = Android._aq; });
 
     // 5. Opdracht geven van buiten: de assistent met de microfoon aan, in een nieuw gesprek
     await pg.evaluate(() => { aiNew(); show('home'); Android._tx.models.base = true; Android._tx.model = 'base'; }); // spraakmodel staat er

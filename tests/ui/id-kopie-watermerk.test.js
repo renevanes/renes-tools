@@ -67,9 +67,8 @@ const path=require('path');
   await p.fill('#id-merk-grootte','250');await p.fill('#id-merk-dikte','9');
   assert.deepEqual(await p.evaluate(()=>store.get('idMerk')),{kleur:'blauw',dekking:30,grootte:250,dikte:9,plek:'herhaald',richting:'horizontaal'});
   assert.deepEqual(await p.evaluate(()=>[$('#id-merk-grootte-n').textContent,$('#id-merk-dikte-n').textContent]),['250%','extra vet (9)'],'de waarde staat erbij');
-  // een oude opslag (woorden) wordt een getal; een app van 1.398 krijgt de oude stappen en woorden
+  // een oude opslag (woorden) wordt een getal
   assert.equal(await p.evaluate(()=>{const o=store.get('idMerk');store.set('idMerk',Object.assign({},o,{grootte:'groot',dikte:'dun'}));const m=idCopyMerk();store.set('idMerk',o);return m.grootte+'/'+m.dikte;}),'140/1');
-  assert.deepEqual(await p.evaluate(()=>{const f=Android.idCopyMerkVrij;Android.idCopyMerkVrij=undefined;const m=idCopyMerkPlan();Android.idCopyMerkVrij=f;return [m.grootte,m.dikte,m.dekking];}),['groot','vet',30]);
   assert.equal(await p.evaluate(()=>idc.pages.some(q=>q.checked)),false,'ander watermerk: opnieuw controleren');
   // Uit: geen ontvanger of doel nodig, een waarschuwing, en het plan zonder tekst
   await p.click('#id-merk-aan');assert.equal(await p.getAttribute('#id-merk-aan','aria-checked'),'false');assert.equal(await tgOk(),true);
@@ -83,9 +82,6 @@ const path=require('path');
   // Na de kopie: bovenaan weer kiezen; het watermerk weer aan voor de volgende test
   assert.equal(await p.isVisible('#id-pick'),true);assert.equal(await p.evaluate(()=>$('#id-sa-rij').parentElement.id),'id-kop');
   assert.deepEqual(await p.evaluate(()=>[idCopyMerk().aan,idc.toon,store.get('idMerk').kleur]),[true,null,'blauw'],'volgende kopie: watermerk weer aan, de opmaak blijft');
-  // Een app zonder idCopyMerkKan: geen keuzes, het standaard watermerk
-  await p.evaluate(()=>{idc.merkUit=true;delete Android.idCopyMerkKan;Android.idCopyMerkKan=undefined;idCopyMerkToon();});
-  assert.deepEqual(await p.evaluate(()=>[idCopyMerk().aan,$('#id-merk-rij').hidden,$('#id-merk-opmaak').hidden]),[true,true,true]);
   await p.close();
  }
  console.log('errors',errors);await browser.close();assert.deepEqual(errors,[]);

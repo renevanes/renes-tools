@@ -4,8 +4,7 @@
 // Rene zelf in de instellingen van Android, die de app alleen opent.
 const BV_SCHERMEN = ['veilig', 'veiligitem', 'veiligapps', 'veilignet', 'veiligzelf', 'veiligset', 'veiligdns', 'veiligdnsapp', 'veiliggebruik'];
 let bv = { staat: null, item: '', filter: 'toegang', net: null, eerste: false };
-function bvOud(){ return typeof Android.bvStaat !== 'function'; }
-function bvLaad(){ bv.staat = bvOud() ? {} : (rdJson(Android.bvStaat(), {}) || {}); return bv.staat; }
+function bvLaad(){ bv.staat = rdJson(Android.bvStaat(), {}) || {}; return bv.staat; }
 function bvUitkomst(){ return (bv.staat && bv.staat.scan) || {}; }
 function bvBevindingen(){ return bvUitkomst().bevindingen || []; }
 function bvApps(){ return bvUitkomst().apps || []; }
@@ -16,7 +15,7 @@ function bvEnter(name, prev){
   if (name === 'veilig') {
     bvRender();
     // de eerste keer scant Tools meteen: het kost een paar tellen, gebruikt geen internet en verandert niets
-    if (!bvOud() && !bv.eerste && !bvUitkomst().t && !bv.staat.bezig && !bv.staat.onleesbaar) { bv.eerste = true; bvScan(); }
+    if (!bv.eerste && !bvUitkomst().t && !bv.staat.bezig && !bv.staat.onleesbaar) { bv.eerste = true; bvScan(); }
   }
   else if (name === 'veiligitem') bviRender();
   else if (name === 'veiligapps') { if (prev !== 'veiligapps' && prev !== 'veiligitem') uiPagNul('bva'); bvaRender(); }
@@ -27,7 +26,7 @@ function bvEnter(name, prev){
   else if (name === 'veiligdnsapp') bvdaRender();
   else if (name === 'veiliggebruik') bvgRender();
 }
-function bvOpen(wat, pkg){ if (!bvOud()) Android.bvOpen(wat, pkg || ''); }
+function bvOpen(wat, pkg){ Android.bvOpen(wat, pkg || ''); }
 function bvErnstNaam(e){ return e === 'hoog' ? t('Ernstig') : e === 'midden' ? t('Let op') : t('Ter info'); }
 
 const BV_CONTROLES = {
@@ -53,9 +52,8 @@ function bvControles(u){
 
 /* ---- het overzicht ---- */
 function bvRender(){
-  const st = bv.staat || {}, u = bvUitkomst(), oud = bvOud(), tel = u.telling || {}, stand = $('#bv-stand'), kaart = $('#bv-kaart');
-  $('#bv-oud').hidden = !oud;
-  $('#bv-scan').hidden = oud; kaart.hidden = oud;
+  const st = bv.staat || {}, u = bvUitkomst(), tel = u.telling || {}, stand = $('#bv-stand'), kaart = $('#bv-kaart');
+ kaart.hidden = false;
   const bezig = $('#bv-bezig');
   if (st.bezig) { bezig.hidden = false; uiWachtTekst(bezig, t('Bezig met scannen…')); } else { bezig.hidden = true; uiWachtTekst(bezig, ''); }
   $('#bv-scan').disabled = !!st.bezig;
@@ -105,7 +103,6 @@ function bvRender(){
   bvdRijen();
 }
 function bvScan(){
-  if (bvOud()) return;
   if (!Android.bvScan()) { toast(t('De scan loopt al.')); return; }
   bv.staat = bv.staat || {}; bv.staat.bezig = true;
   if (current === 'veiligitem') $('#bvi-scan').disabled = true; else bvRender();
@@ -248,7 +245,7 @@ function bviRender(){
   const alleenTijdelijk = b.soort === 'wifi' && !b.vertrouwd;
   const ok = $('#bvi-ok'); ok.hidden = alleenTijdelijk; ok.textContent = b.vertrouwd ? t('Toch weer meetellen') : t('Dit is in orde');
   $('#bvi-ok-hint').hidden = !!b.vertrouwd || alleenTijdelijk;
-  $('#bvi-dag').hidden = !!b.vertrouwd || typeof Android.bvHerstelKeuzes !== 'function';
+  $('#bvi-dag').hidden = !!b.vertrouwd;
   $('#bvi-scan').disabled = !!bv.staat.bezig;
 }
 function bviActie(){
@@ -263,7 +260,7 @@ function bviVertrouw(keuze){
   if (!b) return;
   const aan = !b.vertrouwd;
   const actie = aan ? keuze || '1' : '0';
-  const ok = typeof Android.bvVertrouwVersie === 'function' ? Android.bvVertrouwVersie(b.id, actie, b.versie || '') : Android.bvVertrouw(b.id, actie);
+  const ok = Android.bvVertrouwVersie(b.id, actie, b.versie || '');
   if (!ok) {
     bvLaad();
     if (bvVind(b.id)) bviRender(); else goBack();
@@ -312,7 +309,6 @@ function bvaRender(){
 /* ---- dataverbruik per app ---- */
 function bvnToegang(){ bvOpen('gebruik'); }
 function bvnLaad(){
-  if (bvOud()) return;
   const stand = $('#bvn-stand');
   $('#bvn-lijst').innerHTML = '';
   uiWachtTekst(stand, t('Bezig met ophalen…'));
@@ -340,7 +336,6 @@ function onBvVerbruik(r){
 
 /* ---- zelf nakijken ---- */
 function bvGoogle(soort){
-  if (typeof Android.openUrl !== 'function') return;
   if (soort === 'check') Android.openUrl('https://myaccount.google.com/security-checkup');
   else if (soort === 'koppelingen') Android.openUrl('https://myaccount.google.com/connections');
   else Android.openUrl('https://myaccount.google.com/device-activity');
@@ -361,7 +356,6 @@ function bvZelfVoortgang(){
 function bvZelfRender(){
   const bewaard = store.get('bvZelf', {}) || {};
   document.querySelectorAll('#s-veiligzelf input[data-bvz]').forEach(v => { v.checked = bewaard[v.dataset.bvz] === true; });
-  $('#bvz-installeren').hidden = (bv.staat.sdk || 0) < 26 || typeof Android.bvRapport !== 'function';
   $('#bvz-trackers').hidden = typeof apTab !== 'function' || (typeof soloOk === 'function' && !soloOk('apparaten'));
   bvZelfVoortgang();
 }
@@ -402,7 +396,7 @@ function bvsRender(){
     : t('{servers} servers en {apps} apps van bekende spyware uit {n} onderzoeken. Opgehaald op {wanneer}.', { servers: fmtNum(l.spionServers || 0), apps: fmtNum(l.spionApps || 0), n: l.spionBronnen || 0, wanneer: fmtDate(l.spionVan, 'lang') });
   const vz = $('#bvs-vanzelf'); vz.setAttribute('aria-checked', l.vanzelf === false ? 'false' : 'true'); vz.classList.toggle('on', l.vanzelf !== false);
   $('#bvs-bijwerken').disabled = !!l.bezig;
-  $('#bvs-herstel').hidden = !st.keuzesOnleesbaar || typeof Android.bvHerstelKeuzes !== 'function';
+  $('#bvs-herstel').hidden = !st.keuzesOnleesbaar;
   bvrRender();
   const inorde = bvBevindingen().filter(b => b.vertrouwd);
   $('#bvs-inorde').innerHTML = !inorde.length ? '<p class="note">' + esc(t('Je hebt nog niets als in orde gemarkeerd.')) + '</p>'
@@ -440,7 +434,7 @@ function bvsHerstel(){
 
 function bvrRender(){
   const kaart = $('#bvr-kaart');
-  kaart.hidden = typeof Android.bvRapport !== 'function';
+  kaart.hidden = false;
   if (kaart.hidden) return;
   const r = bv.staat.rapport || {};
   $('#bvr-bestemming').textContent = r.kan ? t('Bestemming: {repo}, map beveiligingscheck. Het rapport bevat aantallen en categorieën.', { repo: r.repo })
@@ -456,7 +450,7 @@ function bvrRender(){
   bvrVoorbeeld();
 }
 function bvrVoorbeeld(){
-  if (!$('#bvr-details').open || typeof Android.bvRapport !== 'function') return;
+  if (!$('#bvr-details').open) return;
   const r = rdJson(Android.bvRapport(), {});
   $('#bvr-inhoud').textContent = r.t ? r.rapport : t('Scan eerst om een rapport te maken.');
 }

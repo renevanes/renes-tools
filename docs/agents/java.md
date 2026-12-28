@@ -1,8 +1,7 @@
 # Java: threads, doorwerken, plannen en de brug
 <!-- modules:  | paden: app/src/nl/rene/tools/*.java kern/java/* web/src/script/01-testbrug.js tools/check-bridge.py -->
 
-- **Java 8-bron, minSdk 24, targetSdk 36.** API's die nieuwer zijn dan 24 altijd achter `Build.VERSION.SDK_INT >= …`
-  (geen `ThreadLocal.withInitial`, `java.util.Base64`, `Long.compareUnsigned`; `registerNetworkCallback` met Handler pas vanaf 26).
+- **Java 8-bron, minSdk 33, targetSdk 36.** API's die nieuwer zijn dan 33 altijd achter `Build.VERSION.SDK_INT >= …`.
 - **Geen anonieme inner classes** en **geneste classes altijd `static`** (ook enums en `LruCache`-subclasses): D8 crasht er
   anders op. Lambda's mogen wel. Controle na het bouwen:
   `for f in build/classes/nl/rene/{tools,kern}/*.class; do javap -v "$f" | grep -q "<no name>" && echo ANON $f; done`
@@ -33,4 +32,6 @@
   `App.plannen(() -> …)` (één eigen draad, op volgorde), niet met `a.h.post` op de hoofdthread: plannen leest en
   ontleedt bestanden (Signalen, Pakketten, Facturen, Toiletten) en liet de interface anders haperen. Zo ook `AlarmReceiver`:
   wekkers opnieuw zetten (herstart, update, tijdzone), het thema en de helderheid gaan via `goAsync` op een eigen draad (`opDraad`). `PlannenTest` bewaakt dat.
-- **Nieuwe brugfunctie** (`@JavascriptInterface`) = ook een nabootsing in `01-testbrug.js`; `python3 tools/check-bridge.py` controleert dat.
+- **Nieuwe brugfunctie** (`@JavascriptInterface`) = ook een nabootsing in `01-testbrug.js`; `python3 tools/check-bridge.py` controleert dat. De interface
+  draait nooit op een oudere APK (een web-update met een hoger `NATIVE_LEVEL` wacht op de nieuwe app): controleer in
+  `web/src` dus niet met `typeof Android.x` of een brugfunctie bestaat. In `kern/web` wel: andere apps hebben niet alles.

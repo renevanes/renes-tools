@@ -127,9 +127,6 @@ const { chromium } = require('playwright');
     ok(/niet compleet/.test(await pg.textContent('#bsr-stand')) && !(await pg.isVisible('#bsr-onder')), 'gestopt: dat staat erbij');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'past in de breedte');
 
-    // Een oudere app: geen rij
-    await pg.evaluate(() => { const f = Android.bestandenRuimte; Android.bestandenRuimte = undefined; bs.pad = null; show('bestanden'); bsRender(); window._f = f; });
-    ok(!(await pg.isVisible('#bs-ruimterij')), 'zonder deze functie in de app geen rij');
     await pg.close();
   }
   await b.close();

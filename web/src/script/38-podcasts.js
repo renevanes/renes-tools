@@ -633,13 +633,10 @@ function sleepOpen(target){
   dialogFocus.sync($('#sl-t')); // focus op de kop: één Enter mag niet meteen een timer starten
 }
 function sleepKies(m){ $('#sl-range').value = m; sleepStart(); }
-/* Hoe lang het geluid aan het eind langzaam zachter wordt (podcast en radio; ook voor een timer die al loopt).
-   Een oudere app zonder deze keuze: de regel blijft weg. */
-/* Wat de geïnstalleerde app kent (de interface werkt zichzelf eerder bij dan de app): versie 1.210 nog zonder 20 s,
-   met 1 minuut als standaard. */
+/* Hoe lang het geluid aan het eind langzaam zachter wordt (podcast en radio; ook voor een timer die al loopt). */
 function sleepFadeLijst(){
-  const o = typeof Android.sleepFadeKeuzes === 'function' ? rdJson(Android.sleepFadeKeuzes(), null) : null;
-  return o && Array.isArray(o.keuzes) && o.keuzes.length ? { keuzes: o.keuzes.map(Number), std: +o.standaard } : { keuzes: [0, 15, 30, 60, 120, 180], std: 60 };
+  const o = rdJson(Android.sleepFadeKeuzes(), {});
+  return { keuzes: (o.keuzes || [0]).map(Number), std: +o.standaard };
 }
 function sleepFadeNaam(s, std){ return s === std ? t('{duur} (standaard)', { duur: sleepFadeTekst(s) }) : sleepFadeTekst(s); }
 function sleepFadeTekst(s){ return s === 0 ? t('Uit') : s < 60 || s % 60 ? t('{n} seconden', { n: s }) : tn(s / 60, '1 minuut', '{n} minuten'); }
@@ -647,9 +644,6 @@ function sleepFadeTekst(s){ return s === 0 ? t('Uit') : s < 60 || s % 60 ? t('{n
    standaard wel (sleepFadeNaam); de schermlezer krijgt de waarde voluit (aria-label). */
 function sleepFadeKort(s){ return s === 0 ? t('Uit') : s < 60 || s % 60 ? t('{n} s', { n: s }) : t('{n} min', { n: s / 60 }); }
 function sleepFadeToon(){
-  const kan = typeof Android.sleepFade === 'function';
-  $('#sl-fade-rij').hidden = !kan;
-  if (!kan) return;
   $('#sl-fade-cast').hidden = !(typeof plCast === 'object' && plCast && plCast.active); // de Chromecast stopt meteen
   const nu = +Android.sleepFade();
   const l = sleepFadeLijst();
@@ -663,17 +657,17 @@ function sleepDicht(){ $('#sleepdlg').classList.remove('on'); } // na een keuze 
 function sleepClose(){
   sleepDicht();
   // Herhalen aangezet maar geen timer gestart: niet blijven hangen voor een timer van later
-  if (slTarget === 'pod' && typeof Android.podSleepHerhaal === 'function') {
+  if (slTarget === 'pod') {
     const st = sleepState();
     if (st.sleepHerhaal && !st.sleepAt && !(+st.sleepWacht > 0)) Android.podSleepHerhaal(false);
   }
 }
 /* Aflevering herhalen tot de timer afloopt (wens van Rene, 14-12-2026): alleen bij podcasts met een timer op tijd (bij
-   "einde van deze aflevering" valt er niets te herhalen), niet op een Chromecast en niet met een oudere app. */
+   "einde van deze aflevering" valt er niets te herhalen) en niet op een Chromecast. */
 function sleepHerhaalToon(st, wacht){
   const rij = $('#sl-her-rij'); if (!rij) return;
   const cast = typeof plCast === 'object' && plCast && plCast.active;
-  rij.hidden = slTarget !== 'pod' || typeof Android.podSleepHerhaal !== 'function' || !!cast || !!st.sleepEnd || wacht === -1;
+  rij.hidden = slTarget !== 'pod' || !!cast || !!st.sleepEnd || wacht === -1;
   $('#sl-her').checked = !rij.hidden && !!st.sleepHerhaal;
 }
 function sleepHerhaalKies(aan){

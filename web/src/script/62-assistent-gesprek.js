@@ -17,7 +17,6 @@ const AI_TALK_ST = {
 };
 const AI_TALK_ICON = { luistert: 'mic', denkt: 'sparkle', spreekt: 'volume-high', pauze: 'pause', bevestig: 'check' };
 function aiTalkOn(){ return !!aiTk; }
-function aiTalkCan(){ return typeof Android.aiTalkListen === 'function'; }
 function aiTalkCfg(){ const c = aiSt.cfg || {}; return { silence: +c.talkSilence || 1300, speak: aiSt.talkSpeak !== false, auto: aiSt.talkAuto !== false, barge: aiSt.talkBarge !== false }; }
 /* Is het een "stop"? (de laatste leestekens tellen niet) */
 function aiTalkIsStop(tt){ return AI_TALK_STOP.test(String(tt || '').toLowerCase().replace(/[.,!?…"']+/g, ' ').replace(/\s+/g, ' ').trim()); }

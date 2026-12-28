@@ -75,8 +75,7 @@ function notesSaveNow(){
   if (notesBroken && !notesRecover()) { notesSaveState('Notities konden niet worden gelezen. Je bewerkingen blijven staan.'); return false; }
   if (notes === null) return false;
   notesDirty = dirty || notesUnsaved();
-  if (typeof Android.notesSaveIf === 'function') {
-    for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
       let r; try { r = JSON.parse(Android.notesSaveIf(JSON.stringify(notesGet()), notesVer)); } catch(e) { r = {err: 'Opslaan lukt niet'}; }
       if (r.conflict) {
         // Intussen buiten de app veranderd (bijv. de widget): samenvoegen, niets weggooien
@@ -98,10 +97,6 @@ function notesSaveNow(){
     toast('Opslaan lukt even niet (het lijstje verandert steeds). Probeer het zo opnieuw.');
     notesSaveState('Het lijstje verandert steeds. Probeer opnieuw op te slaan.');
     return false;
-  }
-  const err = Android.notesSave(JSON.stringify(notesGet()));
-  if (err) { notesSaveState(t('Opslaan mislukt: {fout}', { fout: t(err) })); toast(t('Opslaan mislukt: {fout}', { fout: t(err) })); return false; }
-  notesVer = notesVerNow(); notesBase = notesCopy(notes); notesDirty = false; notesSaveState(''); return true;
 }
 /* Buiten de app veranderd (bijv. afgestreept in de widget op het startscherm): opnieuw inlezen, zodat de app
    die wijziging niet bij het volgende opslaan overschrijft. */
@@ -457,15 +452,15 @@ function deleteNote(){
       all.splice(all.findIndex(x=>x.id===id),1);
     }))return;
     noteCur=null;
-    if (typeof Android.noteRemindClear === 'function') Android.noteRemindClear(id); else Android.noteRemind(id, '', '0');
+    Android.noteRemindClear(id);
     show('notes'); });
 }
 function leaveNote(){
   noteSplitClose();
   noteAddParent=null;
   const n = noteById(noteCur);
-  if (n && !(n.title||'').trim() && !(n.text||'').trim() && !(n.items||[]).length && !notesGet().some(x=>x.parentNoteId===n.id)) { notes = notesGet().filter(x => x.id !== n.id); if (typeof Android.noteRemindClear === 'function') Android.noteRemindClear(n.id); else Android.noteRemind(n.id, '', '0'); }
-  else if (n && noteRems[n.id]) { const naam = noteLabel(n) || t('Notitie'); if (typeof Android.noteRemindRetitle === 'function') Android.noteRemindRetitle(n.id, naam); else Android.noteRemind(n.id, naam, String(noteRems[n.id])); } // titel van de herinnering bijwerken
+  if (n && !(n.title||'').trim() && !(n.text||'').trim() && !(n.items||[]).length && !notesGet().some(x=>x.parentNoteId===n.id)) { notes = notesGet().filter(x => x.id !== n.id); Android.noteRemindClear(n.id); }
+  else if (n && noteRems[n.id]) { const naam = noteLabel(n) || t('Notitie'); Android.noteRemindRetitle(n.id, naam); } // titel van de herinnering bijwerken
   notesSaveNow(); noteCur = null;
 }
 /* Hoeveel notities, lijsten (zonder sublijsten) en open items: voor de regel boven de lijst en het menu ⋯ */

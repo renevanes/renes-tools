@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
-import android.os.Build;
 import android.os.Bundle;
 
 import java.security.MessageDigest;
@@ -58,7 +57,6 @@ final class FacturenGoogleToestel {
 
     /** Kan Tools dit account (nog) zien? Weggehaald, of een nieuwe telefoon na terugzetten: niet. */
     static boolean opToestel(Context c, String acc) {
-        if (Build.VERSION.SDK_INT < 26) return true; // vóór Android 8 ziet een app accounts alleen met GET_ACCOUNTS: niet controleren
         try {
             for (Account a : AccountManager.get(c).getAccountsByType(TYPE)) if (a.name.equalsIgnoreCase(acc)) return true;
             return false;
@@ -114,10 +112,8 @@ final class FacturenGoogleToestel {
         try {
             PackageManager pm = c.getPackageManager();
             Signature[] sig;
-            if (Build.VERSION.SDK_INT >= 28) {
-                PackageInfo pi = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
-                sig = pi.signingInfo == null ? null : pi.signingInfo.getApkContentsSigners();
-            } else sig = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
+            PackageInfo pi = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+            sig = pi.signingInfo == null ? null : pi.signingInfo.getApkContentsSigners();
             if (sig == null || sig.length == 0) return "";
             byte[] d = MessageDigest.getInstance("SHA-1").digest(sig[0].toByteArray());
             StringBuilder b = new StringBuilder();

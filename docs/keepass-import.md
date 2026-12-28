@@ -6,7 +6,7 @@
 
 De app maakt een **eenmalige lokale kopie**, geen synchronisatie. Tools verandert het origineel niet, schrijft niets terug en toont de wachtwoorden niet in de WebView, recente apps of schermafdrukken. De kopie is hetzelfde versleutelde bestand, niet een leesbare export. Het hoofdwachtwoord blijft niet opgeslagen. Een nieuw bestand vervangt de lokale kopie pas als het succesvol opent. Bij een verwijderactie blijft het origineel staan, evenals eventuele oudere back-ups.
 
-Deze eerste versie ondersteunt Android 8+, KDBX 4/4.1 tot 8 MB en alleen een hoofdwachtwoord (geen extra sleutelbestand of hardwaretoken). De cryptografie en bestandsdecoder komen uit Kotpass. Tools begrenst bestand, sleutelafleiding, decompressie en de XML-structuur. Bijlagen, notities, aangepaste velden en geschiedenis blijven in het originele formaat bewaard maar zijn niet zichtbaar in Tools.
+Deze eerste versie ondersteunt KDBX 4/4.1 tot 8 MB en alleen een hoofdwachtwoord (geen extra sleutelbestand of hardwaretoken). De cryptografie en bestandsdecoder komen uit Kotpass. Tools begrenst bestand, sleutelafleiding, decompressie en de XML-structuur. Bijlagen, notities, aangepaste velden en geschiedenis blijven in het originele formaat bewaard maar zijn niet zichtbaar in Tools.
 
 ## Back-up en herstel
 

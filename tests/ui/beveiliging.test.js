@@ -150,7 +150,7 @@ const W = +process.env.UI_WACHT || 1;
     ok(!await page.locator('input[data-bvz="accounts"]').isChecked() && (await tekst('#bvz-voortgang')).includes('0 van 7')
       && !(await calls()).some(c => c[0] === 'vertrouw' && c[1] === 'accounts'), 'opnieuw beginnen verandert geen scanbevinding');
 
-    // Mislukte scan, niets gevonden, en een oudere app zonder de brug
+    // Mislukte scan, niets gevonden
     await page.evaluate(() => { Android._bv.mislukt = true; Android._bv.traag = 30; show('veilig'); bvScan(); }); await wacht(200);
     ok((await tekst('#toast')).includes('mislukt') && (await tekst('#bv-stand')).includes('ernstige'), 'een mislukte scan: de melding, de vorige uitkomst blijft');
     await page.evaluate(() => { const st = Android._bvInit(); st.mislukt = false; st.bev = []; st.veranderd = { erbij: [], weg: [] }; bvScan(); }); await wacht(200);
@@ -222,8 +222,6 @@ const W = +process.env.UI_WACHT || 1;
     ok(await page.isHidden('#bvi-ok') && await page.isVisible('#bvi-dag'), 'wifi kan alleen tijdelijk in orde worden gemarkeerd');
     // Signalen: een bericht van de Beveiligingscheck opent de tool
     ok(await page.evaluate(() => snDoel({ open: 'veilig' }) === 'Beveiligingscheck' && snSoortKan('beveiliging') && !!SN_SOORTEN.beveiliging && SN_ELKE.beveiliging === 6), 'Signalen kent de bron en kan de Beveiligingscheck openen');
-    await page.evaluate(() => { const b = Android.bvStaat; Android.bvStaat = undefined; show('home'); show('veilig'); Android.bvStaat = b; }); await wacht(120);
-    ok(await page.isVisible('#bv-oud') && await page.isHidden('#bv-scan') && await page.isHidden('#bv-kaart'), 'een oudere app: de vraag om bij te werken, geen knop');
     await page.close();
   }
   await browser.close();

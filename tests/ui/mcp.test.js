@@ -161,10 +161,6 @@ const { chromium } = require('playwright');
     // Tekst van de dienst in een antwoord van de app zelf: daarna geen acties en niets leren
     await pg.evaluate(() => { aiMcpLokaal(aiChat, 'Gevonden', null, false, true); }); await vraag('Vat dat samen', 700);
     ok(await pg.evaluate(() => Android._ai.last.noAct === true && Android._ai.last.noLearn === true), 'tekst van de dienst telt altijd als tekst van buiten');
-    // Een oudere app die eigen opdrachten niet herkent: geen knop
-    await pg.evaluate(() => { window._eq = Android.aiEigenQ; Android.aiEigenQ = undefined; aiRenderMain(); }); ok(!(await knop()).zie, 'oudere app: geen knop');
-    { const z = await zoekN(); await vraag('Welke modellen zijn er nu?', 500); ok(await zoekN() === z && await pg.evaluate(() => aiChat.msgs.some(m => m.r !== 'user')), 'oudere app: een vraag werkt gewoon'); await pg.evaluate(() => { if (aiBusy) aiStopNu(); }); }
-    await pg.evaluate(() => { Android.aiEigenQ = window._eq; aiNew(); aiMcpKies('aireport'); }); await pg.waitForTimeout(50);
     await kies('AI Report'); k = await knop();
     ok(!k.aan && k.tekst === 'Connector' && !/AI Report/.test(k.ph), 'nog eens gekozen: uit');
     await kies('AI Report'); await pg.evaluate(() => aiNew()); await pg.waitForTimeout(80);

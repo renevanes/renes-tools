@@ -12,7 +12,7 @@ TP_MODULES.forEach(m => {
   (m.tools || []).forEach(k => { TP_TOOL[k] = m.id; });
 });
 var tpUit = new Set(); // var: playWeg kan al vóór dit script vragen (dan undefined = alles aan)
-function tpKan(){ return !(typeof isPlay === 'function' && isPlay()) && typeof Android.modulesStaat === 'function' && typeof Android.modulesZet === 'function'; }
+function tpKan(){ return !(typeof isPlay === 'function' && isPlay()); }
 function tpLees(){
   tpUit = new Set();
   if (!tpKan()) return;
@@ -131,9 +131,8 @@ function tpRij(m){
 }
 function tpRender(){
   if (typeof uiLaterScherm === 'function') uiLaterScherm('toepassingen');
-  const oud = document.getElementById('tp-oud'), inh = document.getElementById('tp-inhoud');
-  if (!oud || !inh) return;
-  oud.hidden = tpKan(); inh.hidden = !tpKan();
+  const inh = document.getElementById('tp-inhoud'); if (!inh) return;
+  inh.hidden = !tpKan();
   if (!tpKan()) return;
   tpLees();
   const lijst = tpLijst().sort((a, b) => tpNaam(a.id).localeCompare(tpNaam(b.id)));

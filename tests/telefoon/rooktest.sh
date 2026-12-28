@@ -106,7 +106,7 @@ for l in open(path, encoding='utf-8', errors='replace'):
 print(' | '.join(uit))
 PY
 }
-# geheugen <dumpsys meminfo>: totaal PSS in kB (Android 7 heeft een regel "TOTAL  12345 …", nieuwere ook "TOTAL PSS: 12345")
+# geheugen <dumpsys meminfo>: totaal PSS in kB ("TOTAL PSS: 12345", of de regel "TOTAL  12345 …")
 geheugen() {
   python3 - "$1" <<'PY'
 import re, sys
@@ -289,8 +289,7 @@ draait() {
   adb_klaar || return 2
   pid=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
   [ -n "$pid" ] && return 0
-  # Android 8+ wil "ps -A"; Android 7 kent dat niet en toont alles met "ps"
-  adb shell 'ps -A 2>/dev/null; ps 2>/dev/null' | tr -d '\r' | awk -v p="$PKG" '$NF == p { found = 1 } END { exit !found }'
+  adb shell 'ps -A 2>/dev/null' | tr -d '\r' | awk -v p="$PKG" '$NF == p { found = 1 } END { exit !found }'
 }
 
 # Eén stap: start een scherm, wacht, schermafdruk, controleer proces en logcat.

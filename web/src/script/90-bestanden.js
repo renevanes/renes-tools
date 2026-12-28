@@ -7,7 +7,6 @@ const BS_LEZER = new Set(['docx', 'docm', 'doc', 'xlsx', 'xlsm', 'xls', 'pptx', 
   'csv', 'tsv', 'json', 'xml', 'htm', 'html', 'log', 'eml', 'msg', 'zip', 'epub']);
 let bs = { zoek: null, d: null, plek: '0', pad: null, items: [], meer: false, keuze: new Set(), plak: null, fout: '', lang: 0, prul: null };
 
-function bsOud(){ return typeof Android.bestanden !== 'function'; }
 function bsCfg(){
   const c = store.get('bestanden', {}) || {};
   return { sort: ['naam', 'datum', 'grootte', 'soort'].includes(c.sort) ? c.sort : 'naam', mappenEerst: c.mappenEerst !== false, verborgen: c.verborgen === true,
@@ -16,7 +15,7 @@ function bsCfg(){
     ruimteMaanden: [1, 3, 6, 12, 24].includes(c.ruimteMaanden) ? c.ruimteMaanden : 6 };
 }
 function bsCfgZet(k, v){ const c = bsCfg(); c[k] = v; store.set('bestanden', c); }
-function bsLaad(){ bs.d = bsOud() ? null : rdJson(Android.bestanden(), null); return bs.d; }
+function bsLaad(){ bs.d = rdJson(Android.bestanden(), null); return bs.d; }
 function bsPlekNaam(id){ const p = ((bs.d && bs.d.plekken) || []).find(x => x.id === id); return p ? p.naam : t('Opslag'); }
 function bsExt(n){ const i = String(n).lastIndexOf('.'); return i > 0 ? String(n).slice(i + 1).toLowerCase() : ''; }
 /* Soort bestand: een pictogram, een kleur (de kleurrollen van Check-in, met een eigen tint in donker) en een kort label,
@@ -78,17 +77,15 @@ function bsEnter(name, prev){
   // Bestanden verlaten (niet naar een geopend bestand): niets meer gekozen of klaar om te plakken
   if (BS_SCHERMEN.includes(prev) && name !== 'doclezer' && name !== 'melden') {
     bs.keuze.clear(); bs.plak = null; bs.prul = null; bsrVerlaat();
-    if (bs.zoek && bsZoekKan()) Android.bestandenZoekStop();
+    if (bs.zoek) Android.bestandenZoekStop();
   }
 }
 
 /* ---------- tekenen ---------- */
 function bsRender(){
-  const oud = bsOud(), d = bs.d || {};
-  $('#bs-oud').hidden = !oud;
-  $('#bs-set').hidden = oud;
-  const toegang = !oud && d.ok !== false && d.toegang === true;
-  $('#bs-toegang').hidden = oud || toegang;
+  const d = bs.d || {};
+  const toegang = d.ok !== false && d.toegang === true;
+  $('#bs-toegang').hidden = toegang;
   $('#bs-start').hidden = !toegang || bs.pad !== null;
   $('#bs-map').hidden = !toegang || bs.pad === null;
   if (!toegang) { bs.pad = null; bsOnder(); return; }
@@ -97,7 +94,6 @@ function bsRender(){
 }
 function bsStart(){
   const d = bs.d || {};
-  $('#bs-zoekallesform').hidden = !bsZoekKan();
   const pl = $('#bs-plekken'); pl.textContent = '';
   (d.plekken || []).forEach(p => {
     const vrij = p.totaal ? t('{vrij} vrij van {totaal}', { vrij: fmtSize(p.vrij || 0), totaal: fmtSize(p.totaal) }) : '';
@@ -107,7 +103,6 @@ function bsStart(){
   const namen = { Download: t('Downloads'), Documents: t('Documenten'), DCIM: t('Camera'), Pictures: t('Afbeeldingen'), Music: t('Muziek'), Movies: t("Video's") };
   (d.snel || []).forEach(s => sn.appendChild(bsStRij(s.icoon || 'folder', namen[s.pad] || s.pad, s.pad, () => bsGa(s.plek, s.pad), false)));
   $('#bs-snel').hidden = $('#bs-snelkop').hidden = !(d.snel || []).length;
-  $('#bs-ruimterij').hidden = !bsrKan();
   const n = d.prullenbak || 0;
   $('#bs-prulstand').textContent = bsSamen(n ? tn(n, 'Eén item', '{n} items') : t('Leeg'), d.inst && d.inst.prullenbak === false
     ? t('uit: verwijderen is meteen voorgoed') : tn((d.inst && d.inst.dagen) || 30, 'Eén dag bewaard', '{n} dagen bewaard'));
@@ -127,27 +122,23 @@ function bsStRij(icoon, titel, sub, fn, gegevens){
 function bsGa(plek, pad){
   bs.plek = plek; bs.pad = pad || ''; uiPagNul('bs'); bs.keuze.clear(); bs.fout = '';
   const z = $('#bs-zoek'); if (z) z.value = '';
-  if (bs.zoek && bsZoekKan()) Android.bestandenZoekStop();
+  if (bs.zoek) Android.bestandenZoekStop();
   bs.zoek = null; bs.bereik = null;
   bsLijstLaad(true); bsRender();
   const l = $('#bs-pad'); if (l) l.scrollLeft = l.scrollWidth;
 }
 /* Een map lezen gaat op een eigen draad (bestandenLijstLos → onBestandenLijst): een map met duizenden foto's liet de
-   hele interface anders seconden stilstaan. Een oudere app kent dat nog niet: dan meteen (bestandenLijst). */
-function bsLosKan(){ return typeof Android.bestandenLijstLos === 'function'; }
+   hele interface anders seconden stilstaan. */
 let bsLijstNr = 0;
 const BS_LADEN_MS = 250;
 function bsLijstLaad(nieuw){
-  if (bsLosKan()) {
-    const nr = bs.laden = ++bsLijstNr;
+  const nr = bs.laden = ++bsLijstNr;
     bs.ladenSinds = Date.now();
     if (nieuw) { bs.items = []; bs.meer = false; }
     Android.bestandenLijstLos(bs.plek, bs.pad || '', nr);
     // Laden… pas na een kwart seconde: een kleine map staat er anders met een flits van een lege lijst met balk
     setTimeout(() => { if (bs.laden === nr && current === 'bestanden' && bs.pad !== null) bsMap(); }, BS_LADEN_MS);
     return;
-  }
-  bsLijstZet(rdJson(Android.bestandenLijst(bs.plek, bs.pad || ''), {}) || {});
 }
 function bsLijstZet(r){
   if (r.ok) { bs.items = r.items || []; bs.meer = !!r.meer; bs.fout = ''; bs.pad = r.pad || ''; }
@@ -237,20 +228,19 @@ const BS_BEREIK = ['map', 'sub', 'overal'];
 let bsZoekTimer = 0, bsZoekNr = 0;
 /** Wat de viewer kan tonen (zoals Bestanden.openMet "beeld"): alleen die gaan in een reeks met vorige en volgende. */
 const BS_BEELD = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic']);
-function bsZoekKan(){ return typeof Android.bestandenZoek === 'function'; }
 function bsVraag(){ return (($('#bs-zoek') || {}).value || '').trim(); }
 function bsBereik(){ return bs.bereik || bsCfg().bereik; }
 /** Of de lijst nu zoekresultaten van Java toont (niet: alleen deze map filteren). */
-function bsZoekBreed(){ return bsZoekKan() && bsBereik() !== 'map' && bsVraag().length >= 2; }
+function bsZoekBreed(){ return bsBereik() !== 'map' && bsVraag().length >= 2; }
 function bsBereikToon(){
   const r = $('#bs-bereik'); if (!r) return;
-  r.hidden = !bsZoekKan() || bsVraag().length < 2;
+  r.hidden = bsVraag().length < 2;
   r.querySelectorAll('button').forEach(b => { const aan = b.dataset.bereik === bsBereik(); b.classList.toggle('on', aan); b.setAttribute('aria-pressed', String(aan)); });
 }
 function bsBereikKies(w){ if (!BS_BEREIK.includes(w)) return; bs.bereik = w; uiPagNul('bs'); bsZoekStart(true); bsMap(); }
 function bsZoekStart(meteen){
   clearTimeout(bsZoekTimer);
-  if (!bsZoekBreed()) { if (bs.zoek && bsZoekKan()) Android.bestandenZoekStop(); bs.zoek = null; return; }
+  if (!bsZoekBreed()) { if (bs.zoek) Android.bestandenZoekStop(); bs.zoek = null; return; }
   const vraag = bsVraag(), overal = bsBereik() === 'overal', nr = ++bsZoekNr, verborgen = bsCfg().verborgen;
   bs.zoek = { nr, vraag, overal, verborgen, bezig: true, items: [], afgekapt: false, fout: '' };
   bsZoekTimer = setTimeout(() => { if (bs.zoek && bs.zoek.nr === nr) Android.bestandenZoek(bs.plek, bs.pad || '', vraag, overal, verborgen, nr); }, meteen ? 0 : 350);
@@ -372,7 +362,7 @@ function bsTerug(){
 function bsOpen(it){
   const pad = bsPadVan(it.n);
   // Een foto in een map: met vorige en volgende (de foto's van deze map, in de volgorde van de lijst)
-  if (BS_BEELD.has(bsExt(it.n)) && typeof Android.bestandenOpenReeks === 'function') {
+  if (BS_BEELD.has(bsExt(it.n))) {
     const namen = bsGesorteerd().filter(i => !i.d && BS_BEELD.has(bsExt(i.n))).map(i => i.n);
     const at = namen.indexOf(it.n);
     if (at >= 0 && namen.length > 1) {
@@ -404,7 +394,7 @@ window.onBestandenKluis = function(r){ toast(r && r.ok ? t('Bewaard in de docume
 
 /* ---------- menu per item ---------- */
 function bsMenu(it){
-  const pad = bsPadVan(it.n), kluis = !it.d && typeof Android.kluisList === 'function' && !(typeof isPlay === 'function' && isPlay());
+  const pad = bsPadVan(it.n), kluis = !it.d && !(typeof isPlay === 'function' && isPlay());
   const acts = [
     [t('Openen'), () => bsTik(it), it.d ? 'folder' : 'document'],
   ];
@@ -421,14 +411,11 @@ function bsMenu(it){
 /* Eigenschappen: een grote map tellen kan seconden duren, dus ook op een eigen draad (bestandenInfoLos). */
 let bsInfoNr = 0, bsInfoWacht = null;
 function bsInfo(it){
-  if (typeof Android.bestandenInfoLos === 'function') {
-    if (bsInfoWacht && bsInfoWacht.klaar) bsInfoWacht.klaar();
+  if (bsInfoWacht && bsInfoWacht.klaar) bsInfoWacht.klaar();
     bsInfoWacht = { nr: ++bsInfoNr, it, plek: bs.plek, pad: bsPadVan(it.n) };
     bsInfoWacht.klaar = uiBezig(t('Bezig met tellen…'));
     Android.bestandenInfoLos(bsInfoWacht.plek, bsInfoWacht.pad, bsInfoWacht.nr);
     return;
-  }
-  bsInfoToon(it, bs.plek, bsPadVan(it.n), rdJson(Android.bestandenInfo(bs.plek, bsPadVan(it.n)), {}) || {});
 }
 window.onBestandenInfo = function(r){
   const w = bsInfoWacht; r = r || {};
@@ -511,7 +498,7 @@ window.onBestanden = function(r){
 function bsToegang(){ Android.bestandenToegang(); }
 /* Terug in de app (na Toegang tot alle bestanden): opnieuw kijken */
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && typeof current !== 'undefined' && current === 'bestanden' && !bsOud()) {
+  if (document.visibilityState === 'visible' && typeof current !== 'undefined' && current === 'bestanden') {
     bsLaad(); if (bs.pad !== null) bsLijstLaad(); bsRender();
   }
 });
@@ -525,7 +512,7 @@ function bsSorteerMenu(){
 
 /* ---------- prullenbak ---------- */
 function bspLaad(){
-  const r = bsOud() ? null : rdJson(Android.bestandenPrullenbak(), null);
+  const r = rdJson(Android.bestandenPrullenbak(), null);
   bs.prul = r && r.ok ? r : { items: [], dagen: 30, fout: r && r.fout };
   uiPagNul('bsp'); bspRender();
 }
@@ -603,8 +590,8 @@ function bssRender(){
   $('#bss-sort').value = c.sort;
   zet('#bss-mappen', c.mappenEerst);
   zet('#bss-verborgen', c.verborgen);
-  $('#bss-ruimte').hidden = !bsrKan(); $('#bss-houd').value = c.ruimteHoud; $('#bss-min').value = String(c.ruimteMin);
-  const zb = $('#bss-bereik'); if (zb) { zb.value = c.bereik; zb.closest('.bss-zoek').hidden = !bsZoekKan(); }
+ $('#bss-houd').value = c.ruimteHoud; $('#bss-min').value = String(c.ruimteMin);
+  const zb = $('#bss-bereik'); if (zb) { zb.value = c.bereik; zb.closest('.bss-zoek').hidden = false; }
 }
 function bssBewaar(k){
   if (k === 'prullenbak' || k === 'dagen') {

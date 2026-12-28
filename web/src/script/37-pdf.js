@@ -7,7 +7,7 @@ let pdfLast = null; // {scr, names}: wat er net gemaakt is, getoond op het scher
 let pdfFotoLast = null; // Foto's uit PDF: {fotos, paginas, afgekapt, gen} van de laatste keer (voorbeelden in het geheugen)
 let pdfJobScr = null; // het scherm waar de lopende klus (maken, splitsen, bewerken) gestart is
 function pdfTakePending(){
-  const p = typeof Android.pdfPending === 'function' ? Android.pdfPending() : '';
+  const p = Android.pdfPending();
   if (!p) return null;
   try { return JSON.parse(p); } catch(e){ return null; }
 }
@@ -59,7 +59,7 @@ function enterPdf(){
 }
 /* Standaard PDF-app: Android laat dit de gebruiker zelf kiezen ("Altijd"), wij helpen erbij */
 function pdfRenderDef(){
-  const d = rdJson(typeof Android.pdfDefaultState === 'function' ? Android.pdfDefaultState() : '', {});
+  const d = rdJson(Android.pdfDefaultState(), {});
   const box = $('#pdf-def');
   if (d.state === 'ours') { box.textContent = t('✓ PDF\'s openen standaard in Tools'); return; }
   box.textContent = d.state === 'other' && d.app ? t('PDF\'s openen nu in {app}. Tik hier, kies Tools en dan Altijd.', { app: d.app }) : t('Tik hier, kies Tools en dan Altijd.');

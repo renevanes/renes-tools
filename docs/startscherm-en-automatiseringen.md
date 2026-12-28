@@ -33,7 +33,7 @@
 - **Overzicht** bovenaan (uit te zetten bij Startscherm aanpassen): laatste backup (oranje als die al dagen oud is, rood bij een mislukt onderdeel), de volgende radiowekker, herinneringen van vandaag, wat de radio speelt en problemen uit de laatste zelftest. Tik op een regel om naar die tool te gaan.
 
 ## Telefoon-skin (startscherm)
-- Tools kan het startscherm van je telefoon vervangen (Instellingen → Telefoon-skin → *Als startscherm gebruiken*; via `RoleManager` op Android 10+, anders de Android-instelling). *Eerst bekijken* opent het zonder iets te veranderen; terug naar het startscherm van de telefoon kan altijd via dezelfde kaart.
+- Tools kan het startscherm van je telefoon vervangen (Instellingen → Telefoon-skin → *Als startscherm gebruiken*; via `RoleManager`). *Eerst bekijken* opent het zonder iets te veranderen; terug naar het startscherm van de telefoon kan altijd via dezelfde kaart.
 - `HomeActivity.java` (eigen taak, `taskAffinity` apart, geen app-slot) met de pagina `web/start.html`; gegevens uit `Launcher.java`:
   - **Bovenaan**: grote klok en datum, volgende wekker (tik = klok-app), het **weer** (Open-Meteo, zonder sleutel: nu, regenkans komende uren en 3 dagen; plaats zelf kiezen of de locatie van de telefoon), de **agenda** (komende afspraken, met toestemming) en **Tools**: radio afspelen/pauzeren/terugspoelen, backupstatus, herinneringen van vandaag, geplande Auto redial en snelkoppelingen naar tools (zelf te kiezen).
   - **Apps**: veeg omhoog voor alle apps (A–Z) met zoeken (Enter opent de eerste treffer, of zoekt op internet). Lang indrukken: op het startscherm, in het dock, in een map, verbergen, app-info, verwijderen. Mappen en volgorde zelf te bepalen; nieuwe en verwijderde apps worden vanzelf bijgewerkt.
@@ -65,7 +65,7 @@
 - **Android Auto**: `RadioService` is ook een `MediaBrowserService`; je favorieten (anders de populaire zenders) staan in de auto, met volgende/vorige. Een `PLAY` met eigen stream wordt alleen uitgevoerd met het geheim van de app zelf (de service moet geëxporteerd zijn voor Android Auto).
 
 ## Snelkoppelingen
-- Houd een tegel ingedrukt → "Snelkoppeling op startscherm" (`ShortcutManager.requestPinShortcut`, Android 8+). Het icoon wordt getekend met de kleur en het symbool van de tool (`Shortcuts.java`).
+- Houd een tegel ingedrukt → "Snelkoppeling op startscherm" (`ShortcutManager.requestPinShortcut`). Het icoon wordt getekend met de kleur en het symbool van de tool (`Shortcuts.java`).
 - Bij de radio: "Zender op startscherm" maakt een icoon dat de app opent en die zender meteen afspeelt.
 - Podcast: op de pagina van een podcast "📌 Op startscherm" (of in de speler ⋯ → "Deze podcast op startscherm"). Tikken = Podcasts openen en meteen verder met de aflevering waar je was, anders de nieuwste die je nog niet hebt gehoord; op de Chromecast als je aan het casten bent (`Podcasts.playFromShortcut`).
 - "Verder luisteren" (speler ⋯ → "Verder luisteren op startscherm", en bij lang indrukken van het app-icoon): gaat verder met wat het laatst speelde, radio of podcast, en opent de speler.

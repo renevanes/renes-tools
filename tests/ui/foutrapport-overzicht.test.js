@@ -58,10 +58,6 @@ const { chromium } = require('playwright');
       await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
       ok(goed && await pg.evaluate(() => current === 'setcrash'), scheme + ': ' + rij + ': eigen scherm, terug naar het overzicht');
     }
-    // Een oudere app zonder de nieuwe keuzes: die keuzes verdwijnen, de rest werkt
-    await pg.evaluate(() => { window.__fi = Android.foutInstellingen; delete Android.foutInstellingen; fcRender(); });
-    ok(!(await pg.isVisible('#fc-wifi-rij')), scheme + ': oudere app: geen wifi-keuze');
-    await pg.evaluate(() => { Android.foutInstellingen = window.__fi; });
     await pg.screenshot({ path: __dirname + '/shots/foutrapport-' + scheme + '.png', fullPage: true });
     await pg.close();
   }

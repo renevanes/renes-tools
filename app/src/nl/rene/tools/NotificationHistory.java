@@ -29,12 +29,10 @@ final class NotificationHistory {
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("notification_history", Context.MODE_PRIVATE); }
     static boolean enabled(Context c) { return prefs(c).getBoolean("enabled", false); }
     static boolean allowed(Context c) {
-        if (android.os.Build.VERSION.SDK_INT >= 27) {
-            try {
-                android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
-                if (nm != null) return nm.isNotificationListenerAccessGranted(new ComponentName(c, HistoryListener.class));
-            } catch (Exception ignored) { }
-        }
+        try {
+            android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+            if (nm != null) return nm.isNotificationListenerAccessGranted(new ComponentName(c, HistoryListener.class));
+        } catch (Exception ignored) { }
         String list = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
         ComponentName own = new ComponentName(c, HistoryListener.class);
         if (list != null) for (String entry : list.split(":")) if (own.equals(ComponentName.unflattenFromString(entry))) return true;

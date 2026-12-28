@@ -16,13 +16,12 @@ const RV_SIG = {gever1:[{page:0,x:207,y:728,w:141,h:28},{page:1,x:59.528,y:280,w
 const RV_VELDEN = ['naam','initialen','geboortedatum','geboorteplaats','nationaliteit','document','geldig','adres','postcode','plaats','telefoon'];
 const RV_ONDERWEG = ['masterdata','idcopy','facgoogle','fackopp'];
 
-function rvKan(){ return typeof Android.reisStand==='function'&&!isPlay(); }
+function rvKan(){ return !isPlay(); }
 function rvStand(){ try{ return JSON.parse(Android.reisStand()||'{}'); }catch(e){ return {}; } }
 function rvOpen(zoek){ if(!rvKan())return; show('reisteken'); if(zoek&&!rv.meta&&!rv.busy&&!$('#rv-zoek').disabled)rvZoek(); }
 function rvInst(){ const s=store.get('reisZoek',{})||{}; return {dagen:RV_DAGEN.includes(+s.dagen)?+s.dagen:7, woorden:typeof s.woorden==='string'?s.woorden.slice(0,400):'', afzenders:typeof s.afzenders==='string'?s.afzenders.slice(0,400):'',
   plaats:typeof s.plaats==='string'?s.plaats.slice(0,80):'', bewaar:RV_BEWAAR.includes(+s.bewaar)?+s.bewaar:30}; }
 function rvStandaardWoorden(){ return 'toestemming, reistoestemming, reizen met minderjarige, minderjarige'; } // taal-vast: zoekwoorden in Nederlandse mail
-function rvConceptKan(){ return typeof Android.reisConceptBewaar==='function'; }
 
 function enterReisteken(vorige){
   idc.voorReis=null; // terug zonder kopie (Stamgegevens gesloten zonder keuze)
@@ -52,8 +51,8 @@ function rvWis(){
   rv.vraag++;rv.zoekVraag=rv.laadVraag=rv.maakVraag=rv.conceptVraag=rv.voorbeeldVraag=rv.bewaarVraag='';clearTimeout(rv.bewaarTimer);
   rv.mails=[];rv.meta=null;rv.paginas=[];rv.page=0;rv.previews={};rv.oorspr={};rv.oorsprRects={};rv.waarden={};rv.stam=new Set();rv.vast={};
   rv.bestand='';rv.kopie=null;rv.mee=true;rv.tekstMet=null;rv.busy=false;rv.bekijkVraag='';rv.masterSensitive=false;rv.conceptId='';rv.klaar=false;rv.plaatsZelf=false;rv.plaatsStam=false;rv.gelezen=false;
-  if(typeof Android.reisSluit==='function')Android.reisSluit();
-  if(rv.stamGebonden&&typeof Android.masterReleaseForm==='function')Android.masterReleaseForm();rv.stamGebonden=false;
+  Android.reisSluit();
+  if(rv.stamGebonden)Android.masterReleaseForm();rv.stamGebonden=false;
   $('#rv-lijst').replaceChildren();$('#rv-werk').hidden=true;$('#rv-klaar-stand').textContent='';$('#rv-gmail').hidden=true;$('#rv-tekst').value='';$('#rv-concept-stand').textContent='';$('#rv-vast-stand').textContent='';
   $('#rv-secties').replaceChildren();
   const c=$('#rv-laag');c.getContext('2d').clearRect(0,0,c.width,c.height);$('#rv-voorbeeld').removeAttribute('src');rvPapier(false);
@@ -78,7 +77,7 @@ function rvInstBewaar(){
 function rvInstStandaard(){ store.set('reisZoek',{dagen:7,woorden:'',afzenders:'',plaats:'',bewaar:30});$('#rv-dagen').value='7';$('#rv-bewaar').value='30';$('#rv-woorden').value='';$('#rv-afzenders').value='';$('#rv-plaats-std').value='';rvRender();rvConceptenRender(); }
 
 // ---------- concepten ----------
-function rvConceptenLijst(){ if(!rvConceptKan())return []; try{ const l=JSON.parse(Android.reisConcepten(rvInst().bewaar)||'[]'); return Array.isArray(l)?l.slice(0,20):[]; }catch(e){ return []; } }
+function rvConceptenLijst(){ try{ const l=JSON.parse(Android.reisConcepten(rvInst().bewaar)||'[]'); return Array.isArray(l)?l.slice(0,20):[]; }catch(e){ return []; } }
 function rvConceptenRender(){
   const l=rvConceptenLijst(),box=$('#rv-concepten');box.replaceChildren();$('#rv-concepten-kaart').hidden=!l.length;
   $('#rv-concepten-uitleg').textContent=tn(rvInst().bewaar,'Versleuteld op deze telefoon. Een concept gaat na één dag vanzelf weg.','Versleuteld op deze telefoon. Een concept gaat na {n} dagen zonder wijziging vanzelf weg.');
@@ -116,9 +115,9 @@ function rvConceptStaat(){
   return {wie:$('#rv-wie').value,datum:$('#rv-datum').value,plaats:rv.plaatsZelf&&!rv.plaatsStam?$('#rv-plaats').value.trim():'',sig:$('#rv-sig').checked,mee:rv.mee,klaar:rv.klaar,waarden:w,
     kopieNaam:rv.kopie?rv.kopie.name:'',kopieTitel:rv.kopie?rv.kopie.title||'':'',kopieLink:rv.kopie&&rv.kopie.link?rv.kopie.link:undefined};
 }
-function rvConceptLater(){ clearTimeout(rv.bewaarTimer);if(!rv.meta||!rvConceptKan())return;rv.bewaarTimer=setTimeout(rvConceptNu,700); }
+function rvConceptLater(){ clearTimeout(rv.bewaarTimer);if(!rv.meta)return;rv.bewaarTimer=setTimeout(rvConceptNu,700); }
 function rvConceptNu(){
-  clearTimeout(rv.bewaarTimer);if(!rv.meta||!rvConceptKan())return;
+  clearTimeout(rv.bewaarTimer);if(!rv.meta)return;
   rv.bewaarVraag=String(++rv.vraag);Android.reisConceptBewaar(JSON.stringify(rvConceptStaat()),rv.bewaarVraag);
 }
 window.onReisConceptBewaard=function(r){
@@ -173,7 +172,7 @@ function rvKies(id,i){
 window.onReisLaad=function(r){
   if(!r||r.vraag!==rv.laadVraag)return;rv.busy=false;rv.laadVraag='';
   if(!r.ok){$('#rv-zoek-stand').textContent=r.fout||t('Het formulier kan niet worden opgehaald.');rvRender();return;}
-  if(rv.stamGebonden&&typeof Android.masterReleaseForm==='function')Android.masterReleaseForm();rv.stamGebonden=false;
+  if(rv.stamGebonden)Android.masterReleaseForm();rv.stamGebonden=false;
   rvKluisOnthoud();rv.bestand='';rv.kopie=null;rvKluisNu();
   rv.meta={van:r.van||'',aan:r.aan||'',onderwerp:r.onderwerp||'',naam:r.naam||'',anders:!!r.antwoordAnders};rv.paginas=(r.paginas||[]).map(p=>({width:+p.width,height:+p.height}));
   rv.page=0;rv.previews={};rv.waarden={};rv.stam=new Set();rv.vast={};rv.bestand='';rv.kopie=null;rv.mee=true;rv.masterSensitive=false;rv.klaar=false;rv.plaatsStam=false;
@@ -247,7 +246,7 @@ function rvWerkRender(){
   $('#rv-niet-gelezen').hidden=!rvOfficieel()||rv.gelezen&&Object.keys(rv.oorspr).length>0; // bij een ander formulier zegt #rv-ander het al
   $('#rv-aan').textContent=rv.meta.aan?t('Aan: {adres}',{adres:rv.meta.aan}):t('Geen adres om naar te antwoorden gevonden.');
   $('#rv-aan-anders').hidden=!rv.meta.anders; // een ander antwoordadres dan de afzender: kan iemand anders zijn
-  $('#rv-vast').hidden=typeof cmPickVast!=='function'||typeof Android.masterFormProfile!=='function';
+  $('#rv-vast').hidden=typeof cmPickVast!=='function';
   rvSectiesRender();rvSigStand();rvKopieStand();rvBijlagen();rvKnoppen();
 }
 function rvSectiesRender(){
@@ -346,7 +345,7 @@ function rvPapier(aan){
   $('#rv-papier').hidden=!aan;$('#rv-beeld').hidden=!aan;
   if(!aan){if(rv.bz)rv.bz.leeg();return;}
   if(!rv.bz)rv.bz=beeldZoom($('#rv-kijk'),{inhoud:$('#rv-papier'),balk:$('#rv-zoom'),id:'rv-zoom',max:8,
-    knoppen:typeof Android.reisBekijk==='function'?[{id:'rv-vol',tekst:t('Volledig scherm'),icoon:'fullscreen',actie:()=>rvBekijk()}]:[]});
+    knoppen:[{id:'rv-vol',tekst:t('Volledig scherm'),icoon:'fullscreen',actie:()=>rvBekijk()}]});
   requestAnimationFrame(()=>rv.bz&&rv.bz.herzien());
 }
 function rvTeken(){
@@ -433,7 +432,7 @@ function rvKlaarzetten(){
 function rvLagen(){ const lagen=[];rv.paginas.forEach((_,page)=>{const c=document.createElement('canvas');if(rvLaag(c,page))lagen.push({page,png:c.toDataURL('image/png')});});return lagen; }
 /* Volledig scherm: het formulier zoals het wordt (met handtekening en verbeteringen) in de viewer van Tools. */
 function rvBekijk(){
-  if(rv.busy||!rv.meta||typeof Android.reisBekijk!=='function')return;
+  if(rv.busy||!rv.meta)return;
   const vraag=rv.bekijkVraag=String(++rv.vraag);uiWachtTekst($('#rv-voorbeeld-stand'),t('Volledig scherm openen…'));
   requestAnimationFrame(()=>setTimeout(()=>{
     if(rv.bekijkVraag!==vraag)return;

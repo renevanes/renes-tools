@@ -14,7 +14,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.PowerManager;
 
 import org.json.JSONArray;
@@ -325,15 +324,15 @@ final class Herstel {
         o.put("contacts", has(c, Manifest.permission.READ_CONTACTS) && has(c, Manifest.permission.WRITE_CONTACTS));
         o.put("sms", has(c, Manifest.permission.READ_SMS));
         o.put("location", has(c, Manifest.permission.ACCESS_FINE_LOCATION));
-        if (Build.VERSION.SDK_INT >= 29) o.put("bglocation", has(c, Manifest.permission.ACCESS_BACKGROUND_LOCATION));
+        o.put("bglocation", has(c, Manifest.permission.ACCESS_BACKGROUND_LOCATION));
         o.put("mic", has(c, Manifest.permission.RECORD_AUDIO));
         o.put("calendar", has(c, Manifest.permission.READ_CALENDAR));
-        if (Build.VERSION.SDK_INT >= 33) o.put("notif", has(c, Manifest.permission.POST_NOTIFICATIONS));
+        o.put("notif", has(c, Manifest.permission.POST_NOTIFICATIONS));
         o.put("files", MainActivity.hasFilesAccess(c));
-        if (Build.VERSION.SDK_INT >= 26 && !Updater.viaPlay(c)) o.put("install", c.getPackageManager().canRequestPackageInstalls());
+        if (!Updater.viaPlay(c)) o.put("install", c.getPackageManager().canRequestPackageInstalls());
         PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
         o.put("battery", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
-        if (Build.VERSION.SDK_INT >= 31) { AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); o.put("exact", am != null && am.canScheduleExactAlarms()); }
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); o.put("exact", am != null && am.canScheduleExactAlarms());
         // Wat bij een toepassing hoort (meldingen lezen, apparaten in de buurt, toegankelijkheid, startscherm, boven andere
         // apps, VPN): via haar haak. De volgorde op het scherm komt uit ITEMS.
         for (ModuleHaak h : ModuleHaak.alle()) {

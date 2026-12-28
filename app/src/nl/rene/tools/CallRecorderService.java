@@ -13,7 +13,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.media.AudioRecordingConfiguration;
 import android.media.MediaRecorder;
-import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -62,7 +61,7 @@ public final class CallRecorderService extends Service {
                 if (lastAmplitude > 100) heard = true;
                 // Sinds Android 10 kan een opname blijven lopen terwijl Android nul-samples levert.
                 // Dat ook melden als vóór het telefoongesprek al wél geluid binnenkwam.
-                if (Build.VERSION.SDK_INT >= 29) try {
+                try {
                     AudioRecordingConfiguration config = owner.recorder.getActiveRecordingConfiguration();
                     systemSilenced = config != null && config.isClientSilenced();
                     if (systemSilenced) owner.silencedDuring = true;
@@ -93,21 +92,18 @@ public final class CallRecorderService extends Service {
     private boolean goForeground() {
         if (isFg) return true;
         try {
-            if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel channel = new NotificationChannel(CHANNEL, Taal.t(this, "Gespreksopname"), NotificationManager.IMPORTANCE_LOW);
-                channel.setDescription("Zichtbare melding zolang de microfoonopname loopt, met een stopknop");
-                getSystemService(NotificationManager.class).createNotificationChannel(channel);
-            }
+            NotificationChannel channel = new NotificationChannel(CHANNEL, Taal.t(this, "Gespreksopname"), NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("Zichtbare melding zolang de microfoonopname loopt, met een stopknop");
+            getSystemService(NotificationManager.class).createNotificationChannel(channel);
             Intent open = new Intent(this, MainActivity.class).putExtra("open", "recorder").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent content = PendingIntent.getActivity(this, NOTIFICATION, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             PendingIntent stop = PendingIntent.getService(this, NOTIFICATION, new Intent(this, CallRecorderService.class).setAction("stop"), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-            if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+            Notification.Builder builder = new Notification.Builder(this, CHANNEL);
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
             Notification n = builder.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Microfoonopname actief")
                     .setContentText("Tools neemt geluid via de microfoon op").setOngoing(true).setOnlyAlertOnce(true)
                     .setWhen(System.currentTimeMillis()).setUsesChronometer(true).setContentIntent(content).addAction(android.R.drawable.ic_media_pause, "Stoppen en opslaan", stop).build();
-            if (Build.VERSION.SDK_INT >= 30) startForeground(NOTIFICATION, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
-            else startForeground(NOTIFICATION, Taal.n(this, n));
+            startForeground(NOTIFICATION, Taal.n(this, n), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
             isFg = true;
             Afsluiting.loopt(this, true);
             return true;
@@ -147,7 +143,7 @@ public final class CallRecorderService extends Service {
             if (leftovers != null) for (File file : leftovers) file.delete();
             output = new File(folder, "opname-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().replace("-", "") + ".m4a");
             partial = new File(folder, output.getName() + ".part");
-            recorder = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
+            recorder = new MediaRecorder(this);
             // MIC blijft tijdens een oproep gedempt, ook bij een actieve toegankelijkheidsdienst.
             // Androids gedeelde spraakbron vereist VOICE_RECOGNITION plus een actieve hulpdienst.
             recorder.setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION);

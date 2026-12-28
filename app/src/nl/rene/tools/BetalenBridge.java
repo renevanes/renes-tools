@@ -320,7 +320,7 @@ public class BetalenBridge extends FotoBridge {
             try {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
                 android.content.ClipData cd = android.content.ClipData.newPlainText("Betalen", tekst);
-                if (android.os.Build.VERSION.SDK_INT >= 33) { android.os.PersistableBundle x = new android.os.PersistableBundle(); x.putBoolean("android.content.extra.IS_SENSITIVE", true); cd.getDescription().setExtras(x); }
+                android.os.PersistableBundle x = new android.os.PersistableBundle(); x.putBoolean("android.content.extra.IS_SENSITIVE", true); cd.getDescription().setExtras(x);
                 cm.setPrimaryClip(cd);
             } catch (Throwable ignored) { }
         });

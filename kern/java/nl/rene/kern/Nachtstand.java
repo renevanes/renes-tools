@@ -6,7 +6,6 @@ import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -14,7 +13,7 @@ import org.json.JSONObject;
 import java.util.TimeZone;
 
 /**
- * Het opstartscherm van Android (Android 12+: de achtergrond met het pictogram vóórdat de app zelf tekent) in de kleur
+ * Het opstartscherm van Android (de achtergrond met het pictogram vóórdat de app zelf tekent) in de kleur
  * van het thema van de app, ook als dat 's avonds vanzelf donker wordt (kern, sinds 2.6.0; in Tools sinds 30-11-2026).
  * Android tekent dat scherm zelf, vóór er code van de app draait; het volgt alleen de nachtstand van de app, die Android
  * onthoudt (UiModeManager.setApplicationNightMode). Die zetten we gelijk met {@link ThemaKeuze}: Systeem = volgt de
@@ -39,7 +38,7 @@ public final class Nachtstand {
      * met {@code actie}. Mag vaker; nooit op de hoofddraad nodig, wel veilig.
      */
     public static void pas(Context c, Class<? extends BroadcastReceiver> ontvanger, String actie) {
-        if (Build.VERSION.SDK_INT < 31 || c == null) return;
+        if (c == null) return;
         try {
             String json = ThemaKeuze.get(c);
             int want = gewenst(json, ThemaKeuze.dark(c), System.currentTimeMillis());
@@ -94,7 +93,7 @@ public final class Nachtstand {
         // Zonder wekken (RTC): gaat af zodra de telefoon wakker is (scherm aan). Precies als de app dat mag, anders
         // binnen tien minuten: een gewone set() mag Android uren later laten afgaan.
         long op = t + 5_000L;
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, op, pi);
+        if (am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, op, pi);
         else am.setWindow(AlarmManager.RTC, op, 10 * 60_000L, pi);
     }
 

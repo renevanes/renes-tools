@@ -9,7 +9,6 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -124,7 +123,7 @@ public class TranscribeJob extends JobService {
     /** Android liet het niet op de achtergrond starten: melding om het met één tik te doen. */
     static void notifyWaiting(Context c, int n) {
         TranscribeService.createChannel(c);
-        android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, NotifCenter.ch(c, TranscribeService.CHANNEL)) : new android.app.Notification.Builder(c);
+        android.app.Notification.Builder b = new android.app.Notification.Builder(c, NotifCenter.ch(c, TranscribeService.CHANNEL));
         android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
         if (nm != null && !NotifCenter.muted(c)) nm.notify(TranscribeService.DONE_ID, Taal.n(c, b.setSmallIcon(R.drawable.ic_notif)
                 .setContentTitle(n + (n == 1 ? " nieuwe opname" : " nieuwe opnames") + " om uit te schrijven")
@@ -149,7 +148,7 @@ public class TranscribeJob extends JobService {
                 .setRequiresCharging(true)
                 .setPersisted(true)
                 .setBackoffCriteria(15 * 60 * 1000L, JobInfo.BACKOFF_POLICY_LINEAR);
-        if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
+        b.setRequiresBatteryNotLow(true);
         try { js.schedule(b.build()); prefs(c).edit().putLong("autoNext", cal.getTimeInMillis()).apply(); }
         catch (Exception e) { App.log(c, "TRANSCRIBE", "plannen: " + e); }
     }

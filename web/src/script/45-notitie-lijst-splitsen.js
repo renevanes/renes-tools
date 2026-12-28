@@ -81,8 +81,7 @@ function noteSplitCommit(id,change,invalid){
     n.updated=Date.now();
     let r;
     try{
-      if(typeof Android.notesSaveIf==='function')r=JSON.parse(Android.notesSaveIf(JSON.stringify(next),notesVer));
-      else{const err=Android.notesSave(JSON.stringify(next));r=err?{err}:{ok:true};}
+      r=JSON.parse(Android.notesSaveIf(JSON.stringify(next),notesVer));
     }catch(e){r={err:'Opslaan lukt niet'};}
     if(r.conflict){
       const base=notesBase,version=notesVer;notes=null;notesGet();

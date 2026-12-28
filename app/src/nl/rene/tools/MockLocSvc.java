@@ -10,10 +10,8 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.location.Criteria;
 import android.location.Location;
 import android.location.LocationManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -62,16 +60,14 @@ public class MockLocSvc extends Service {
     }
 
     private boolean startFg() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(this, "Locatie kiezen"), NotificationManager.IMPORTANCE_LOW);
-            ch.setShowBadge(false);
-            getSystemService(NotificationManager.class).createNotificationChannel(ch);
-        }
-        return Fg.start(this, NOTIF_ID, notif(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION, 29);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(this, "Locatie kiezen"), NotificationManager.IMPORTANCE_LOW);
+        ch.setShowBadge(false);
+        getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        return Fg.start(this, NOTIF_ID, notif(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
     }
 
     private Notification notif() {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         String name = MockLoc.prefs(this).getString("name", "");
         String where = name.isEmpty() ? String.format(java.util.Locale.ROOT, "%.5f, %.5f", MockLoc.lat(this), MockLoc.lng(this)) : name;
         Intent open = new Intent(this, MainActivity.class).putExtra("open", "loc").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -88,18 +84,14 @@ public class MockLocSvc extends Service {
         List<String> want = new ArrayList<>();
         want.add(LocationManager.GPS_PROVIDER);
         want.add(LocationManager.NETWORK_PROVIDER);
-        if (Build.VERSION.SDK_INT >= 31) want.add(LocationManager.FUSED_PROVIDER);
+        want.add(LocationManager.FUSED_PROVIDER);
         for (String p : want) {
             try {
                 try { lm.removeTestProvider(p); } catch (Exception ignored) { } // van een vorige keer
-                if (Build.VERSION.SDK_INT >= 31) {
-                    lm.addTestProvider(p, new android.location.provider.ProviderProperties.Builder()
-                            .setHasAltitudeSupport(true).setHasSpeedSupport(true).setHasBearingSupport(true)
-                            .setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW)
-                            .setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build());
-                } else {
-                    lm.addTestProvider(p, false, false, false, false, true, true, true, Criteria.POWER_LOW, Criteria.ACCURACY_FINE);
-                }
+                lm.addTestProvider(p, new android.location.provider.ProviderProperties.Builder()
+                        .setHasAltitudeSupport(true).setHasSpeedSupport(true).setHasBearingSupport(true)
+                        .setPowerUsage(android.location.provider.ProviderProperties.POWER_USAGE_LOW)
+                        .setAccuracy(android.location.provider.ProviderProperties.ACCURACY_FINE).build());
                 lm.setTestProviderEnabled(p, true);
                 providers.add(p);
             } catch (SecurityException e) {
@@ -141,7 +133,7 @@ public class MockLocSvc extends Service {
             l.setAltitude(5); l.setSpeed(0); l.setBearing(0);
             l.setTime(System.currentTimeMillis());
             l.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
-            if (Build.VERSION.SDK_INT >= 26) { l.setVerticalAccuracyMeters(3f); l.setSpeedAccuracyMetersPerSecond(0.5f); l.setBearingAccuracyDegrees(30f); }
+            l.setVerticalAccuracyMeters(3f); l.setSpeedAccuracyMetersPerSecond(0.5f); l.setBearingAccuracyDegrees(30f);
             try { lm.setTestProviderLocation(p, l); }
             catch (SecurityException e) { error = "Tools is in de ontwikkelaarsopties niet meer gekozen als app voor de locatie"; stopMock(); return; }
             catch (Exception ignored) { }
@@ -156,7 +148,7 @@ public class MockLocSvc extends Service {
         h.removeCallbacks(push);
         removeProviders();
         MockLoc.prefs(this).edit().putBoolean("active", false).apply();
-        try { if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true); } catch (Exception ignored) { }
+        try { stopForeground(STOP_FOREGROUND_REMOVE); } catch (Exception ignored) { }
         notifyChanged();
         stopSelf();
     }

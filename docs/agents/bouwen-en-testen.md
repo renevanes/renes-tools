@@ -30,7 +30,7 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
 - `./tests/ui-een.sh calls spotify2` — één of enkele interfacetests (naam zonder `.test.js`).
 - `python3 tools/check-bridge.py` — brug en testbrug kloppen met elkaar.
 - **Telefoontest** (`.github/workflows/telefoontest.yml`, alleen op GitHub: hier is geen emulator): installeert de APK in
-  een Android-emulator (API 24, 35 en 36), start de app, het Home-scherm en de PDF-schermen en controleert dat er niets
+  een Android-emulator (API 33, 35 en 36), start de app, het Home-scherm en de PDF-schermen en controleert dat er niets
   crasht (script: `tests/telefoon/rooktest.sh`; logcat en schermafdrukken in het artifact). Rood = niet laten liggen,
   maar oplossen: meestal een startcrash door build-tools, targetSdk of Java-code. Na elk toolscherm wacht hij 3 s
   (`WACHT_SCHERM`; `am start -W` wacht al op het eerste beeld): een latere crash valt op in de volgende stap. De
@@ -38,8 +38,8 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   De Telefoontest verdeelt de toolschermen per API-niveau over twee taken (`ROOK_DEEL=1/2` en `2/2`, aaneengesloten
   blokken; keuze van Rene, 18-12-2026): beide installeren en starten de app, deel 1 doet ook Home, PDF en Delen, deel 2
   de speler; metingen gelden dus per deel. `rooktest.sh --delen` controleert dat de delen samen precies alle schermen zijn. Nieuw scherm = in `ALLE_SCHERMEN`. Een APK installeren in een telefoonscript gaat altijd via `installeer_apk` (`tests/telefoon/installeer.sh`: wacht op
-  de pakketbeheerder, eindtijd per poging, herkansing met een nieuwe adb-server en zonder streamen); een kale `adb install` bleef op
-  API 24 soms hangen tot de taak na 70 minuten afbrak (20, 21 en 23-12-2026).
+  de pakketbeheerder, eindtijd per poging, herkansing met een nieuwe adb-server en zonder streamen); een kale `adb install` bleef in de
+  emulator soms hangen tot de taak na 70 minuten afbrak (20, 21 en 23-12-2026).
   De Play-controle heeft per API-niveau twee taken tegelijk: de Play-versie naast de volledige app (`playtest.sh`) en
   de toesteltests van beide apps (ID-kopie, Stamgegevens, lokale stem: `volledig-toestel.sh`; 18-12-2026 uit de Play-taak gehaald, zodat beide ±5 min duren).
   Beide bouwen de app op de achtergrond terwijl de emulator downloadt en opstart (`tests/telefoon/achtergrond.sh`,

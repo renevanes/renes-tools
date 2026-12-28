@@ -37,10 +37,6 @@ public class BeveiligingBridge extends CpapBridge {
         a.h.post(() -> {
             if (!PlayPolicy.allows(ctx, "wachtwoordkluis")) return;
             if (a.isSolo() && !"wachtwoordkluis".equals(a.solo)) return;
-            if (Build.VERSION.SDK_INT < 26) {
-                Toast.makeText(a, en ? "KeePass requires Android 8 or later." : "KeePass vereist Android 8 of nieuwer.", Toast.LENGTH_LONG).show();
-                return;
-            }
             a.startActivity(new Intent(a, KeePassActivity.class).putExtra("en", en));
         });
     }
@@ -64,15 +60,10 @@ public class BeveiligingBridge extends CpapBridge {
 
     private boolean manager(boolean en, boolean auth) {
         a.h.post(() -> {
-            if (Build.VERSION.SDK_INT < 26) {
-                Toast.makeText(a, auth ? (en ? "Authenticator requires Android 8 or later." : "Authenticator vereist Android 8 of nieuwer.")
-                        : en ? "Passwords requires Android 8 or later." : "Wachtwoorden vereist Android 8 of nieuwer.", Toast.LENGTH_LONG).show();
-                return;
-            }
             if (a.losVenster()) return; // losse app (net aangezet bij Toepassingen): alleen dat venster blijft over
             a.startActivity(new Intent(a, WachtwoordenActivity.class).putExtra("en", en).putExtra("auth", auth));
         });
-        return Build.VERSION.SDK_INT >= 26;
+        return true;
     }
 
     private boolean mag() { return PlayPolicy.allows(ctx, "veilig"); }
@@ -120,10 +111,6 @@ public class BeveiligingBridge extends CpapBridge {
         return true;
     }
 
-    /** Een bevinding als in orde markeren ("1") of dat terugdraaien. */
-    @JavascriptInterface public boolean bvVertrouw(String id, String aan) {
-        return mag() && BeveiligingScan.vertrouw(ctx, id, aan, "");
-    }
 
     @JavascriptInterface public boolean bvVertrouwVersie(String id, String aan, String versie) {
         return mag() && BeveiligingScan.vertrouw(ctx, id, aan, versie);
@@ -218,7 +205,7 @@ public class BeveiligingBridge extends CpapBridge {
             case "vpn": start(new Intent(Settings.ACTION_VPN_SETTINGS), new Intent(Settings.ACTION_WIRELESS_SETTINGS), zelf); break;
             case "update": start(new Intent("android.settings.SYSTEM_UPDATE_SETTINGS"), new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), zelf); break;
             case "playprotect": start(new Intent("com.google.android.gms.settings.VERIFY_APPS_SETTINGS").setPackage("com.google.android.gms"), beveiliging, zelf); break;
-            case "privacy": start(Build.VERSION.SDK_INT >= 29 ? new Intent(Settings.ACTION_PRIVACY_SETTINGS) : beveiliging, beveiliging, zelf); break;
+            case "privacy": start(new Intent(Settings.ACTION_PRIVACY_SETTINGS), beveiliging, zelf); break;
             case "installeren": start(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES), beveiliging, zelf); break;
             case "wifi": start(new Intent(Settings.ACTION_WIFI_SETTINGS), new Intent(Settings.ACTION_WIRELESS_SETTINGS), zelf); break;
             case "tijd": start(new Intent(Settings.ACTION_DATE_SETTINGS), new Intent(Settings.ACTION_SETTINGS), zelf); break;
@@ -259,8 +246,8 @@ public class BeveiligingBridge extends CpapBridge {
     /** De stand van de Servercontrole voor het scherm. Geen VpnService.prepare(): dat zet stilletjes de VPN van een andere app uit. */
     @JavascriptInterface public String bvDns() {
         try {
-            JSONObject o = new JSONObject().put("kan", Build.VERSION.SDK_INT >= 29 && mag());
-            if (Build.VERSION.SDK_INT < 29 || !mag()) return o.toString();
+            JSONObject o = new JSONObject().put("kan", mag());
+            if (!mag()) return o.toString();
             boolean draait = VpnSvc.dnsModus();
             DnsWacht.Logboek log = DnsWachtTunnel.logboek(ctx);
             android.content.SharedPreferences p = DnsWacht.prefs(ctx);
@@ -307,7 +294,7 @@ public class BeveiligingBridge extends CpapBridge {
      * Uit: meteen, en hij blijft uit tot Rene hem weer aanzet. Geeft "" of een zin.
      */
     @JavascriptInterface public String bvDnsZet(boolean aan) {
-        if (!mag() || Build.VERSION.SDK_INT < 29) return Taal.tx(ctx, "De Servercontrole werkt vanaf Android 10");
+        if (!mag()) return Taal.tx(ctx, "Dit kan niet in deze versie van de app");
         if (!aan) {
             DnsWacht.zet(ctx, false, "app");
             if (VpnSvc.dnsModus()) Vpn.stop(ctx, "app");
@@ -323,7 +310,7 @@ public class BeveiligingBridge extends CpapBridge {
 
     /** Per app: hoeveel namen, hoe vaak, wanneer het laatst, en of er een naam van een lijst bij zat. */
     @JavascriptInterface public String bvDnsApps() {
-        if (!mag() || Build.VERSION.SDK_INT < 29) return "[]";
+        if (!mag()) return "[]";
         try {
             DnsWacht.Logboek log = DnsWachtTunnel.logboek(ctx);
             java.util.Set<String> met = new java.util.HashSet<>();
@@ -355,7 +342,7 @@ public class BeveiligingBridge extends CpapBridge {
 
     /** De namen die één app opzocht, nieuwste eerst, met de bron als hij op een lijst staat. */
     @JavascriptInterface public String bvDnsApp(String pkg) {
-        if (!mag() || Build.VERSION.SDK_INT < 29 || pkg == null) return "{}";
+        if (!mag() || pkg == null) return "{}";
         try {
             DnsWacht.Logboek log = DnsWachtTunnel.logboek(ctx);
             Beveiliging.Lijst l = BeveiligingScan.lijst(ctx);
@@ -381,14 +368,14 @@ public class BeveiligingBridge extends CpapBridge {
 
     /** Alles wat de Servercontrole bijhield wissen (de instelling blijft). */
     @JavascriptInterface public void bvDnsWis() {
-        if (!mag() || Build.VERSION.SDK_INT < 29) return;
+        if (!mag()) return;
         DnsWachtTunnel.logboek(ctx).wis();
         new Thread(App.veilig(() -> DnsWachtTunnel.bewaar(ctx)), "beveiliging-dns-wis").start();
     }
 
     /** Overzicht van microfoon- en cameragebruik, nieuwste eerst (alleen tonen, niet melden). */
     @JavascriptInterface public String bvGebruik() {
-        if (!mag() || Build.VERSION.SDK_INT < 29) return "{}";
+        if (!mag()) return "{}";
         try {
             DnsWacht.Gebruik g = DnsWachtTunnel.gebruik(ctx);
             JSONArray l = new JSONArray();
@@ -410,7 +397,7 @@ public class BeveiligingBridge extends CpapBridge {
     }
 
     @JavascriptInterface public void bvGebruikWis() {
-        if (!mag() || Build.VERSION.SDK_INT < 29) return;
+        if (!mag()) return;
         DnsWachtTunnel.gebruik(ctx).wis();
         new Thread(App.veilig(() -> DnsWachtTunnel.bewaar(ctx)), "beveiliging-gebruik-wis").start();
     }

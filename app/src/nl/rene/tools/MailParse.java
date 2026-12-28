@@ -131,7 +131,7 @@ final class MailParse {
         return b;
     }
 
-    /** Base64 uitpakken; slaat regeleinden en andere tekens over (java.util.Base64 bestaat pas vanaf Android 8). */
+    /** Base64 uitpakken; slaat regeleinden en andere tekens over (ook in de url-vorm). */
     static byte[] base64(byte[] in) {
         ByteArrayOutputStream o = new ByteArrayOutputStream(in.length * 3 / 4 + 3);
         int acc = 0, bits = 0;

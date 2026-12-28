@@ -117,7 +117,7 @@ function ciTileText(st){
   if (later) return t('Straks om {tijd}', { tijd: ciTime(later) });
   return '✓ Alles ingevuld';
 }
-function refreshCheckinTile(){ const el = $('#tile-checkin-sub'); if (!el || typeof Android.checkinState !== 'function') return; el.textContent = ciTileText(ciLoad()); }
+function refreshCheckinTile(){ const el = $('#tile-checkin-sub'); if (!el) return; el.textContent = ciTileText(ciLoad()); }
 
 /* ---------- antwoorden ---------- */
 function ciPick(qid, key, i){

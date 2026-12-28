@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
     ok(/vo-officieel/.test(kaarten[1].klas) && /Dit adres is van Rabobank/.test(kaarten[1].tekst) && /geen garantie/.test(kaarten[1].tekst), 'echt adres: van wie, en geen garantie');
     ok(/Zonder http of https ervoor/.test(kaarten[1].tekst), 'zonder schema: Tools leest hem als https');
     ok(/vo-midden/.test(kaarten[2].klas) && /Verkorte link \(bit\.ly\)/.test(kaarten[2].tekst), 'verkorte link: Let op');
-    ok(await pg.isVisible('#vo-net') && !(await pg.isVisible('#vo-geen-venster')), 'de regel over internet staat zichtbaar');
+    ok(await pg.isVisible('#vo-net'), 'de regel over internet staat zichtbaar');
     ok(await pg.evaluate(() => [...document.querySelectorAll('#vo-uit .vo-host, #vo-uit .vo-url, #vo-uit .vo-bev b, #vo-uit .vo-bev span')].every(x => x.closest('[translate="no"]'))), 'adressen en bevindingen niet vertaald');
     ok(await pg.evaluate(() => { const k = document.querySelector('#vo-l0 .vo-bev li'); return k && k.className === 'hoog' && /Ernstig/.test(k.querySelector('small').textContent); }), 'bevinding met ernst');
     // Eindbestemming opzoeken
@@ -99,14 +99,6 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => goBack()); await pg.waitForTimeout(50);
     await pg.evaluate(() => { Android._vo.deel = 'Uw pakket wacht: https://bit.ly/pakket'; openTool('veiligopenen'); }); await pg.waitForTimeout(150);
     ok(await pg.evaluate(() => current === 'veiligopenen' && $('#vo-in').value.includes('bit.ly/pakket') && vo.links.length === 1 && Android._vo.deel === ''), 'gedeelde tekst: meteen nagekeken, één keer');
-    // Zonder afgeschermd venster (Android 8 en ouder)
-    await pg.evaluate(() => { Android._vo.venster = false; vo.kan = null; voControleer(); }); await pg.waitForTimeout(50);
-    ok(await pg.isVisible('#vo-geen-venster') && await pg.evaluate(() => ![...document.querySelectorAll('#vo-l0 button')].some(x => x.textContent === 'Veilig openen')), 'Android 8: geen knop Veilig openen, wel uitleg');
-    await pg.evaluate(() => { Android._vo.venster = true; vo.kan = null; voControleer(); });
-    // Een oudere app zonder Veilig openen
-    await pg.evaluate(() => { window._vco = Android.veiligControleer; delete Android.veiligControleer; Android.veiligControleer = undefined; voRender(); }); await pg.waitForTimeout(30);
-    ok(await pg.isVisible('#vo-oud') && !(await pg.isVisible('#vo-invoer')), 'oudere app: installeer de nieuwste versie');
-    await pg.evaluate(() => { Android.veiligControleer = window._vco; voRender(); });
     // Uitleg ingeklapt, wat er naar internet gaat zichtbaar
     ok(await pg.evaluate(() => { const d = document.querySelector('#s-veiligopenen details.help'); return d && !d.open && /afgeschermd venster/.test(d.textContent); }), 'Hoe werkt dit? ingeklapt');
     // Beveiligingscheck: een rij naar Veilig openen, terug gaat naar de check

@@ -9,7 +9,6 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -54,7 +53,7 @@ final class FloatPlayer {
 
     static boolean enabled(Context c) { return Player.prefs(c).getBoolean("float", false); }
 
-    static boolean allowed(Context c) { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c); }
+    static boolean allowed(Context c) { return Settings.canDrawOverlays(c); }
 
     static void setEnabled(Context c, boolean on) {
         Player.prefs(c).edit().putBoolean("float", on).apply();
@@ -123,7 +122,7 @@ final class FloatPlayer {
     private static void show(Context c) {
         if (shown) return;
         wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
-        int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        int type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
         lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;

@@ -1,6 +1,5 @@
 package nl.rene.tools;
 
-import android.os.Build;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
@@ -69,8 +68,7 @@ final class Ontgrendeld {
         KeyGenParameterSpec.Builder b = new KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256).setUserAuthenticationRequired(true).setInvalidatedByBiometricEnrollment(false);
-        if (Build.VERSION.SDK_INT >= 30) b.setUserAuthenticationParameters(seconden, KeyProperties.AUTH_BIOMETRIC_STRONG | KeyProperties.AUTH_DEVICE_CREDENTIAL);
-        else b.setUserAuthenticationValidityDurationSeconds(seconden);
+        b.setUserAuthenticationParameters(seconden, KeyProperties.AUTH_BIOMETRIC_STRONG | KeyProperties.AUTH_DEVICE_CREDENTIAL);
         KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
         g.init(b.build());
         return g.generateKey();

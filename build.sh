@@ -87,7 +87,7 @@ python3 tools/ai-lijst.py $B/gen/AiLijst.java
 $AAPT2 compile --dir app/res -o $B/res.zip
 $AAPT2 link -I $ANDROID_JAR --manifest app/AndroidManifest.xml -A $B/assets \
   --version-code $VERSION_CODE --version-name $VERSION_NAME \
-  --min-sdk-version 24 --target-sdk-version 36 \
+  --min-sdk-version 33 --target-sdk-version 36 \
   --java $B/gen -o $B/base.apk $B/res.zip
 
 # 4. Java -> dex
@@ -95,17 +95,18 @@ $AAPT2 link -I $ANDROID_JAR --manifest app/AndroidManifest.xml -A $B/assets \
 run() { local log=$B/step.log; "$@" > $log 2>&1; local c=$?; grep -v JAVA_TOOL_OPTIONS $log || true; return $c; }
 run javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath $ANDROID_JAR:$BT/core-lambda-stubs.jar \
   -classpath "$VOICE_CP:$KEEPASS_CP:app/ocr/tesseract4android.jar" -d $B/classes $(find app/src kern/java $B/gen -name '*.java') || { echo "javac mislukt"; exit 1; }
-run java -cp $BT/lib/d8.jar com.android.tools.r8.D8 --release --min-api 24 --lib $ANDROID_JAR \
+run java -cp $BT/lib/d8.jar com.android.tools.r8.D8 --release --min-api 33 --lib $ANDROID_JAR \
   --output $B/dex app/ocr/tesseract4android.jar "${VOICE_JARS[@]}" "${KEEPASS_JARS[@]}" $(find $B/classes -name '*.class') || { echo "d8 mislukt"; exit 1; }
 (cd $B/dex && zip -q -j ../base.apk classes*.dex)
 # 4b. Uitschrijfprogramma (whisper.cpp) als native lib; Android pakt het uit in nativeLibraryDir
-(cd app && zip -q ../$B/base.apk lib/*/*.so)
+#     en de bibliotheken voor OCR en de lokale stem. Telefoons zijn arm64; x86_64 (±19 MB extra) alleen voor de
+#     emulatortests: ABIS in de workflows. De Play-bundel (build-play.sh) heeft beide; Play levert per toestel alleen
+#     het eigen ABI.
 APK_TARGET="$PWD/$B/base.apk"
-# Lokale stem: telefoons zijn arm64 (±10 MB). x86_64 (±11 MB extra) alleen voor de emulatortests: VOORLEZEN_ABIS
-# in play-controle.yml. De Play-bundel (build-play.sh) heeft beide; Play levert per toestel alleen het eigen ABI.
 VOICE_LIBS=()
-for abi in ${VOORLEZEN_ABIS:-arm64-v8a}; do
-  case $abi in arm64-v8a|x86_64) ;; *) echo "VOORLEZEN_ABIS: onbekend ABI $abi"; exit 1;; esac
+for abi in ${ABIS:-arm64-v8a}; do
+  case $abi in arm64-v8a|x86_64) ;; *) echo "ABIS: onbekend ABI $abi"; exit 1;; esac
+  (cd app && zip -q "$APK_TARGET" lib/$abi/*.so)
   VOICE_LIBS+=("lib/$abi/libonnxruntime.so" "lib/$abi/libsherpa-onnx-jni.so")
 done
 (cd "$T/voorlezen" && zip -q "$APK_TARGET" "${VOICE_LIBS[@]}")

@@ -26,7 +26,6 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.ParcelUuid;
@@ -49,7 +48,7 @@ import java.util.concurrent.TimeUnit;
  *  - JobScheduler: elke 15, 30 of 60 minuten (Android schuift dat in Doze en bij batterijbesparing op naar een
  *    onderhoudsmoment) ~10 seconden een BLE-scan, de plek (grof: netwerklocatie) en de wifi-netwerken die Android toch al
  *    zag. Met het scherm uit laat Android alleen gerichte scans toe: dan zoekt hij naar trackers en je gekoppelde apparaten.
- *  - Vanaf Android 8: een BLE-scan met een PendingIntent die Android zelf uitvoert (ook als de app niet draait), met filters
+ *  - Een BLE-scan met een PendingIntent die Android zelf uitvoert (ook als de app niet draait), met filters
  *    op tracker-handtekeningen die uit de buurt van hun eigenaar zijn (AirTag, SmartTag, Tile, Chipolo, Google, DULT).
  *    Zo valt een tracker die met je meereist ook tussen twee rondes op, zonder dat de app wakker hoeft te blijven.
  * Wifi zoeken op de achtergrond kan nauwelijks (Android staat 1 keer per 30 minuten toe): hier wordt alleen gelezen wat
@@ -81,7 +80,7 @@ public class ApparatenJob extends JobService {
 
     // ---------- inplannen ----------
 
-    /** Mag het op de achtergrond? Aan gezet, Bluetooth-toestemming, en vanaf Android 10 "locatie altijd". */
+    /** Mag het op de achtergrond? Aan gezet, Bluetooth-toestemming en "locatie altijd". */
     static boolean bgReady(Context c) { return ApparatenStore.bg(c) && ApparatenScan.btPerm(c) && ApparatenScan.bgPerm(c); }
 
     /** Staat de tracker-scan van Android (in dit proces) al aan? Bij het openen van de app dan niet opnieuw starten. */
@@ -108,14 +107,13 @@ public class ApparatenJob extends JobService {
 
     private static PendingIntent scanIntent(Context c) {
         Intent i = new Intent(c, Ontvanger.class).setAction(ACTION_SCAN);
-        // Android vult de resultaten zelf in: daarom veranderbaar (vanaf Android 12 verplicht aan te geven)
-        int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        // Android vult de resultaten zelf in: daarom veranderbaar
+        int f = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE;
         return PendingIntent.getBroadcast(c, REQ_SCAN, i, f);
     }
 
-    /** De zuinige tracker-scan van Android zelf (vanaf Android 8) aan of uit. */
+    /** De zuinige tracker-scan van Android zelf aan of uit. */
     static void passive(Context c, boolean on) {
-        if (Build.VERSION.SDK_INT < 26) return;
         try {
             BluetoothAdapter ad = ApparatenScan.adapter(c);
             if (ad == null || !ad.isEnabled() || !ApparatenScan.btPerm(c)) return;
@@ -225,7 +223,7 @@ public class ApparatenJob extends JobService {
 
     // ---------- plek ----------
 
-    /** Wacht op één plek (benoemde klasse, met alle methodes: ook voor Android 7 tot en met 10). */
+    /** Wacht op één plek (benoemde klasse). */
     static final class OneFix implements LocationListener {
         final CountDownLatch latch = new CountDownLatch(1);
         volatile Location loc;
@@ -347,7 +345,6 @@ public class ApparatenJob extends JobService {
     // ---------- de melding ----------
 
     static void channel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Apparaten: onbekende tracker"), NotificationManager.IMPORTANCE_HIGH);
@@ -369,7 +366,7 @@ public class ApparatenJob extends JobService {
             if (NotifCenter.muted(c) || !NotifCenter.permissionOk(c)) return false;
             channel(c);
             String label = t.optString("label", "tracker");
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, CHANNEL)) : new Notification.Builder(c);
+            Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, CHANNEL));
             int n = id.hashCode() & 0xFFF;
             String text = "Al " + t.optLong("minutes") + " minuten in je buurt, op " + t.optInt("places") + " plekken. Tik om hem te zoeken en te lezen wat je kunt doen.";
             b.setSmallIcon(R.drawable.ic_notif).setContentTitle("Onbekende " + label + " reist met je mee").setContentText(text)
@@ -450,8 +447,8 @@ public class ApparatenJob extends JobService {
                         .put("follows", f.follows).put("warned", t.optLong("warned")).put("status", t.optString("status")).put("rssi", t.optInt("rssi")));
             }
             o.put("list", a);
-            o.put("bg", ApparatenStore.bg(c)).put("on", ApparatenStore.trackersOn(c)).put("passive", Build.VERSION.SDK_INT >= 26);
-            o.put("perm", Build.VERSION.SDK_INT < 33 || ApparatenScan.granted(c, Manifest.permission.POST_NOTIFICATIONS));
+            o.put("bg", ApparatenStore.bg(c)).put("on", ApparatenStore.trackersOn(c));
+            o.put("perm", ApparatenScan.granted(c, Manifest.permission.POST_NOTIFICATIONS));
         } catch (Throwable e) { App.log(c, "APPARATEN", "trackers lijst: " + e); }
         return o;
     }

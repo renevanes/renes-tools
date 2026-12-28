@@ -4,7 +4,6 @@
 let agStaat = null, agView = 'week', agAnker = '', agKlaar = false, agData = null, agEdit = null, agZoekT = null;
 
 function agEnter(name){
-  if (typeof Android.agendaStaat !== 'function') { agOud(); return; }
   agStaat = rdJson(Android.agendaStaat(), {}) || {};
   if (name === 'agenda') {
     if (!agKlaar) { agView = agStaat.view || 'week'; agAnker = rgToday(); agKlaar = true; }
@@ -15,16 +14,12 @@ function agEnter(name){
   else if (name === 'agsync') agsRender();
   else if (name === 'agafspraak') { if (!agEdit) agNieuwKlaar(); agFormRender(); }
 }
-function agOud(){
-  const el = $('#ag-oud'); if (el) el.hidden = false;
-  ['ag-perm', 'ag-views', 'ag-nav', 'ag-lijst', 'ag-nieuw'].forEach(id => { const e = $('#' + id); if (e) e.hidden = true; });
-}
 function agBalk(){
   const b = $('#ag-perm'); if (!b) return;
   const mag = !agStaat || agStaat.perm !== false;
   b.hidden = mag;
 }
-function agPerm(){ if (typeof Android.permRequest === 'function') Android.permRequest('agendasync'); }
+function agPerm(){ Android.permRequest('agendasync'); }
 function agKleur(k){ return /^#[0-9A-Fa-f]{6}$/.test(String(k || '')) ? k : ''; }
 function agPlusMaand(dag, n){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dag || '')); if (!m) return dag || rgToday();
@@ -36,7 +31,7 @@ function agPlusMaand(dag, n){
 function agZicht(v){
   agView = v;
   const z = $('#ag-zoek'); if (z) z.value = '';
-  if (typeof Android.agendaZet === 'function') agStaat = rdJson(Android.agendaZet(JSON.stringify({ view: v })), agStaat);
+  agStaat = rdJson(Android.agendaZet(JSON.stringify({ view: v })), agStaat);
   agLaad();
 }
 function agStap(d){
@@ -45,7 +40,6 @@ function agStap(d){
 }
 function agVandaag(){ agAnker = rgToday(); agLaad(); }
 function agLaad(){
-  if (typeof Android.agendaToon !== 'function') return;
   uiPagNul('ag');
   agData = rdJson(Android.agendaToon(agView, agAnker, weekStart()), {}) || {};
   agData.items = agZonderJarig(agData.items);
@@ -169,12 +163,12 @@ function agJarigAan(){
 }
 function agOpen(id){
   if (String(id || '').charAt(0) === 'v') {
-    const r = typeof Android.agendaHaal === 'function' ? rdJson(Android.agendaHaal(id), null) : null;
+    const r = rdJson(Android.agendaHaal(id), null);
     if (r && r.ok && r.item) agJarig(r.item); else toast(t('Die afspraak staat er niet.'));
     return;
   }
   let it = (agData && agData.items || []).find(x => x.id === id);
-  if (typeof Android.agendaHaal === 'function') {
+  {
     const r = rdJson(Android.agendaHaal(id), null);
     if (r && r.ok && r.item) it = r.item;
   }
@@ -269,7 +263,6 @@ function agWis(){
 }
 
 function agSync(){
-  if (typeof Android.agendaSync !== 'function') return;
   const r = rdJson(Android.agendaSync(), {});
   if (!r || r.ok === false) { toast((r && r.fout) || t('Opslaan lukte niet.')); return; }
   const s = agStaat && agStaat.sync;
@@ -280,7 +273,7 @@ function agSync(){
   if (current === 'agenda') agLaad(); else if (current === 'agaset') agSetRender();
 }
 function agSetRender(){
-  if (typeof Android.agendaStaat === 'function') agStaat = rdJson(Android.agendaStaat(), {}) || {};
+  agStaat = rdJson(Android.agendaStaat(), {}) || {};
   const mag = agStaat && agStaat.perm !== false, schrijf = agStaat && agStaat.schrijf !== false;
   $('#ag-toestem-t').textContent = mag ? (schrijf ? t('Je kunt agenda\'s op je telefoon zien en er afspraken in zetten.') : t('Je kunt agenda\'s op je telefoon zien. Zetten mag nog niet.')) : t('Zonder toestemming zie je alleen afspraken die je in Tools zelf zet.');
   $('#ag-toestem-b').hidden = !!(mag && schrijf);
@@ -294,7 +287,7 @@ function agSetRender(){
   sel.innerHTML = ['<option value="">' + esc(t('Alleen in Tools')) + '</option>'].concat(kals.filter(k => k.schrijf).map(k => '<option value="' + esc(k.id) + '">' + esc(k.naam || k.id) + '</option>')).join('');
   const st = agStaat && agStaat.standaard || '';
   sel.value = [...sel.options].some(o => o.value === st) ? st : '';
-  const som = $('#ag-sum-sync'); if (som && typeof agsSamen === 'function') { som.textContent = agsSamen(agStaat && agStaat.sync); $('#ag-syncrij').hidden = typeof Android.agendaSyncStaat !== 'function'; }
+  const som = $('#ag-sum-sync'); if (som && typeof agsSamen === 'function') { som.textContent = agsSamen(agStaat && agStaat.sync);  }
   const jr = agStaat && agStaat.jarig, jb = $('#ag-jarig');
   $('#ag-jarig-rij').hidden = !jr;
   if (jr) {
@@ -317,7 +310,7 @@ function agStandaard(){
 }
 function agAi(){
   const aan = $('#ag-ai').getAttribute('aria-checked') !== 'true';
-  if (typeof Android.aiPref === 'function') Android.aiPref('src_agenda', aan);
+  Android.aiPref('src_agenda', aan);
   if (agStaat) agStaat.ai = aan;
   $('#ag-ai').classList.toggle('on', aan); $('#ag-ai').setAttribute('aria-checked', aan ? 'true' : 'false');
 }

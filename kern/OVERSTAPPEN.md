@@ -14,7 +14,7 @@ repository; Tools zelf verandert er niet door.
    Wijzig niets in `kern/`: `python3 kern/hulp/kopie.py controleer kern` faalt dan (zet die regel in de CI van de app;
    met `--bron <kern van Tools bij die commit>` is het zeker, ook als iemand `KOPIE.json` aanpaste).
 2. **Java erbij.** Voeg `kern/java` toe aan de bronnen van de bouw (zonder Gradle: als extra bronmap voor javac; met
-   Gradle: `sourceSets.main.java.srcDirs += '../kern/java'`). Java 8-bron, minSdk 24 (zoals Tools).
+   Gradle: `sourceSets.main.java.srcDirs += '../kern/java'`). Java 8-bron, minSdk 33 (zoals Tools).
 3. **Contract invullen** in `Application.onCreate`, vóór al het andere (zie `LEESMIJ.md`, "Contract met de app"):
    `Kern.logboek(…)`, `Kern.draden(…)`, `Kern.omgeving(…)`, `Taal.kanalen`, `Doorwerken.init(…)` en
    `Updater.app(new Updater.AppGegevens(code, naam, niveau, "eigenaar/repo", updateBase, apkNaam, merk, scherm, actie, token))`.

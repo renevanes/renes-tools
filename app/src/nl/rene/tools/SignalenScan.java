@@ -10,7 +10,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -199,7 +198,6 @@ final class SignalenScan {
     // ---------------------------------------------------------------- meldingen
 
     static void kanaal(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(Signalen.CHANNEL) != null) return;
         NotificationChannel ch = new NotificationChannel(Signalen.CHANNEL, Taal.t(c, "Signalen"), NotificationManager.IMPORTANCE_DEFAULT);
@@ -209,7 +207,7 @@ final class SignalenScan {
 
     private static void plaats(Context c, int nr, String open, String titel, String tekst) {
         kanaal(c);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, NotifCenter.ch(c, Signalen.CHANNEL)) : new Notification.Builder(c);
+        Notification.Builder b = new Notification.Builder(c, NotifCenter.ch(c, Signalen.CHANNEL));
         Intent i = new Intent(c, MainActivity.class).putExtra("open", open).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         // titel en tekst komen van de website of zijn al vertaald: niet nog eens door het woordenboek
         Taal.keep(b, Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT);

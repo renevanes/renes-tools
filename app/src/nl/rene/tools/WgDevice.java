@@ -79,7 +79,7 @@ final class WgDevice {
         private long last = -1;
 
         synchronized boolean check(long ctr) {
-            if (ctr < 0 || ucmp(ctr, REJECT_AFTER_MESSAGES) >= 0) return false;
+            if (ctr < 0 || Long.compareUnsigned(ctr, REJECT_AFTER_MESSAGES) >= 0) return false;
             if (ctr > last) {
                 long from = last + 1;
                 if (ctr - from >= W) java.util.Arrays.fill(bits, 0);
@@ -262,7 +262,7 @@ final class WgDevice {
         if (p == null) return;
         long t = now();
         Keypair k = p.current;
-        if (k == null || k.expired(t) || ucmp(k.sendCounter.get(), REJECT_AFTER_MESSAGES) >= 0) {
+        if (k == null || k.expired(t) || Long.compareUnsigned(k.sendCounter.get(), REJECT_AFTER_MESSAGES) >= 0) {
             synchronized (p) {
                 if (p.staged.size() >= MAX_STAGED) p.staged.poll();
                 p.staged.add(java.util.Arrays.copyOf(pkt, len));
@@ -275,18 +275,13 @@ final class WgDevice {
             synchronized (p) { if (!handshakeInProgress(p, t)) sendInitiation(p, false); }
     }
 
-    /** Werkgeheugen per thread (ThreadLocal.withInitial bestaat pas vanaf Android 8). */
-    static final class AeadLocal extends ThreadLocal<WgCrypto.Aead> { @Override protected WgCrypto.Aead initialValue() { return new WgCrypto.Aead(); } }
-    static final class BufLocal extends ThreadLocal<byte[]> { @Override protected byte[] initialValue() { return new byte[65536 + 64]; } }
-    private final AeadLocal aead = new AeadLocal();
-    private final BufLocal sendBuf = new BufLocal();
-
-    /** Vergelijken zonder teken (Long.compareUnsigned bestaat pas vanaf Android 8). */
-    static int ucmp(long a, long b) { return Long.compare(a ^ Long.MIN_VALUE, b ^ Long.MIN_VALUE); }
+    /** Werkgeheugen per thread. */
+    private final ThreadLocal<WgCrypto.Aead> aead = ThreadLocal.withInitial(WgCrypto.Aead::new);
+    private final ThreadLocal<byte[]> sendBuf = ThreadLocal.withInitial(() -> new byte[65536 + 64]);
 
     private void encryptAndSend(Peer p, Keypair k, byte[] pkt, int len, long t) {
         long ctr = k.sendCounter.getAndIncrement();
-        if (ucmp(ctr, REJECT_AFTER_MESSAGES) >= 0) return;
+        if (Long.compareUnsigned(ctr, REJECT_AFTER_MESSAGES) >= 0) return;
         int padded = len == 0 ? 0 : Math.min((len + 15) & ~15, Math.max(len, mtu));
         byte[] out = sendBuf.get();
         out[0] = T_DATA; out[1] = 0; out[2] = 0; out[3] = 0;

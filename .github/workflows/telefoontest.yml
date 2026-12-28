@@ -33,13 +33,15 @@ jobs:
       fail-fast: false
       matrix:
         # minSdk, Android 15 en het huidige targetSdk: nieuwe systeemregels vóór publicatie controleren.
-        api: [24, 35, 36]
+        api: [33, 35, 36]
         # De toolschermen in twee helften, elk op een eigen machine (keuze van Rene, 18-12-2026: ±1,5 min sneller,
         # niets minder getest; tests/telefoon/rooktest.sh, ROOK_DEEL). Deel 1 doet ook Home, PDF en Delen, deel 2 de speler.
         delen: [2]       # het aantal delen; deel hieronder moet dan precies 1 t/m dat aantal zijn
         deel: [1, 2]
     env:
       TOOLS: ${{ github.workspace }}/../toolchain
+      # De emulator is x86_64: diens bibliotheken ook meebouwen (de gepubliceerde APK heeft alleen arm64-v8a).
+      ABIS: arm64-v8a x86_64
       ROOK_DEEL: ${{ matrix.deel }}/${{ matrix.delen }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

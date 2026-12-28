@@ -1,11 +1,8 @@
 package nl.rene.tools;
 
-import android.annotation.TargetApi;
 import android.content.Context;
-import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
-import android.telephony.PhoneStateListener;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyCallback;
@@ -38,33 +35,18 @@ final class TelefoonStand {
             HandlerThread ht = new HandlerThread("telefoonstand");
             ht.start();
             try {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    Nieuw cb = new Nieuw(uit, klaar);
-                    tm.registerTelephonyCallback(new Handler(ht.getLooper())::post, cb);
-                    klaar.await(ms, TimeUnit.MILLISECONDS);
-                    tm.unregisterTelephonyCallback(cb);
-                } else {
-                    final Oud[] l = {null};
-                    new Handler(ht.getLooper()).post(() -> { try { l[0] = new Oud(uit, klaar); tm.listen(l[0], PhoneStateListener.LISTEN_CALL_FORWARDING_INDICATOR); } catch (Throwable t) { klaar.countDown(); } });
-                    klaar.await(ms, TimeUnit.MILLISECONDS);
-                    if (l[0] != null) new Handler(ht.getLooper()).post(() -> { try { tm.listen(l[0], PhoneStateListener.LISTEN_NONE); } catch (Throwable ignored) { } });
-                }
+                Nieuw cb = new Nieuw(uit, klaar);
+                tm.registerTelephonyCallback(new Handler(ht.getLooper())::post, cb);
+                klaar.await(ms, TimeUnit.MILLISECONDS);
+                tm.unregisterTelephonyCallback(cb);
             } finally { ht.quitSafely(); }
             return uit[0];
         } catch (Throwable t) { return null; }
     }
 
-    @TargetApi(31)
     static final class Nieuw extends TelephonyCallback implements TelephonyCallback.CallForwardingIndicatorListener {
         private final Boolean[] uit; private final CountDownLatch klaar;
         Nieuw(Boolean[] uit, CountDownLatch klaar) { this.uit = uit; this.klaar = klaar; }
-        @Override public void onCallForwardingIndicatorChanged(boolean aan) { uit[0] = aan; klaar.countDown(); }
-    }
-
-    @SuppressWarnings("deprecation")
-    static final class Oud extends PhoneStateListener {
-        private final Boolean[] uit; private final CountDownLatch klaar;
-        Oud(Boolean[] uit, CountDownLatch klaar) { this.uit = uit; this.klaar = klaar; }
         @Override public void onCallForwardingIndicatorChanged(boolean aan) { uit[0] = aan; klaar.countDown(); }
     }
 
@@ -81,8 +63,8 @@ final class TelefoonStand {
             List<SubscriptionInfo> l = sm.getActiveSubscriptionInfoList();
             List<String> delen = new ArrayList<>();
             if (l != null) for (SubscriptionInfo s : l) {
-                String mccmnc = Build.VERSION.SDK_INT >= 29 ? s.getMccString() + "-" + s.getMncString() : s.getMcc() + "-" + s.getMnc();
-                boolean e = Build.VERSION.SDK_INT >= 28 && s.isEmbedded();
+                String mccmnc = s.getMccString() + "-" + s.getMncString();
+                boolean e = s.isEmbedded();
                 String code = Beveiliging.sha256((s.getSubscriptionId() + "|" + mccmnc + "|" + (e ? "e" : "f")).getBytes(java.nio.charset.StandardCharsets.UTF_8)).substring(0, 12);
                 delen.add(code + ":" + mccmnc.replace(":", "").replace(",", "") + ":" + (e ? "e" : "f"));
             }

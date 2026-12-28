@@ -128,14 +128,10 @@ final class LlmProcess {
 
     int exitCode() { return waitExit(proc, 2000); }
 
-    /** Wachten tot het proces stopt (Process.waitFor met tijd bestaat pas vanaf Android 8). -1 = loopt nog. */
+    /** Wachten tot het proces stopt (hooguit ms). -1 = loopt nog. */
     static int waitExit(Process p, long ms) {
-        long end = System.currentTimeMillis() + ms;
-        while (true) {
-            try { return p.exitValue(); } catch (IllegalThreadStateException e) { /* loopt nog */ }
-            if (System.currentTimeMillis() >= end) return -1;
-            try { Thread.sleep(40); } catch (InterruptedException e) { return -1; }
-        }
+        try { return p.waitFor(ms, java.util.concurrent.TimeUnit.MILLISECONDS) ? p.exitValue() : -1; }
+        catch (InterruptedException e) { return -1; }
     }
 
     boolean alive() { return alive; }

@@ -369,7 +369,7 @@ final class DocTekst {
         }
     }
 
-    // ---------- base64 (zelf: java.util.Base64 pas vanaf API 26) ----------
+    // ---------- base64 (uitpakken zelf: ruim, ook met vreemde tekens ertussen) ----------
 
     static byte[] base64(String s) {
         int[] w = new int[128];
@@ -389,14 +389,5 @@ final class DocTekst {
         return o.toByteArray();
     }
 
-    static String base64(byte[] b) {
-        String abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        StringBuilder s = new StringBuilder((b.length + 2) / 3 * 4);
-        for (int k = 0; k < b.length; k += 3) {
-            int v = (b[k] & 0xff) << 16 | (k + 1 < b.length ? (b[k + 1] & 0xff) << 8 : 0) | (k + 2 < b.length ? b[k + 2] & 0xff : 0);
-            s.append(abc.charAt(v >> 18 & 63)).append(abc.charAt(v >> 12 & 63));
-            s.append(k + 1 < b.length ? abc.charAt(v >> 6 & 63) : '=').append(k + 2 < b.length ? abc.charAt(v & 63) : '=');
-        }
-        return s.toString();
-    }
+    static String base64(byte[] b) { return java.util.Base64.getEncoder().encodeToString(b); }
 }

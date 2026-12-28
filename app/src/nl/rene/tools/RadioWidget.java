@@ -9,7 +9,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
 import android.widget.RemoteViews;
@@ -17,7 +16,7 @@ import android.widget.RemoteViews;
 /**
  * De speler-widget (radio en podcasts; de naam is gebleven zodat een geplaatste radio-widget vanzelf meegaat).
  * Groeit mee: klein = hoes + afspelen + volgende; breed = met titel en vorige; groot = grote hoes, voortgang en
- * alle knoppen. De achtergrond krijgt de kleur van de hoes (Android 12+).
+ * alle knoppen. De achtergrond krijgt de kleur van de hoes.
  */
 public class RadioWidget extends AppWidgetProvider {
 
@@ -55,13 +54,11 @@ public class RadioWidget extends AppWidgetProvider {
                     color = n == null ? ArtColor.FALLBACK : ArtColor.forBackground((nc >> 16) & 0xff, (nc >> 8) & 0xff, nc & 0xff);
                 }
                 RemoteViews v;
-                if (Build.VERSION.SDK_INT >= 31) {
-                    java.util.Map<SizeF, RemoteViews> map = new java.util.HashMap<>();
-                    map.put(new SizeF(130, 40), views(app, R.layout.widget_player_s, n, art, color));
-                    map.put(new SizeF(220, 40), views(app, R.layout.widget_player_m, n, art, color));
-                    map.put(new SizeF(220, 165), views(app, R.layout.widget_player_l, n, art, color)); // hoes + titel + voortgang + knoppen
-                    v = new RemoteViews(map);
-                } else v = views(app, R.layout.widget_player_m, n, art, color);
+                java.util.Map<SizeF, RemoteViews> map = new java.util.HashMap<>();
+                map.put(new SizeF(130, 40), views(app, R.layout.widget_player_s, n, art, color));
+                map.put(new SizeF(220, 40), views(app, R.layout.widget_player_m, n, art, color));
+                map.put(new SizeF(220, 165), views(app, R.layout.widget_player_l, n, art, color)); // hoes + titel + voortgang + knoppen
+                v = new RemoteViews(map);
                 m.updateAppWidget(ids, v);
             } catch (Throwable ignored) { }
             finally { if (done != null) try { done.finish(); } catch (Exception ignored) { } }
@@ -83,10 +80,8 @@ public class RadioWidget extends AppWidgetProvider {
         // Vaste knopnamen voor TalkBack in de taal van de app (de layout heeft ze in het Nederlands)
         Taal.describe(c, v, large ? new int[]{R.id.w_art, R.id.w_back, R.id.w_prev, R.id.w_pp, R.id.w_next, R.id.w_fwd} : small ? new int[]{R.id.w_art, R.id.w_pp, R.id.w_next} : new int[]{R.id.w_art, R.id.w_prev, R.id.w_pp, R.id.w_next},
                 large ? new String[]{"Speler openen", "Terug", "Vorige", "Afspelen of pauzeren", "Volgende", "Vooruit"} : small ? new String[]{"Speler openen", "Afspelen of pauzeren", "Volgende"} : new String[]{"Speler openen", "Vorige", "Afspelen of pauzeren", "Volgende"});
-        if (Build.VERSION.SDK_INT >= 31) {
-            v.setInt(R.id.w_root, "setBackgroundResource", R.drawable.widget_player_bg);
-            v.setColorStateList(R.id.w_root, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(0xFF000000 | color));
-        }
+        v.setInt(R.id.w_root, "setBackgroundResource", R.drawable.widget_player_bg);
+        v.setColorStateList(R.id.w_root, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(0xFF000000 | color));
         if (art != null) v.setImageViewBitmap(R.id.w_art, art);
         else v.setImageViewResource(R.id.w_art, radio ? R.drawable.ic_radio : R.drawable.ic_podcast);
         String title = n == null ? "Speler" : n.title, sub = n == null ? "Tik om radio of een podcast te kiezen" : n.sub;

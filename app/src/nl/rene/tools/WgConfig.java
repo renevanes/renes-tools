@@ -242,39 +242,14 @@ final class WgConfig {
         return g;
     }
 
-    // ---------- base64 (eigen versie: java.util.Base64 bestaat pas vanaf Android 8) ----------
+    // ---------- base64 ----------
 
-    private static final String B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-    static String b64(byte[] k) {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < k.length; i += 3) {
-            int v = (k[i] & 0xff) << 16 | (i + 1 < k.length ? (k[i + 1] & 0xff) << 8 : 0) | (i + 2 < k.length ? k[i + 2] & 0xff : 0);
-            b.append(B64.charAt(v >> 18 & 63)).append(B64.charAt(v >> 12 & 63))
-                    .append(i + 1 < k.length ? B64.charAt(v >> 6 & 63) : '=').append(i + 2 < k.length ? B64.charAt(v & 63) : '=');
-        }
-        return b.toString();
-    }
+    static String b64(byte[] k) { return java.util.Base64.getEncoder().encodeToString(k); }
 
     /** Streng: alleen standaard-base64 met juiste opvulling; anders null. */
     static byte[] unb64(String s) {
         if (s == null || s.length() % 4 != 0) return null;
-        int pad = s.endsWith("==") ? 2 : s.endsWith("=") ? 1 : 0;
-        byte[] out = new byte[s.length() / 4 * 3 - pad];
-        int o = 0;
-        for (int i = 0; i < s.length(); i += 4) {
-            int v = 0;
-            for (int j = 0; j < 4; j++) {
-                char ch = s.charAt(i + j);
-                int d = ch == '=' && i + j >= s.length() - pad ? 0 : B64.indexOf(ch);
-                if (d < 0) return null;
-                v = v << 6 | d;
-            }
-            if (o < out.length) out[o++] = (byte) (v >> 16);
-            if (o < out.length) out[o++] = (byte) (v >> 8);
-            if (o < out.length) out[o++] = (byte) v;
-        }
-        return out;
+        try { return java.util.Base64.getDecoder().decode(s); } catch (IllegalArgumentException e) { return null; }
     }
 
     static String ipString(byte[] b) {

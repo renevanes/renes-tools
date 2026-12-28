@@ -12,7 +12,6 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 
@@ -47,7 +46,7 @@ public class WaBackupService extends Service {
         // Altijd direct startForeground: Android eist dat na startForegroundService.
         createChannel(this);
         Notification n = build("Voorbereiden…", 0, 0, true, ACTION_RESTORE.equals(a));
-        if (!Fg.start(this, NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, 29)) {
+        if (!Fg.start(this, NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)) {
             if (!mine) stopSelf();
             return START_NOT_STICKY;
         }
@@ -121,7 +120,7 @@ public class WaBackupService extends Service {
         if (wake != null && wake.isHeld()) wake.release();
         stopForeground(true);
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         String title = restore ? "Terugzetten" : "readable".equals(st.mode) ? "Leesbare chats" : "WhatsApp-backup";
         title += "ok".equals(st.result) ? " klaar" : "partial".equals(st.result) ? " klaar met fouten" :
                 "cancelled".equals(st.result) ? " gestopt" : " mislukt";
@@ -141,7 +140,7 @@ public class WaBackupService extends Service {
     }
 
     private Notification build(String text, int max, int prog, boolean ind, boolean restore) {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, NotifCenter.ch(this, CHANNEL)) : new Notification.Builder(this);
+        Notification.Builder b = new Notification.Builder(this, NotifCenter.ch(this, CHANNEL));
         b.setSmallIcon(R.drawable.ic_backup)
                 .setContentTitle(restore ? "WhatsApp terugzetten" : "WhatsApp-backup")
                 .setContentText(text)
@@ -151,7 +150,7 @@ public class WaBackupService extends Service {
                 .addAction(new Notification.Action.Builder(null, "Stoppen",
                         PendingIntent.getService(this, 21, new Intent(this, WaBackupService.class).setAction(ACTION_CANCEL),
                                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
-        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
     }
 
@@ -161,7 +160,6 @@ public class WaBackupService extends Service {
     }
 
     static void createChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "WhatsApp-backup"), NotificationManager.IMPORTANCE_LOW);
         ch.setDescription("Voortgang en resultaat van de WhatsApp-backup");
         ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);

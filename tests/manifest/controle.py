@@ -257,10 +257,9 @@ def zelftest():
         r.insert(0, ET.Element('uses-permission', {A + 'name': 'android.permission.READ_PHONE_NUMBERS'}))
     faalt(nieuwe_perm, 'nieuwe toestemming')
 
-    def max_sdk_weg(r):
-        for e in r.findall('uses-permission'):
-            e.attrib.pop(A + 'maxSdkVersion', None)
-    faalt(max_sdk_weg, 'maxSdkVersion weg')
+    def max_sdk_erbij(r):
+        r.find('uses-permission').set(A + 'maxSdkVersion', '34')
+    faalt(max_sdk_erbij, 'maxSdkVersion erbij')
 
     def exporteer(r):
         for c in r.find('application').findall('activity'):
@@ -313,7 +312,7 @@ def zelftest():
     faalt(debug, 'debuggable')
 
     def backup_uit_regels(r):
-        r.find('application').attrib.pop(A + 'fullBackupContent', None)
+        r.find('application').attrib.pop(A + 'dataExtractionRules', None)
     faalt(backup_uit_regels, 'backupregels weg')
 
     faalt(lambda r: None, 'aapt2 --debug-mode', build.replace('$AAPT2 link', '$AAPT2 link --debug-mode', 1))
@@ -344,8 +343,8 @@ def zelftest():
     faalt(lambda r: r.find('application').set(A + 'iets', 'x'), 'onbekend attribuut op <application>')
 
     def dubbel(r):
-        r.insert(0, ET.Element('uses-permission', {A + 'name': 'android.permission.WRITE_EXTERNAL_STORAGE'}))
-    faalt(dubbel, 'toestemming twee keer (zonder maxSdkVersion)')
+        r.insert(0, ET.Element('uses-permission', {A + 'name': 'android.permission.INTERNET'}))
+    faalt(dubbel, 'toestemming twee keer')
     faalt(lambda r: r.insert(0, ET.Element('uses-permission-sdk-23', {A + 'name': 'android.permission.CAMERA'})), 'uses-permission-sdk-23')
     faalt(lambda r: r.insert(0, ET.Element('permission', {A + 'name': 'nl.rene.tools.X', A + 'protectionLevel': 'normal'})), 'eigen <permission>')
     faalt(lambda r: r.append(ET.Element('application')), 'tweede <application>')

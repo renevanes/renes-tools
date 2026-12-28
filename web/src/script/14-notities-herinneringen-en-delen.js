@@ -5,7 +5,6 @@ function loadRems(){ try { noteRems = JSON.parse(Android.noteReminders()) || {};
 function localIso(ms){ return rgLocalIn(ms); }
 const REM_REP = { day: 'elke dag', weekdays: 'werkdagen', week: 'elke week', month: 'elke maand' };
 function noteRemList(id){
-  if (typeof Android.noteRemindList !== 'function') { const tt = noteRems[id]; return tt ? [{ id, t: tt, rep: '' }] : []; }
   try { return JSON.parse(Android.noteRemindList(id)) || []; } catch(e){ return []; }
 }
 function noteRemShow(){
@@ -17,7 +16,7 @@ function noteRemShow(){
     (r.rep ? ' <small>· ' + esc(t(REM_REP[r.rep] || '')) + '</small>' : '') + '</span><button class="mini" data-id="' + esc(r.id) + '" onclick="noteDelOneRem(this.dataset.id)" aria-label="Herinnering weghalen">Weghalen</button></div>').join('');
   noteUiSummaries();
 }
-function noteDelOneRem(rid){ if (typeof Android.noteRemindDel === 'function') Android.noteRemindDel(rid); else Android.noteRemind(rid, '', '0'); noteRemShow(); }
+function noteDelOneRem(rid){ Android.noteRemindDel(rid); noteRemShow(); }
 /* Tegen dubbel tikken: dezelfde actie binnen een seconde telt één keer */
 const onceRecent = {};
 function once(key, ms){ const tt = Date.now(); if (onceRecent[key] && tt - onceRecent[key] < (ms || 1000)) return false; onceRecent[key] = tt; return true; }
@@ -29,8 +28,7 @@ function noteSetRem(){
   if (!(when > Date.now())) { toast('Kies een moment in de toekomst'); return; }
   notesSaveNow();
   const rep = $('#note-rem-rep').value;
-  if (typeof Android.noteRemindAdd === 'function') Android.noteRemindAdd(n.id, noteLabel(n) || 'Notitie', String(when), rep);
-  else Android.noteRemind(n.id, noteLabel(n) || 'Notitie', String(when));
+  Android.noteRemindAdd(n.id, noteLabel(n) || 'Notitie', String(when), rep);
   $('#note-rem-rep').value = '';
   noteRemShow(); toast(t('Herinnering gezet') + (rep ? ' (' + t(REM_REP[rep]) + ')' : ''));
 }
@@ -57,7 +55,7 @@ function notePinPhone(){
   const e = Android.shortcutPinNote(n.id, noteLabel(n) || 'Notitie');
   toast(e || t('Bevestig op je startscherm om {naam} toe te voegen', { naam: noteLabel(n) || t('deze notitie') }));
 }
-function noteDelRem(){ askConfirm('Alle herinneringen weghalen?', '', 'Weghalen', () => { if (typeof Android.noteRemindClear === 'function') Android.noteRemindClear(noteCur); else Android.noteRemind(noteCur, '', '0'); noteRemShow(); }); }
+function noteDelRem(){ askConfirm('Alle herinneringen weghalen?', '', 'Weghalen', () => { Android.noteRemindClear(noteCur); noteRemShow(); }); }
 function noteShareNow(){
   const n = noteById(noteCur); if (!n) return;
   const items = n.items || [];

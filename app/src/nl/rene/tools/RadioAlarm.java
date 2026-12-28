@@ -9,7 +9,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import org.json.JSONObject;
 
@@ -54,7 +53,7 @@ final class RadioAlarm {
         Intent show = new Intent(c, MainActivity.class).putExtra("open", "radio").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent si = PendingIntent.getActivity(c, 41, show, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         try {
-            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
+            if (!am.canScheduleExactAlarms()) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, operation(c, snooze)); // minder precies, maar gaat af
             } else {
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, si), operation(c, snooze));
@@ -93,7 +92,7 @@ final class RadioAlarm {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (t <= 0 || am == null) return;
         try {
-            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, lockedOp(c));
+            if (!am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, lockedOp(c));
             else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, lockedOp(c));
         } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, lockedOp(c)); }
     }
@@ -117,17 +116,14 @@ final class RadioAlarm {
         if (nm == null) return;
         // De standaard-wekkertoon via de instellingen (die zijn ook vóór ontgrendelen leesbaar)
         android.net.Uri tone = android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI;
-        if (Build.VERSION.SDK_INT >= 26) {
-            android.app.NotificationChannel ch = new android.app.NotificationChannel(CH_LOCKED, "Wekker (telefoon nog vergrendeld)", android.app.NotificationManager.IMPORTANCE_HIGH);
-            ch.setSound(tone, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            ch.enableVibration(true);
-            nm.createNotificationChannel(ch);
-        }
-        android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, CH_LOCKED) : new android.app.Notification.Builder(c);
+        android.app.NotificationChannel ch = new android.app.NotificationChannel(CH_LOCKED, "Wekker (telefoon nog vergrendeld)", android.app.NotificationManager.IMPORTANCE_HIGH);
+        ch.setSound(tone, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        ch.enableVibration(true);
+        nm.createNotificationChannel(ch);
+        android.app.Notification.Builder b = new android.app.Notification.Builder(c, CH_LOCKED);
         b.setSmallIcon(R.drawable.ic_radio).setContentTitle("⏰ Wekker").setContentText("Ontgrendel je telefoon voor de radio. Veeg weg om te stoppen.")
                 .setCategory(android.app.Notification.CATEGORY_ALARM).setAutoCancel(true);
-        if (Build.VERSION.SDK_INT < 26) b.setSound(tone, android.media.AudioManager.STREAM_ALARM).setPriority(android.app.Notification.PRIORITY_MAX);
         android.app.Notification n = b.build();
         n.flags |= android.app.Notification.FLAG_INSISTENT; // blijft klinken tot wegvegen
         try { nm.notify(NOTIF_LOCKED, Taal.n(c, n)); } catch (Exception ignored) { }
@@ -174,7 +170,7 @@ final class RadioAlarm {
         Intent i = new Intent(c, RadioService.class).setAction(RadioService.PLAY).putExtra("x", st).putExtra("alarm", true)
                 .putExtra("k", RadioService.secret(c));
         try {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+            c.startForegroundService(i);
         } catch (Exception e) {
             App.log(c, "ALARM", "radio starten lukte niet: " + e);
         }
@@ -188,7 +184,7 @@ final class RadioAlarm {
             String st = p.getString("station", null);
             if (st != null) o.put("station", new JSONObject(st));
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-            o.put("exact", Build.VERSION.SDK_INT < 31 || (am != null && am.canScheduleExactAlarms()));
+            o.put("exact", (am != null && am.canScheduleExactAlarms()));
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }

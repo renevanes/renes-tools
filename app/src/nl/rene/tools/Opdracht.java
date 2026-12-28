@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 /**
  * Opdracht geven: de assistent openen met de microfoon meteen aan, vanaf de plekken buiten de app. Er gebeurt
@@ -28,9 +27,8 @@ final class Opdracht {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     }
 
-    /** Is Tools nu de digitale assistent van de telefoon? (RoleManager, Android 10+; null = onbekend) */
+    /** Is Tools nu de digitale assistent van de telefoon? (RoleManager; null = onbekend) */
     static Boolean isAssistent(Context c) {
-        if (Build.VERSION.SDK_INT < 29) return null;
         try {
             android.app.role.RoleManager rm = c.getSystemService(android.app.role.RoleManager.class);
             if (rm == null || !rm.isRoleAvailable(android.app.role.RoleManager.ROLE_ASSISTANT)) return null;
@@ -55,7 +53,6 @@ final class Opdracht {
 
     /** Vraag het startscherm om de widget. "" = gevraagd, anders een melding. */
     static String widgetVastzetten(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return "Zet de widget op je startscherm via Widgets (lang drukken op het startscherm)";
         try {
             AppWidgetManager m = c.getSystemService(AppWidgetManager.class);
             if (m == null || !m.isRequestPinAppWidgetSupported()) return "Zet de widget op je startscherm via Widgets (lang drukken op het startscherm)";

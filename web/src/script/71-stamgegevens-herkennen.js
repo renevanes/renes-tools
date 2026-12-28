@@ -6,13 +6,13 @@ const CMH_DOC=['documentsoort','document','geldig','afgifte','afgegevenDoor','ca
 /* Document toevoegen vanuit een bestand: de soort bepaalt welke kant eerst (ID-kaart: achterkant met de strook; paspoort en rijbewijs: voorkant). */
 function cmhScanPick(person,soort=''){
   if(!cmOpen()||!person||cm.mutating||cm.edit&&cm.dirty){cmNote(t('Sla je wijzigingen eerst op.'));return;}
-  if(cmi.photoRequest||typeof Android.masterScanPick!=='function')return;
+  if(cmi.photoRequest)return;
   cmBron(t('Foto of document kiezen'),'document',()=>{cmh.scanning=true;cmi.photoRequest=cmRequest('masterScanPick',[person,soort],()=>{},false,()=>cmiPhotoCancel());});
 }
 /* Een bestand kiezen voor Stamgegevens: dezelfde keuze als overal (Bron: kluis, Gemaakt, telefoon). Uit de kluis: het
  * ontgrendelen daarvan zet Stamgegevens niet op slot (masterBuiten). Ging Stamgegevens intussen dicht: niets klaar laten staan. */
-/* Een kaartfoto ook uit een document: alleen als de app dat kan (de interface komt eerder op de telefoon dan een nieuwe app) */
-function cmKaartSoort(){return typeof Android.masterKaartDocument==='function'?'document':'beeld';}
+/* Een kaartfoto ook uit een document */
+function cmKaartSoort(){return 'document';}
 function cmBron(titel,soort,start){
   bronKies({titel,soort,kiezer:'stamgegevens',zonder:['factuur'],voorKluis:()=>{if(cmOpen())Android.masterBuiten(cm.token,'kluis');},
     bestand:()=>{if(!cmOpen()||cmi.photoRequest){try{Android.bronVolgende('','');}catch(e){}if(!cmOpen())toast(t('Ontgrendel de stamgegevens opnieuw'));return;}start();}});
@@ -103,7 +103,7 @@ function cmhKeuze(photo){
     raster.append(b);return b;
   });
   // Twee gekozen: de eerste is de voorkant, de tweede de achterkant (zichtbaar op de foto), om te wisselen met de knop
-  const vast=zijde==='scan'&&typeof Android.masterPhotoSwap==='function';
+  const vast=zijde==='scan';
   const wissel=document.createElement('button');wissel.type='button';wissel.className='mini';wissel.id='cmh-keuze-wissel';wissel.textContent=t('Voor- en achterkant wisselen');
   wissel.addEventListener('click',()=>{gekozen.reverse();teken();});if(vast)box.append(wissel);
   const teken=()=>{
@@ -160,8 +160,8 @@ const cmhAfterList=cmiAfterList;cmiAfterList=function(){
 /* Opnieuw herkennen vanaf de bewaarde kaartfoto's (eerst de achterzijde: daar staat de strook van een ID-kaart), zonder de
  * app te verlaten en dus zonder opnieuw te ontgrendelen. */
 function cmhPhotoScan(grondig){
-  grondig=grondig===true&&typeof Android.masterPhotoRescan==='function';
-  const r=cm.edit;if(!cmOpen()||!r?.id||r.type!=='identiteit'||cm.mutating||typeof Android.masterPhotoScan!=='function')return;
+  grondig=grondig===true;
+  const r=cm.edit;if(!cmOpen()||!r?.id||r.type!=='identiteit'||cm.mutating)return;
   if(cm.dirty){cmNote(t('Sla je wijzigingen eerst op.'));return;}
   const sides=(r.fields.documentsoort==='rijbewijs'||!r.fields.documentsoort?['front','back']:['back','front']).filter(x=>r.images?.[x]);if(!sides.length||cmh.scanBusy)return;
   const epoch=++cmh.scanEpoch,revision=r.revision;cmh.scanBusy=true;cmNote(grondig?t('Grondig zoeken… dit kan een paar minuten duren.'):t('Gegevens herkennen…'));cmhScanButton();cmhHulpRender();
@@ -187,7 +187,7 @@ function cmhPhotoScan(grondig){
   next();
 }
 function cmhScanButton(){
-  const r=cm.edit,b=$('#cmh-photo-scan');b.hidden=typeof Android.masterPhotoScan!=='function';b.disabled=cmh.scanBusy||!r||r.type!=='identiteit'||!r.images?.front&&!r.images?.back;
+  const r=cm.edit,b=$('#cmh-photo-scan');b.hidden=false;b.disabled=cmh.scanBusy||!r||r.type!=='identiteit'||!r.images?.front&&!r.images?.back;
   // Tijdens herkennen geen andere foto kiezen (die zou op het lezen moeten wachten).
   for(const x of document.querySelectorAll('#cmi-photos .cmi-sides button,#cmh-mist-acts button')){
     if(cmh.scanBusy){if(!x.disabled){x.disabled=true;x.dataset.cmhBusy='1';}}
@@ -208,11 +208,10 @@ function cmhHulpRender(){
   if(d.rijbewijs&&!d.onderregel)tips.push(t('Staat er op je rijbewijs een regel die begint met D1NLD? Zorg dat die helemaal op de foto staat: daarin staat het nummer met een controlecijfer.'));
   if(!d.regels||!d.rijbewijs&&r.fields.documentsoort==='rijbewijs')tips.push(t('Kies de voorkant van het rijbewijs, recht van boven gefotografeerd.'));
   if(d.tijd)tips.push(t('Het zoeken duurde te lang en is gestopt. Een kleinere, scherpe foto van alleen de kaart gaat sneller.'));
-  if(!h.grondig&&typeof Android.masterPhotoRescan==='function')tips.push(t('Probeer Grondiger proberen: dat bewerkt de foto op meer manieren.'));
+  if(!h.grondig)tips.push(t('Probeer Grondiger proberen: dat bewerkt de foto op meer manieren.'));
   $('#cmh-hulp-tips').replaceChildren(...tips.map(x=>cmEl('li',x)));
   const busy=cmh.scanBusy||cm.mutating;
   for(const id of ['#cmh-hulp-opnieuw','#cmh-hulp-grondig','#cmh-hulp-foto'])$(id).disabled=busy;
-  $('#cmh-hulp-grondig').hidden=typeof Android.masterPhotoRescan!=='function';
   box.hidden=false;
 }
 /* Welke velden van een rijbewijs (gelezen uit de tekst) niet gevonden zijn: kort onder de voorstellen, met dezelfde knoppen. */
@@ -223,7 +222,7 @@ function cmhMist(){
   const mist=d&&d.fields.bron==='tekst'?CMH_RIJBEWIJS.filter(k=>!(d.fields.document||{})[k]&&!(d.fields.persoon||{})[k]&&!now[k]):[];
   el.hidden=acts.hidden=!mist.length;
   el.textContent=mist.length?t('Niet gevonden: {velden}. Probeer het grondiger of met een andere foto, of vul ze zelf in.',{velden:mist.map(k=>t(CM_FIELDS[k]||k).toLowerCase()).join(', ')}):'';
-  acts.querySelector('button').hidden=!!d?.grondig||typeof Android.masterPhotoRescan!=='function';
+  acts.querySelector('button').hidden=!!d?.grondig;
 }
 /* Een nieuwe foto voor de zijde waar de gegevens staan (rijbewijs en onbekend: voorkant; ID-kaart: achterkant). */
 function cmhOtherPhoto(){

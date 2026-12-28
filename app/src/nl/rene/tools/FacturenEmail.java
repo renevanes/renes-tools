@@ -147,17 +147,9 @@ final class FacturenEmail implements FacturenAanlever.Kanaal {
 
     private static final char[] B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".toCharArray();
 
-    /** Base64 (java.util.Base64 pas vanaf API 26); regels van 76 tekens als wrap. */
+    /** Base64; regels van 76 tekens als wrap. */
     static String base64(byte[] d, boolean wrap) {
-        StringBuilder b = new StringBuilder(d.length * 4 / 3 + d.length / 57 * 2 + 8);
-        int lijn = 0;
-        for (int i = 0; i < d.length; i += 3) {
-            int n = (d[i] & 0xff) << 16 | (i + 1 < d.length ? (d[i + 1] & 0xff) << 8 : 0) | (i + 2 < d.length ? d[i + 2] & 0xff : 0);
-            b.append(B64[n >> 18 & 63]).append(B64[n >> 12 & 63]).append(i + 1 < d.length ? B64[n >> 6 & 63] : '=').append(i + 2 < d.length ? B64[n & 63] : '=');
-            lijn += 4;
-            if (wrap && lijn >= 76 && i + 3 < d.length) { b.append("\r\n"); lijn = 0; }
-        }
-        return b.toString();
+        return (wrap ? java.util.Base64.getMimeEncoder() : java.util.Base64.getEncoder()).encodeToString(d);
     }
 
     /** Base64 met regels van 76 tekens rechtstreeks in een stream (geen grote String in het geheugen). */

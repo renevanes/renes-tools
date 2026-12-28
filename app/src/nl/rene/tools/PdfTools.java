@@ -584,7 +584,7 @@ final class PdfTools {
     @SuppressWarnings("deprecation")
     static CharSequence fromHtml(String html) {
         String h = stripBlocks(html).replaceAll("(?i)<img[^>]*>", "");
-        Spanned s = android.os.Build.VERSION.SDK_INT >= 24 ? android.text.Html.fromHtml(h, android.text.Html.FROM_HTML_MODE_COMPACT) : android.text.Html.fromHtml(h);
+        Spanned s = android.text.Html.fromHtml(h, android.text.Html.FROM_HTML_MODE_COMPACT);
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s);
         for (int i = b.length() - 1; i >= 0; i--) if (b.charAt(i) == '￼') b.delete(i, i + 1);
         // lange reeksen lege regels inkorten (van achteren naar voren, dan blijven de plekken kloppen)

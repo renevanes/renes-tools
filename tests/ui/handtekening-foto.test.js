@@ -80,8 +80,6 @@ for(const colorScheme of ['light','dark']){
   await p.click('#cmc-sig-teken');await p.waitForSelector('#sigdlg.on');assert.equal(await p.textContent('#sig-foto'),'From photo or file');
   await p.evaluate(()=>Android._sigFoto='fout');await p.click('#sig-foto');await p.waitForFunction(()=>$('#sig-fout').textContent==='This image cannot be opened');
   await p.click('#sig-cancel');await p.evaluate(()=>rgSave({lang:'nl'}));
-  await p.evaluate(()=>{Android.pdfSignaturePick=undefined;});await p.click('#cmc-sig-teken');await p.waitForSelector('#sigdlg.on');
-  assert.equal(await p.isVisible('#sig-foto'),false,'zonder brugfunctie geen knop');await p.click('#sig-cancel');
   await p.close();
 }
 console.log('errors',errors);await b.close();assert.deepEqual(errors,[]);})().catch(e=>{console.error(e);process.exit(1);});

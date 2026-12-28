@@ -32,7 +32,7 @@
   `tools/logboek/analyse.py` (`tests/logboek` vergelijkt ze).
   **Waarom de app stopte** (wens van Rene, 03-12-2026: een vastloper 's nachts stond niet in het logboek; `Afsluiting.java`,
   `AfsluitingTest`): het logboek ziet zelf alleen fouten in de eigen Java-code. Bij elke start (hoofdproces, na ontgrendelen)
-  zet `Afsluiting.meld` wat Android sinds de vorige keer bijhield (ApplicationExitInfo, Android 11+) in het logboek: niet
+  zet `Afsluiting.meld` wat Android sinds de vorige keer bijhield (ApplicationExitInfo) in het logboek: niet
   meer reageren met de plek op de hoofddraad (`hoofddraad`: alleen klassen, methoden en regelnummers), vastgelopen buiten
   Java, weinig geheugen, door Android of de gebruiker gestopt; in beeld als CRASH, de rest als AFSLUITING, opruimen op de
   achtergrond geteld in één regel, hooguit eens per `SAMEN_MS` (6 uur; op sommige dagen gebeurt het tientallen keren). Tussen haken staat wat Android zelf noemt (`toelichting`: alleen losse woorden van letters, en de
@@ -50,7 +50,7 @@
   gewoon druk), dan tekent hij opnieuw (de WebView even onzichtbaar, `onWeergaveTerug` in de interface) en zet hij in het
   logboek wat er gebeurde. Een afdeklaag die dan nog ligt, gaat via `coverOff` weg (met het slotscherm als dat moet).
   **Leeg scherm** (wens van Rene, 04-12-2026: de losse app Podcasts bleef na opnieuw openen soms helemaal zwart, zonder
-  regel in het logboek; `leegKijk`, `BeeldControle`, Android 8+): `LEEG_WACHT_MS` na opstarten, terugkomen en de focus
+  regel in het logboek; `leegKijk`, `BeeldControle`): `LEEG_WACHT_MS` na opstarten, terugkomen en de focus
   terugkrijgen kijkt de app wat er echt op het scherm staat (PixelCopy van het deel met de WebView, verkleind, alleen in
   het geheugen). Is dat overal één kleur (`BeeldControle.egaal`) terwijl de pagina wel tekst toont (`LEEG_TEKST_JS`: het
   open scherm of de grote speler, geen zichtbare video), dan: een afdeklaag die nog ligt weg, anders opnieuw tekenen, en

@@ -11,7 +11,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 import java.util.TimeZone;
 
@@ -60,7 +59,7 @@ final class SleepReminder {
         try {
             if (!SleepService.running() && !SleepTalk.remindAt(c).isEmpty() && !NotifCenter.muted(c)) {
                 NotificationManager nm = c.getSystemService(NotificationManager.class);
-                if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+                if (nm.getNotificationChannel(CHANNEL) == null) {
                     NotificationChannel ch = new NotificationChannel(CHANNEL, Taal.t(c, "Slaappraat: bedtijd"), NotificationManager.IMPORTANCE_DEFAULT);
                     ch.setDescription("Een herinnering op bedtijd om Slaappraat aan te zetten");
                     nm.createNotificationChannel(ch);
@@ -68,10 +67,10 @@ final class SleepReminder {
                 Intent open = new Intent(c, MainActivity.class).putExtra("open", "sleep").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 PendingIntent content = PendingIntent.getActivity(c, NOTIFICATION, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 String ch = NotifCenter.ch(c, CHANNEL);
-                Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, ch) : new Notification.Builder(c);
+                Notification.Builder b = new Notification.Builder(c, ch);
                 b.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Slaappraat aanzetten?")
                         .setContentText("Tik hier en dan op Begin met luisteren. Welterusten!").setAutoCancel(true).setContentIntent(content);
-                if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(3 * 3_600_000L);
+                b.setTimeoutAfter(3 * 3_600_000L);
                 nm.notify(NOTIFICATION, Taal.n(c, b.build()));
             }
         } catch (Throwable e) { App.log(c, "SLAAP", "herinnering: " + e); }

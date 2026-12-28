@@ -134,7 +134,7 @@ function psUitleg(na){
     : na === 'nieuw' ? t('Eerst Hierna, dan de volgende van dezelfde podcast, en daarna de nieuwste aflevering die je nog niet hoorde van wat je volgt.')
     : t('Eerst Hierna; is die leeg, dan de volgende aflevering van dezelfde podcast.');
 }
-function psNa(){ return typeof Android.podNa === 'function' ? rdJson(Android.podNa(), {}) : {}; }
+function psNa(){ return rdJson(Android.podNa(), {}); }
 function enterPodSet(){ pcDlLoad(); psRender(); }
 function psRender(){
   const n = psNa(), pr = rdJson(Android.podDlPrefs(), {});

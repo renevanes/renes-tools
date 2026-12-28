@@ -13,7 +13,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -64,22 +63,18 @@ public final class WachtwoordScanActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        if (b != null || Build.VERSION.SDK_INT < 26) { finish(); return; }
+        if (b != null) { finish(); return; }
         geef(null);
         en = getIntent().getBooleanExtra("en", false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        setRecentsScreenshotEnabled(false);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
         root.setOnApplyWindowInsetsListener((v, in) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets e = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
-                v.setPadding(e.left, e.top, e.right, e.bottom);
-                return android.view.WindowInsets.CONSUMED;
-            }
-            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
-            return in.consumeSystemWindowInsets();
+            android.graphics.Insets e = in.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+            v.setPadding(e.left, e.top, e.right, e.bottom);
+            return android.view.WindowInsets.CONSUMED;
         });
         LinearLayout balk = new LinearLayout(this);
         balk.setGravity(Gravity.CENTER_VERTICAL);
@@ -95,7 +90,7 @@ public final class WachtwoordScanActivity extends Activity {
         TextView titel = new TextView(this);
         titel.setText(tr("QR-code scannen", "Scan QR code"));
         titel.setTextSize(20); titel.setTextColor(Color.WHITE); titel.setTypeface(Typeface.DEFAULT_BOLD);
-        if (Build.VERSION.SDK_INT >= 28) titel.setAccessibilityHeading(true);
+        titel.setAccessibilityHeading(true);
         balk.addView(titel, new LinearLayout.LayoutParams(0, -2, 1));
         TextView foto = new TextView(this);
         foto.setText(tr("Uit een foto", "From a photo"));

@@ -133,8 +133,7 @@ Gedeelde onderdelen (werking in `kern/web/werking.css` met kleuren uit `kern/web
   komt hoort erbij tot het volgende; wat ervóór staat (een stand, een voorbeeld) blijft boven de tabbladen, `data-tabvast`
   (Bewaren, Hoe werkt dit?) onder alle tabbladen. 2 tot 4 tabbladen met korte namen (in `en.json`). De tabbladen komen er pas
   bij het eerste openen (`uiKaartTabsBegin` in `show`); de id's van de kaarten blijven, de code die ze vult merkt niets. Is
-  alles in een tabblad verborgen (`hidden` of `.play-weg`: een kaart die deze telefoon, een oudere app of de Play-versie niet
-  kan; een kop die het tabblad begint telt niet mee), dan verdwijnt het tabblad; blijft er één over, dan ook de balk. Eén blok per scherm (de id's
+  alles in een tabblad verborgen (`hidden` of `.play-weg`: een kaart die deze telefoon of de Play-versie niet kan; een kop die het tabblad begint telt niet mee), dan verdwijnt het tabblad; blijft er één over, dan ook de balk. Eén blok per scherm (de id's
   zijn `s-<scherm>-kt-…`). Opent code het scherm en wil hij een kaart op een ander tabblad laten zien, roep dan `uiOpenTo` aan
   (zoals `slpLijstOpen`). Van
   buiten begint het op het eerste tabblad, terug uit een scherm eronder (`BACK`) houdt het tabblad; `uiOpenTo` kiest het

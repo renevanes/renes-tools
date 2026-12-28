@@ -107,9 +107,8 @@ window.onPlayerArt = function(r){
 
 /* Hoesjes in de speler komen uit de eigen cache van de app (verkleind tot hooguit 1024 px, op de telefoon bewaard):
    meteen te zien, weinig data, snel te tekenen. Heeft de app hem nog niet, dan haalt die hem op (dezelfde vraag als
-   voor de kleur, één keer downloaden) en daarna nog eens; lukt dat niet, dan het adres zelf. Een oudere app zonder
-   die cache: meteen het adres zelf. */
-function plArtLokaal(u, opnieuw){ return u && typeof Android.artLokaal === 'function' && Android.artLokaal() === '1' ? '/art?' + (opnieuw ? 'n=2&' : '') + 'u=' + encodeURIComponent(u) : ''; }
+   voor de kleur, één keer downloaden) en daarna nog eens; lukt dat niet, dan het adres zelf. */
+function plArtLokaal(u, opnieuw){ return u && Android.artLokaal() === '1' ? '/art?' + (opnieuw ? 'n=2&' : '') + 'u=' + encodeURIComponent(u) : ''; }
 const plArtWachters = {};
 function plArtWacht(url, cb){
   let w = plArtWachters[url];
@@ -185,7 +184,7 @@ function plVolRender(m){
     plVolTxt(r, m);
     return;
   }
-  const v = typeof Android.telefoonVolume === 'function' ? rdJson(Android.telefoonVolume(), {}) : {};
+  const v = rdJson(Android.telefoonVolume(), {});
   w.style.display = v.max > 0 ? '' : 'none';
   if (!(v.max > 0)) return;
   plVolMaxCap = v.maxPct > 0 ? v.maxPct : 100;
@@ -203,7 +202,7 @@ function plVol(klaar){
   if (m && m.cast) { if (klaar) Android.castVolume(r.value / 20); return; }
   plVolBezig = Date.now();
   // Met de schaal erbij: is die intussen anders (Fijner volume net uit), dan rekent Java om in plaats van ineens harder
-  if (typeof Android.telefoonVolumeZet === 'function') Android.telefoonVolumeZet(+r.value, +r.max, !!klaar); // meteen: je hoort het tijdens het schuiven
+  Android.telefoonVolumeZet(+r.value, +r.max, !!klaar); // meteen: je hoort het tijdens het schuiven
 }
 function plVolStap(dir){
   if (!plVolKnopGet()) return;
@@ -213,14 +212,9 @@ function plVolStap(dir){
     const nx = Math.max(0, Math.min(20, (+r.value | 0) + d));
     r.value = nx; plVolTxt(r, m); Android.castVolume(nx / 20); return;
   }
-  if (typeof Android.telefoonVolumeStap === 'function') {
-    plVolBezig = 0;
+  plVolBezig = 0;
     Android.telefoonVolumeStap(d);
     return;
-  }
-  const max = +r.max || 1;
-  r.value = Math.max(0, Math.min(max, (+r.value | 0) + d));
-  plVol(true);
 }
 function plVolHerstelDoel(max, isCast){
   const fractie = plVolVoorDemp > 0 ? plVolVoorDemp : 0.25;
@@ -255,7 +249,7 @@ function plVolMenu(){
   else acts.push([t('Geluid weer aan ({p}%)', { p: fmtNum(Math.round(plVolHerstelDoel(max, isCast) / max * 100)) }), () => plVolDemp(false), 'volume-high']);
   if (!isCast && typeof fvInfo === 'function') {
     const i = fvInfo();
-    if (i && i.aan && typeof Android.fijnVolumeOpties === 'function') {
+    if (i && i.aan) {
       acts.push([t('Stap per druk'), () => setTimeout(plVolStapKies, 0), 'volume-high', { stand: fvStapKort(i.stapPct) }]);
     }
     acts.push([t('Weergave van niveau'), () => setTimeout(plVolToonKies, 0), 'eye', { stand: plVolToonNaam(plVolToonGet()) }]);
@@ -396,13 +390,13 @@ function plRender(){
   $('#pl-speed').style.display = m.src === 'podcast' ? '' : 'none';
   const snel = pcSpeedTxt(m.speed);
   plSetText($('#pl-speed-v'), snel); $('#pl-speed').setAttribute('aria-label', t('Afspeelsnelheid {snelheid}', { snelheid: snel }));
-  // Herhalen: altijd bij een podcast (ook klaargezet of losgelaten), niet bij de radio, een Chromecast of een oudere app
-  const her = $('#pl-herhaal'), herKeuze = plHerKan();
-  her.hidden = m.src !== 'podcast' || !!m.cast || typeof Android.podHerhaal !== 'function' || (!herKeuze && (!!m.voorbeeld || (pcSt && pcSt.status === 'idle') || m.status === 'stopped'));
+  // Herhalen: altijd bij een podcast (ook klaargezet of losgelaten), niet bij de radio of een Chromecast
+  const her = $('#pl-herhaal');
+  her.hidden = m.src !== 'podcast' || !!m.cast;
   const herAan = plHerBij(m);
   her.classList.toggle('on', herAan); her.setAttribute('aria-pressed', herAan ? 'true' : 'false');
-  plSetText($('#pl-herhaal-l'), herAan && herKeuze ? plHerKort(m.herhaalKeuze) : t('Herhalen'));
-  her.setAttribute('aria-label', herAan && herKeuze ? t('Herhalen: {wat}', { wat: plHerLang(m.herhaalKeuze) }) : t('Herhalen'));
+  plSetText($('#pl-herhaal-l'), herAan ? plHerKort(m.herhaalKeuze) : t('Herhalen'));
+  her.setAttribute('aria-label', herAan ? t('Herhalen: {wat}', { wat: plHerLang(m.herhaalKeuze) }) : t('Herhalen'));
   $('#pl-golive').style.display = sh && !atLive ? '' : 'none';
   $('#pl-stop').style.display = m.voorbeeld ? 'none' : ''; // klaargezet: Stop zou wat er echt speelt stoppen
   // Slaaptimer: de stand staat onder het maantje (nog … min, of na deze aflevering); de tijd zelf in het venster
@@ -480,7 +474,7 @@ function plRenderQueue(m, force){
       box.append(p);
     }
     // Eerder afgespeeld: terug naar wat er al gespeeld is, ook wat al beluisterd is (⏮ doet hetzelfde, stap voor stap)
-    plEerder = typeof Android.podEerder === 'function' ? rdJson(Android.podEerder(), []).filter(r => r && r.ep && r.ep.key).slice(0, PL_EERDER_N) : [];
+    plEerder = rdJson(Android.podEerder(), []).filter(r => r && r.ep && r.ep.key).slice(0, PL_EERDER_N);
     if (plEerder.length) {
       const kop = document.createElement('h3'); kop.className = 'pl-qkop'; kop.textContent = t('Eerder afgespeeld'); box.append(kop);
       const lijst = document.createElement('div'); lijst.id = 'pl-eerder';
@@ -538,7 +532,7 @@ function plVoorbeeld(ep, pod){
    pas bij ▶. Bij het klaarzetten (wens van Rene, 15-12-2026) en ook als de speler opengaat of weer in beeld komt met een
    gepauzeerde aflevering (27-12-2026: 's nachts stond het volume daar nog op zijn hoogst). Java beslist of het nodig is. */
 function plZachtVooraf(){
-  if (!plIsOpen || piAan || plCast.active || typeof Android.podZachtVooraf !== 'function') return;
+  if (!plIsOpen || piAan || plCast.active) return;
   const m = plModel();
   if (m && m.src === 'podcast' && !m.playing) Android.podZachtVooraf();
 }
@@ -772,7 +766,7 @@ function plOpen(){
     return;
   }
   plIsOpen = true; plQueueSig = '';
-  if (typeof Android.spelerOpenZet === 'function') Android.spelerOpenZet(true);
+  Android.spelerOpenZet(true);
   rdFavs = rdJson(Android.radioFavorites(), []); // ook als het radioscherm nog niet open was (bijv. gestart vanaf de widget)
   const p = $('#player');
   p.classList.add('on'); p.setAttribute('aria-hidden', 'false');
@@ -790,7 +784,7 @@ function plClose(){
   if (!plIsOpen) return;
   if (piAan) piStop();
   plIsOpen = false; plVb = null; plQueueSig = ''; plDescSig = null;
-  if (typeof Android.spelerOpenZet === 'function') Android.spelerOpenZet(false);
+  Android.spelerOpenZet(false);
   if (plAboutDoorVb) { plAboutDoorVb = false; const ab = $('#pl-about'); if (ab) ab.open = false; } // alleen voor het klaarzetten opengeklapt
   const p = $('#player');
   p.classList.remove('on'); p.setAttribute('aria-hidden', 'true');
@@ -874,12 +868,11 @@ setTimeout(plTick, 0);
    een andere of druk je op Stop, dan staat het weer uit (PodcastService.herhaal). */
 function plHerhaaltNu(m){ return !!(m && m.src === 'podcast' && !m.voorbeeld && !m.sleepEnd && (plHerBij(m) || (m.sleepHerhaal && m.sleepAt > 0))); }
 /* Keuzes (wens van Rene, 14-12-2026): deze aflevering steeds, nog 1 tot 3 keer, of de nieuwste 2 of 3 van de podcast in een lus
-   (PodcastHerhaal). Kan al vóór het afspelen: dan hoort hij bij de klaargezette aflevering. Een oudere app: aan of uit. */
-function plHerKan(){ return typeof Android.podHerhaalZet === 'function'; }
+   (PodcastHerhaal). Kan al vóór het afspelen: dan hoort hij bij de klaargezette aflevering. */
 function plHerBij(m){
   if (!m) return false;
   const k = m.herhaalKeuze;
-  if (!plHerKan() || !k) return !m.voorbeeld && !!m.herhaal;
+  if (!k) return !m.voorbeeld && !!m.herhaal;
   if (k.wijze === 'lus') return k.key === m.key || (k.lus || []).includes(m.key);
   return !!k.wijze && k.key === m.key && (k.wijze !== 'keer' || k.n > 0);
 }
@@ -894,13 +887,6 @@ function plHerKort(k){ return !k ? t('Herhalen') : k.wijze === 'keer' ? t('Nog {
 function plHerLang(k){ return !k ? t('uit') : k.wijze === 'keer' ? tn(k.n, 'deze aflevering nog één keer', 'deze aflevering nog {n} keer') : k.wijze === 'lus' ? t('de nieuwste {n} van deze podcast in een lus', { n: (k.lus || []).length }) : t('deze aflevering steeds'); }
 function plHerhaal(){
   const m = plModel(); if (!m || m.src !== 'podcast') return;
-  if (!plHerKan()) { // oudere app: aan of uit
-    const aan = !m.herhaal, e = Android.podHerhaal(aan);
-    if (e) { toast(e); return; }
-    pcSt.herhaal = aan;
-    toast(aan ? t('Herhalen aan: deze aflevering begint opnieuw als hij af is') : t('Herhalen uit'));
-    plRender(); return;
-  }
   const bij = plHerBij(m), k = m.herhaalKeuze || {};
   const acts = PL_HER().map(o => [(bij && k.wijze === o.w && (o.w === 'steeds' || (o.w === 'keer' ? k.n === o.n : (k.lus || []).length === o.n)) ? '✓ ' : '') + o.l, () => plHerZet(m, o.w, o.n)]);
   acts.push([t('Niet herhalen'), () => plHerZet(m, '', 0)]);
@@ -918,7 +904,6 @@ function plHerZet(m, wijze, n){
 /* Avondmodus op afroep (wens van Rene, 14-12-2026): volume en scherm meteen zacht, ook overdag; nog een tik = terug. */
 let plAvm = null, plAvmT = 0;
 function plAvmStand(nu){
-  if (typeof Android.avondmodus !== 'function') return null;
   if (nu || !plAvm || Date.now() - plAvmT > 3000) { plAvm = rdJson(Android.avondmodus(), null); plAvmT = Date.now(); }
   return plAvm;
 }

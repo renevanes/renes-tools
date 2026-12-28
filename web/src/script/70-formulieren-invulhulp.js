@@ -8,7 +8,7 @@ function fmHelpRole(role){return ({kind:tc('formulier','Kind'),reis:t('Reis'),be
 function fmHelpNote(text){$('#pff-hulp-status').textContent=text;}
 function fmHelpCancel(){
   const request=fmh.request,wasBusy=fmh.busy;fmh.request='';fmh.busy=false;
-  if(request&&typeof Android.pdfFormAiCancel==='function')Android.pdfFormAiCancel(request);
+  if(request)Android.pdfFormAiCancel(request);
   fmHelpControls();
   if(wasBusy)fmHelpNote(t('Invulhulp gestopt.'));
 }
@@ -92,7 +92,6 @@ function fmHelpFixed(){
 }
 function fmHelpAi(){
   if(!fmHelpReady())return;fmHelpDiscard();
-  if(typeof Android.pdfFormAi!=='function'){fmHelpNote(t('Installeer de nieuwste APK voor lokale invulhulp.'));return;}
   const fields=fmHelpFields().filter(f=>!fmHandtekeningVeld(f)).map(f=>({id:f.id,label:f.label,type:f.type||'text',sources:f.sources||[],...(f.type==='select'?{options:f.options.map(o=>o[0])}:{})}));
   const sources=fmHelpRelevant().map(({id,label,type,role,fields})=>({id,label,type,role,fields}));
   fmh.request='formulier-ai-'+(++fmh.seq);fmh.snapshot=fmHelpSnapshot();fmh.busy=true;fmHelpControls();

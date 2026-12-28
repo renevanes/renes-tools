@@ -45,7 +45,6 @@ function enterAp(name){
 }
 /* Weg van Apparaten: alles stoppen (zoeken, toon, peilen) */
 function apLeave(){
-  if (typeof Android.apStop !== 'function') return;
   apStopPoll(); apdFindStop(); Android.apStop();
 }
 function apStopPoll(){ clearTimeout(apPollT); apPollT = null; }
@@ -257,7 +256,7 @@ function apLanRender(){
       (svc.length ? '<small>' + esc(svc.join(', ')) + '</small>' : '') + (b ? '<span>' + b + '</span>' : '') + '</span></button></div>';
   }).join('');
   $('#ap-lan-foot').textContent = t('Alleen je eigen netwerk{eigen}, hooguit 254 adressen, alleen via wifi en niets naar internet. De app kijkt alleen wat apparaten zelf aankondigen en welke gangbare diensten openstaan; hij logt nergens in.', { eigen: d.own ? ' (' + d.own + ')' : '' }) +
-    (d.macHidden ? ' ' + t('Het MAC-adres (en daarmee de maker) houdt Android vanaf versie 10 verborgen; de maker komt dan uit wat het apparaat zelf zegt.') : '') + ' ' + t('Nieuw = de eerste keer gezien op dit netwerk (de eerste keer zoeken is de basis).');
+    ' ' + t('Het MAC-adres (en daarmee de maker) houdt Android verborgen; de maker komt uit wat het apparaat zelf zegt.') + ' ' + t('Nieuw = de eerste keer gezien op dit netwerk (de eerste keer zoeken is de basis).');
 }
 function apOpenLan(key){ const d = ((apLanData || {}).devices || []).find(x => x.key === key); apDev = { src: 'lan', key, d: d || null }; show('apdev'); }
 
@@ -278,7 +277,7 @@ function apTrRender(fromPoll){
   else if (!s.trackers) h = '<h2>Trackerwaarschuwing staat uit</h2><button class="big tonal" onclick="apsSetVal(\'trackers\', true); apTrRender()">Aanzetten</button>';
   else if (!P.bg) h = '<h2>Nog één toestemming</h2><p class="note">Sta locatie <b>altijd</b> toe, anders laat Android de app op de achtergrond niet zoeken.</p><button class="big tonal" onclick="Android.apPerm(\'bgloc\')">Toestaan</button>';
   else if (!P.notif || apSt.muted) h = '<h2>Meldingen staan uit</h2><p class="note">De app let op trackers, maar kan je niet waarschuwen.</p>' + (apSt.muted ? '' : '<button class="big tonal" onclick="Android.apPerm(\'notif\')">Meldingen toestaan</button>');
-  else h = '<h2>' + uiIcon('shield') + 'Aan</h2><p class="note">' + t((apTrData || {}).passive ? 'De app let op de achtergrond op onbekende trackers die met je meereizen (Android helpt zuinig mee tussen de rondes door). Een waarschuwing komt na ongeveer twee rondes onderweg: kies een kortere tijd tussen de rondes voor een snellere waarschuwing.' : 'De app let op de achtergrond op onbekende trackers die met je meereizen.') + '</p>';
+  else h = '<h2>' + uiIcon('shield') + 'Aan</h2><p class="note">' + t('De app let op de achtergrond op onbekende trackers die met je meereizen (Android helpt zuinig mee tussen de rondes door). Een waarschuwing komt na ongeveer twee rondes onderweg: kies een kortere tijd tussen de rondes voor een snellere waarschuwing.') + '</p>';
   box.innerHTML = h;
   const l = apTrList();
   $('#ap-tr-list').innerHTML = l.length ? l.map(tt => {
@@ -468,9 +467,8 @@ function apsRender(){
   const s = apLoad().set, P = apSt.perms;
   [['aps-bg', s.bg], ['aps-tr', s.trackers !== false], ['aps-hist', s.hist !== false], ['aps-away', !!s.away]].forEach(([id, on]) => { const b = $('#' + id); b.classList.toggle('on', !!on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   [['aps-every', s.every || 30], ['aps-keep', s.keep || 30]].forEach(([id, v]) => document.querySelectorAll('#' + id + ' [role=radio]').forEach(b => { const on = +b.dataset.v === +v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }));
-  const sdk = P.sdk || 0;
   $('#aps-bg-how').innerHTML = esc(t('Elke ronde zoekt de app ongeveer 10 seconden (Android plant dat in; als de telefoon slaapt of de batterijbesparing aan staat, schuift het op). ')) +
-    esc(sdk >= 26 || !sdk ? t('Daarnaast helpt Android zuinig mee tussen de rondes door; voor een waarschuwing zijn er wel een paar rondes onderweg nodig (bij elk half uur ongeveer een uur reizen). ') : '') +
+    esc(t('Daarnaast helpt Android zuinig mee tussen de rondes door; voor een waarschuwing zijn er wel een paar rondes onderweg nodig (bij elk half uur ongeveer een uur reizen). ')) +
     esc(t('Er draait geen dienst met een vaste melding. Met het scherm uit ziet de app alleen trackers en je gekoppelde apparaten. Wifi zoekt Android op de achtergrond nauwelijks (1 keer per half uur); de app gebruikt dan wat de telefoon al vond.'));
   $('#aps-bg-warn').innerHTML = (s.bg && !P.bg ? '<br><b class="note warn">Sta locatie "altijd" toe, anders laat Android de app op de achtergrond niet zoeken.</b> <button class="mini" onclick="Android.apPerm(\'bgloc\')">Toestaan</button>' : '');
   $('#aps-home-st').textContent = s.home ? (s.homeSsid ? t('Thuis is ingesteld (en je wifi "{wifi}").', { wifi: s.homeSsid }) : t('Thuis is ingesteld.')) + ' ' + t('Binnen ~{afstand} daarvan telt als thuis.', { afstand: fmtMeters(300) })
@@ -478,8 +476,8 @@ function apsRender(){
     : s.homeSsid ? t('Thuis = verbonden met je wifi "{wifi}".', { wifi: s.homeSsid }) : t('Nog niet ingesteld: alles telt als elders. Je kunt thuis ook instellen bij Instellingen → Regio en taal.');
   $('#aps-home-x').style.display = s.home || s.homeSsid ? '' : 'none';
   const row = (name, why, ok, kind) => '<div class="ap-perm-row"><span>' + esc(name) + '<small>' + esc(why) + '</small></span>' + (ok ? apBadge('✓ toegestaan', 'ok') : '<button class="mini" onclick="Android.apPerm(\'' + kind + '\')">Toestaan</button>') + '</div>';
-  $('#aps-perms').innerHTML = row(t('Apparaten in de buurt en locatie'), t('Bluetooth en wifi in de buurt zien') + (sdk && sdk < 31 ? ' ' + t('(Android vraagt hiervoor locatie)') : ''), P.bt && P.wifi, 'nearby') +
-    (sdk >= 29 || !sdk ? row('Locatie altijd', 'Alleen als je op de achtergrond zoekt', P.bg, 'bgloc') : '') +
+  $('#aps-perms').innerHTML = row(t('Apparaten in de buurt en locatie'), t('Bluetooth en wifi in de buurt zien'), P.bt && P.wifi, 'nearby') +
+    row('Locatie altijd', 'Alleen als je op de achtergrond zoekt', P.bg, 'bgloc') +
     row('Meldingen', 'Voor de waarschuwing als een tracker met je meereist', P.notif, 'notif');
 }
 /* Eén instelling zetten, met dezelfde bijwerkingen als op het scherm. "" of een melding (ook voor de assistent). */

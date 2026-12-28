@@ -4,8 +4,7 @@
 // HTML; een betaallink gaat alleen via Android.betalenOpenLink (alleen https, na een vraag met het adres erbij).
 const BT_SCHERMEN = ['betalen', 'betaling', 'betalenset'];
 let bt = { staat: null, filter: 'open', id: '', ibans: {}, anders: {}, stream: null, lezen: false, qrKlaar: null };
-function btOud(){ return typeof Android.betalenStaat !== 'function'; }
-function btLaad(){ bt.staat = btOud() ? {} : (rdJson(Android.betalenStaat(), {}) || {}); return bt.staat; }
+function btLaad(){ bt.staat = rdJson(Android.betalenStaat(), {}) || {}; return bt.staat; }
 function btLijst(){ return (bt.staat && bt.staat.betalingen) || []; }
 function btInst(){ return (bt.staat && bt.staat.inst) || {}; }
 function btVind(id){ return btLijst().find(x => x.id === id); }
@@ -39,10 +38,8 @@ function btNaarSlot(){
 }
 
 function btRender(){
-  const st = bt.staat || {}, oud = btOud();
-  $('#bt-oud').hidden = !oud;
-  $('#bt-nieuw').hidden = oud;
-  $('#bt-slot').hidden = oud || !btSlotUit();
+  const st = bt.staat || {};
+  $('#bt-slot').hidden = !btSlotUit();
   document.querySelectorAll('#bt-filter button').forEach(b => { const on = b.dataset.f === bt.filter; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
   const stand = $('#bt-stand');
   if (bt.lezen || st.bezig) uiWachtTekst(stand, t('De rekening lezen…'));
@@ -51,7 +48,7 @@ function btRender(){
     ? (a.vervaldatum || '9999').localeCompare(b.vervaldatum || '9999') || b.gemaakt - a.gemaakt : (b.gewijzigd || 0) - (a.gewijzigd || 0));
   const box = $('#bt-lijst');
   if (!lijst.length) {
-    box.innerHTML = oud ? '' : uiEmpty('wallet', bt.filter === 'open' ? t('Niets te betalen.') : bt.filter === 'klaargezet' ? t('Niets klaargezet.') : t('Nog niets betaald.'));
+    box.innerHTML = uiEmpty('wallet', bt.filter === 'open' ? t('Niets te betalen.') : bt.filter === 'klaargezet' ? t('Niets klaargezet.') : t('Nog niets betaald.'));
     return;
   }
   const vandaag = rgToday();
@@ -163,7 +160,7 @@ async function btQrUitCanvas(bron){
   for (const q of alle) { const s = btQrSoort(q); if (s > score) { best = q; score = s; } }
   /* taal-vast-begin: tekst voor Diagnose (om een probleem na te zoeken), geen tekst van de interface */
   try { // voor Diagnose: hoeveel codes en van welke soort, nooit de inhoud (een betaallink is een sleutel)
-    if (typeof Android.diagnoseLeg === 'function') Android.diagnoseLeg('betalen', 'QR-codes gezocht', 'Beeld: ' + (bron.width || bron.videoWidth || 0) + ' x ' + (bron.height || bron.videoHeight || 0) + '\nGevonden: ' + alle.length + '\nSoorten (3 = SEPA-QR, 2 = bekende betaallink, 1 = link, 0 = iets anders): ' + alle.map(q => btQrSoort(q) + ' (' + q.length + ' tekens)').join(', ') + '\nGekozen: ' + (best ? 'soort ' + score : alle[0] ? 'geen betaalcode' : 'niets'));
+    Android.diagnoseLeg('betalen', 'QR-codes gezocht', 'Beeld: ' + (bron.width || bron.videoWidth || 0) + ' x ' + (bron.height || bron.videoHeight || 0) + '\nGevonden: ' + alle.length + '\nSoorten (3 = SEPA-QR, 2 = bekende betaallink, 1 = link, 0 = iets anders): ' + alle.map(q => btQrSoort(q) + ' (' + q.length + ' tekens)').join(', ') + '\nGekozen: ' + (best ? 'soort ' + score : alle[0] ? 'geen betaalcode' : 'niets'));
   } catch (e) { /* diagnose mag nooit iets tegenhouden */ }
   /* taal-vast-eind */
   return best || alle[0] || '';
@@ -217,7 +214,7 @@ function btVoorstelToon(r, q, b, res, eigenQr){
 }
 
 /* ---------- de rekening zelf: versleuteld in de documentenkluis (map Betalen), te bekijken in de viewer van de app ---------- */
-function btKluisKan(){ return typeof Android.kluisList === 'function' && typeof klMetKluis === 'function'; }
+function btKluisKan(){ return typeof klMetKluis === 'function'; }
 function btStukBewaren(token, id){
   if (!btKluisKan()) { Android.betalenStukWeg(token); return; }
   bt.stuk = { token, id };
@@ -382,7 +379,6 @@ function btdWis(){
 
 /* Terug van de website van de bank: is het formulier ingevuld, dan staat de betaling klaar */
 function btUitkomst(){
-  if (btOud()) return;
   const r = rdJson(Android.betalenUitkomst(), null);
   if (!r || r.stand !== 'ingevuld' || !btVind(r.id)) return;
   const na = btInst().naKlaar || 'vragen', klaar = () => { btLaad(); if (current === 'betalen') btRender(); else if (current === 'betaling') btdKnoppen(); };
