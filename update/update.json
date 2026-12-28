@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.470",
-  "versionCode": 471,
-  "nativeLevel": 396,
+  "versionName": "1.471",
+  "versionCode": 472,
+  "nativeLevel": 397,
   "web": "index.html",
-  "webSha256": "dfbcba95e8321bd55e52cb822d740000de721c647aef297d61f5e646d6e250c2",
+  "webSha256": "07960b28a48abc2ebb97250187d458d8009b18704a3842f27d17e82cfd3ca40c",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "ff3ebff5c64389d34c6032774cb5fa79a2bb7d022070cb364c8122c534d6a111",
-  "apkBytes": 25078780,
+  "apkSha256": "a1a619fc0b40a50105a41bcfb73e9afeaf9caad298a029cbd68a4cca9de32fa9",
+  "apkBytes": 25103356,
   "changelog": [
+    {
+      "version": "1.471",
+      "date": "2026-12-28",
+      "changes": [
+        "Onder de motorkap: de code tussen het scherm en de telefoon staat nu per toepassing apart, zodat verder bouwen eenvoudiger wordt; in de app verandert er niets"
+      ]
+    },
     {
       "version": "1.470",
       "date": "2026-12-28",
@@ -167,15 +174,8 @@
         "Telefoon kwijt? Maak herstelcodes voor op papier: Tools houdt dan vanzelf een versleuteld herstelbestand bij in je backup-map, dat je op elke computer met één herstelcode opent",
         "Wachtwoordkluis: bij elke login voeg je 2FA toe met de QR-code en bewaar je de herstelcodes van de website"
       ]
-    },
-    {
-      "version": "1.451",
-      "date": "2026-12-23",
-      "changes": [
-        "Volumeknoppen: elke druk verandert het volume nu standaard met zo'n 1 dB, zodat je elke druk hoort. Op een telefoon met veel volumestappen waren de fijne stapjes te klein om te horen (Stap per druk → Hoorbaar)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-471-ff3ebff5c643.apk",
-  "webSig2": "Ny43PVknZtgacvpgDChXqE6ZR/G97q4QddVZuqoMBv4ufiB/GJdhedi7YD24x1qMN87VM1afgjfGApkSIp96jYoCdxhytoXxXRyWcY4PKWKJXbAipH5ajD2BpEUHmwg1NDAyBwv3l3DJgYF+pseexd8mvbYP+vK29OeJ7ONrYhmx9q24wyS9jRHTW5Ns0aWsmT0ND5oo/bTnYYNfeNLg97jjYN28XzV2RjF3aZZMzpQQM//CWPIixKWDLFGZ9McHElJAfbzsQ9SwhqCwO2rUbWt+wWZyg7ilAIvy/4wzYJfmfe1PjMGtyqQFlm0cvn6Iau/Dm9JPYSY1ibLu6vc4IslnRoseFHRXrzugKR/yX+fWbojW32v/Ug36wHd9BmhwlMNVL90ybC0AMLRuGlNw9jgXahPIy2hBcSTw3tLXrPdgC6n7SDdMBVBdnO/vu7HVcBMdyxtJwNEldFBSQ+Nmxa/xZ7w27WACE9fVSc3BkAg6IGvtWaynqQjyA+gffoCU"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-472-a1a619fc0b40.apk",
+  "webSig2": "HJu/+bJ8GJoT5TTugAvng3HFHcku41Vw2Nbroxu2FckPyBaHJfz7698HceRgAa0zGrC/jNpqssCPsi0DbTnSB7l1cTBP9F8CJ3p5i2fif6wr6sjWMLI0Z5gMXrWM6mXvqTrNwXqsp9EehPmMKssBUqVpQr7PJXPawFpIKTEcVVMZtyLr7uOY6bkelZIqIXZY2nCu+zXT1zglFD1NxRbJsOE7TlXfiO1YRNOA8crfo27rF1wpKWOFHAlJkbLBHitQqX7Oya7qdJ1u/zJkT/FsWZjmY72AdqZjij1Bv2CrfgSN4dNTVD1ybqY++gALrHcOfv0VG+ke8Kna7fignNWyi77JCJzc2QDDZwuc40Axs9HJkK9n4jTGr7cWnAh6ZzMhapUocQB3VWcii5hX9kT+yCmQ99joiyiRhbZ70hsTO6MiNiMFqmCmQdfCXJyIopn+cy2eNnGuLKqW17mDOvz9QR5ar1/kRY1pAWJ7jB0ghJ8LSNsKa51P3Tq7lNac7clh"
 }

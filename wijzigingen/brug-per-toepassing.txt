@@ -1,1 +1,0 @@
-Onder de motorkap: de code tussen het scherm en de telefoon staat nu per toepassing apart, zodat verder bouwen eenvoudiger wordt; in de app verandert er niets
