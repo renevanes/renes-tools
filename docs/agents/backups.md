@@ -29,7 +29,10 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
 4. **Geheimen gaan versleuteld mee:** wachtwoorden, tokens en sleutels die op de telefoon met `Secure.deviceKey()` of een
    andere sleutel uit de sleutelopslag versleuteld zijn, zijn op een nieuwe telefoon onleesbaar. Neem ze dan ontsleuteld
    op in `geheim/` van "Alle appgegevens" en versleutel ze bij terugzetten opnieuw (zoals VPN, Spotify en de kluis), of
-   zet ze bewust in `KEY_SKIP` met "opnieuw invullen" als reden. In "Toolgegevens" (leesbaar) gaan instellingen met een
+   zet ze bewust in `KEY_SKIP` met "opnieuw invullen" als reden. Een geheim in de instellingen (één sleutel in een
+   SharedPreferences-bestand) is één regel in `AppData.VERZEGELD` plus dezelfde naam in `KEY_SKIP`: lezen en schrijven
+   alleen met `Secure.geheimLees`/`geheimZet`, dan doen backup, terugzetten en de omzetting bij de start (`Secure.verzegelOud`)
+   de rest (keuze 28-12-2026; `AppDataTest` weigert rechtstreeks lezen, `BackupHeenEnWeerTest.geheimenAltijdVersleuteld`). In "Toolgegevens" (leesbaar) gaan instellingen met een
    naam met token, key, sleutel, wachtwoord, code e.d. niet mee (`ToolData.secretKey`), net als bestanden met zo'n naam in
    het pad (`ToolData.keepFile`); de inhoud van een bestand in een bekende map wordt niet nagekeken. Kies zulke namen voor
    geheimen en zet geheimen nooit leesbaar in een bestand in een map uit `FILE_KNOWN`.

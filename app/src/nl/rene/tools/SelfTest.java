@@ -183,7 +183,7 @@ final class SelfTest {
     /** Controleert de AudD-sleutel zonder een herkenning te verbruiken. */
     static JSONObject audd(Context c) {
         String name = "Muziek herkennen (AudD)";
-        String token = Music.prefs(c).getString("token", "").trim();
+        String token = Music.token(c);
         if (token.isEmpty()) return item("audd", name, "skip", "Geen sleutel ingesteld (alleen nodig voor muziek herkennen).", "audd");
         try {
             HttpURLConnection h = (HttpURLConnection) new URL("https://api.audd.io/getCallbackUrl/").openConnection();

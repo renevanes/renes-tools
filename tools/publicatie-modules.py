@@ -34,7 +34,7 @@ def leeg(b):
 
 
 def veranderd(oud, nieuw):
-    namen = subprocess.run(['git', 'diff', '--name-only', oud, nieuw, '--', 'modules'],
+    namen = subprocess.run(['git', 'diff', '--no-renames', '--name-only', oud, nieuw, '--', 'modules'],
                            capture_output=True, text=True, check=True).stdout.split()
     uit = []
     for pad in namen:

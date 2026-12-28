@@ -567,7 +567,7 @@ final class Spotify {
         JSONObject root = new JSONObject().put("app", "Tools").put("soort", "spotify-backup").put("versie", 2)
                 .put("gemaakt", System.currentTimeMillis()).put("gebruiker", prefs(c).getString("user", "")).put("playlists", all)
                 ;
-        try { root.put("bibliotheek", SpotifyLib.writeFolder(c, dest, d)); } catch (Exception e) { App.log(c, "SPOTIFY", "bibliotheek naar backup-map: " + e); } // playlists gaan altijd door
+        try { root.put("bibliotheek", SpotifyLib.writeFolder(c, dest, d)); } catch (Exception e) { App.log(c, "SPOTIFY", "bibliotheek naar backup-map: " + e.getClass().getSimpleName()); } // playlists gaan altijd door
         try (Sms.Out w = Sms.open(dest, d, "spotify-backup.json", "application/json")) { w.write(root.toString()); w.done(); }
         File log = logFile(c);
         if (log.isFile()) try (Sms.Out w = Sms.open(dest, d, "wijzigingen.txt", "text/plain")) { w.write(TekstBestand.lees(log, false).replace("\n", "\r\n")); w.done(); }
@@ -627,7 +627,7 @@ final class Spotify {
             TekstBestand.schrijf(versionsFile(c), v.toString(), false);
             appendLog(c, System.currentTimeMillis(), lines);
         }
-        try { SpotifyLib.importFrom(c, root.optJSONObject("bibliotheek")); } catch (Exception e) { App.log(c, "SPOTIFY", "bibliotheek overnemen: " + e.getMessage()); }
+        try { SpotifyLib.importFrom(c, root.optJSONObject("bibliotheek")); } catch (Exception e) { App.log(c, "SPOTIFY", "bibliotheek overnemen: " + e.getClass().getSimpleName()); }
         return now.length();
     }
 

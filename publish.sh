@@ -34,7 +34,7 @@ LOCK=refs/heads/publiceren-slot
 # Vingerafdruk van het echte ondertekeningscertificaat (openbaar; staat ook in elke APK)
 CERT_SHA256="F7:8F:8F:09:83:20:FB:85:37:2E:4A:35:A4:5E:44:84:29:B3:CF:F3:33:E2:AD:30:E3:A7:1F:2D:75:AC:CC:C7"
 # Wat in de APK zit (en niet in update/): verandert dat, dan moet NATIVE_LEVEL omhoog
-APK_PATHS=(app kern/java web/vendor web/neutraal.html web/ontsleutelen.html web/herstelbestand.html web/authenticator-scan.html web/beveiliging-stalkerware.yaml web/veilig-openen.json web/facturen-robot.js web/facturen-leveranciers.json web/bank-robot.js web/betaal-robot.js web/bank-banken.json web/toiletten-bronnen.json web/nieuws-video.js web/src/script/00-tools.js tools/tool-register.js kern/ai-modellen.json kern/hulp/ai_modellen.py tools/ai-lijst.py tools/voorlezen/deps.json tools/voorlezen/deps.py tools/keepass/deps.py tools/modules-haken.py tools/modules-brug.py play/config.py play/basis.json build.sh)
+APK_PATHS=(app kern/java web/vendor web/neutraal.html web/ontsleutelen.html web/herstelbestand.html web/authenticator-scan.html web/beveiliging-stalkerware.yaml web/veilig-openen.json web/facturen-robot.js web/facturen-leveranciers.json web/bank-robot.js web/betaal-robot.js web/bank-banken.json web/toiletten-bronnen.json web/nieuws-video.js web/src/script/00-tools.js tools/tool-register.js kern/ai-modellen.json kern/hulp/ai_modellen.py tools/ai-lijst.py tools/voorlezen/deps.json tools/voorlezen/deps.py tools/keepass/deps.py tools/keepass/classpath.sh tools/modules-haken.py tools/modules-brug.py play/config.py play/basis.json build.sh)
 # Moduleblad: alleen "haak" en "brug" komen in de APK (tools/publicatie-modules.py). tests/apk/controle.py bewaakt deze lijst.
 EMPTY_TREE=$(git hash-object -t tree /dev/null)
 WHO=${AGENT:-$([ -n "${CLAUDE_SESSION_URL:-}" ] && echo Claude || echo "$(git config user.name 2>/dev/null || echo onbekend)")}
@@ -155,7 +155,7 @@ for try in 1 2 3 4 5; do
       git rm -q --cached --ignore-unmatch -- "$f" > /dev/null; rm -f "$f"
     done
   fi
-  if git diff --quiet "$LASTREL" HEAD -- app kern web tools build.sh; then
+  if git diff --quiet "$LASTREL" HEAD -- app kern web tools build.sh "${APK_PATHS[@]}" && python3 tools/publicatie-modules.py "$LASTREL" HEAD > /dev/null; then
     # Alleen documentatie, tests of instellingen: zonder nieuwe versie naar main
     [ -n "$VOORBEREIDEN" ] && voorbereid geen
     if [ -n "$GETEST" ]; then echo "Niets nieuws om te publiceren in de geteste bron (main staat al verder)"; exit 0; fi

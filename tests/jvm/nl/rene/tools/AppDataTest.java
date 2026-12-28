@@ -30,6 +30,15 @@ public class AppDataTest {
         check(!AppData.keepPref("wabackup", "waKey") && AppData.verzegeld("wabackup", "waKey"), "WhatsApp-sleutel gaat alleen als geheim mee (versleuteld archief)");
         check(!AppData.keepPref("music", "token") && AppData.verzegeld("music", "token") && AppData.verzegeld("spotify", "refresh"), "AudD-sleutel en Spotify-koppeling alleen als geheim");
         for (String[] g : AppData.VERZEGELD) check(!AppData.keepPref(g[0], g[1]) && AppData.keepPrefsFile(g[0]), "verzegeld nooit als gewone instelling: " + g[0]);
+        // Een verzegeld geheim alleen via Secure.geheimLees/geheimZet (de zelftest las de AudD-sleutel eerst nog rechtstreeks)
+        java.util.regex.Pattern direct = java.util.regex.Pattern.compile("prefs\\(\\w*\\)\\s*\\.\\s*(?:getString|edit\\(\\)\\s*\\.\\s*putString)\\(\\s*\"(?:token|waKey)\"");
+        check(direct.matcher("Music.prefs(c).getString(\"token\", \"\")").find(), "rechtstreeks lezen wordt herkend");
+        java.io.File[] bron = new java.io.File("app/src/nl/rene/tools").listFiles();
+        check(bron != null && bron.length > 100, "broncode gevonden");
+        if (bron != null) for (java.io.File f : bron) if (f.getName().endsWith(".java")) {
+            String src = new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            check(!direct.matcher(src).find(), "geen geheim rechtstreeks uit de instellingen: " + f.getName());
+        }
         check(!AppData.keepPref("wabackup", "dest"), "backup-map niet (net opnieuw gekozen)");
         check(!AppData.keepPref("secure", "wrapped"), "sleutel van de versleuteling nooit");
         check(!AppData.keepPref("secure", "plain_ai"), "toestemming voor leesbaar privé nooit");

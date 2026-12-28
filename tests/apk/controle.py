@@ -5,7 +5,7 @@ Verandert er iets wat alleen in de APK zit en niet in update/, dan moet NATIVE_L
 de nieuwe APK nooit en mist hij bijvoorbeeld een nieuwe brugfunctie of een oplossing in een meegeleverde pagina. Deze controle
 leest build.sh:
 - elk bestand dat met `cp` naar `$B/assets` gaat, moet onder een pad uit APK_PATHS vallen of met een reden in NIET staan;
-- elk `python3`-script moet in INVOER staan (wat het leest en wat in de APK komt, moet onder APK_PATHS vallen) of met een
+- elk script dat build.sh draait (`python3`, `node`, `source`) moet in INVOER staan (wat het leest en wat in de APK komt, moet onder APK_PATHS vallen) of met een
   reden in NIET_SCRIPT (een controle, of iets wat alleen in update/ komt);
 - publish.sh roept tools/publicatie-modules.py aan (de velden "haak" en "brug" van de modulebladen worden Java).
 
@@ -34,12 +34,15 @@ INVOER = {
     'tools/modules-haken.py': ['tools/modules-haken.py'],  # en modules/*.json "haak": tools/publicatie-modules.py
     'tools/modules-brug.py': ['tools/modules-brug.py'],  # en modules/*.json "brug": tools/publicatie-modules.py
     'tools/ai-lijst.py': ['tools/ai-lijst.py', 'kern/ai-modellen.json', 'kern/hulp/ai_modellen.py'],
+    'tools/tool-register.js': ['tools/tool-register.js', 'web/src/script/00-tools.js'],  # node
+    'tools/keepass/classpath.sh': ['tools/keepass/classpath.sh'],  # source: welke jars D8 in de APK zet
 }
 NIET_SCRIPT = {
     'tools/ocr-verify.py': 'controleert alleen de OCR-bestanden (die staan in app/)',
     'tools/web-samenvoegen.py': 'maakt web/index.html, die via update/ komt',
     'kern/hulp/updatelijst.py': 'ondertekent update/update.json',
     '-': 'zet het versienummer in index.html (update/)',
+    'VERSION': 'het versienummer zelf (NATIVE_LEVEL staat erin)',
 }
 
 
@@ -76,7 +79,7 @@ def fouten(build, publish, root=ROOT):
                 for pad in gevonden:
                     if pad not in NIET and not gedekt(pad, paden):
                         uit.append(f'build.sh zet {pad} in de APK, maar publish.sh (APK_PATHS) telt het niet mee')
-        if len(w) >= 2 and w[0] == 'python3':
+        if len(w) >= 2 and w[0] in ('python3', 'node', 'source', '.'):
             s = w[1]
             if s in NIET_SCRIPT:
                 continue
@@ -95,8 +98,8 @@ def main():
     build = (ROOT / 'build.sh').read_text(encoding='utf-8')
     publish = (ROOT / 'publish.sh').read_text(encoding='utf-8')
     if '--zelftest' in sys.argv:
-        f = fouten(build + '\ncp web/neutraal.html web/nieuw-in-de-apk.html $B/assets/\npython3 tools/nieuw.py $B/gen/X.java\n', publish)
-        ok = any('web/nieuw-in-de-apk.html' in x for x in f) and any('tools/nieuw.py' in x for x in f)
+        f = fouten(build + '\ncp web/neutraal.html web/nieuw-in-de-apk.html $B/assets/\npython3 tools/nieuw.py $B/gen/X.java\nnode tools/nieuw.js x\n', publish)
+        ok = any('web/nieuw-in-de-apk.html' in x for x in f) and any('tools/nieuw.py' in x for x in f) and any('tools/nieuw.js' in x for x in f)
         f2 = fouten(build, publish.replace('tools/publicatie-modules.py', 'tools/iets-anders.py'))
         ok = ok and any('publicatie-modules' in x for x in f2)
         print('✓ zelftest apk-paden' if ok else '✗ zelftest apk-paden: de controle merkt een nieuw bestand niet op')
