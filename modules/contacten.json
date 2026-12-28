@@ -12,12 +12,13 @@
     "script/12-contacten.js"
   ],
   "java": [
+    "ContactsBridge",
     "Contacts",
     "ContactsDiff",
     "ContactsJob",
-    "Restore",
     "ContactsHaak"
   ],
   "haak": "ContactsHaak",
+  "brug": ["ContactsBridge"],
   "play": false
 }

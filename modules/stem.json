@@ -13,6 +13,7 @@
     "script/53-modellen.js"
   ],
   "java": [
+    "TranscribeBridge",
     "ReadAloud",
     "ReadAloudBridge",
     "ReadAloudService",
@@ -32,6 +33,6 @@
     "Parakeet"
   ],
   "haak": "TranscribeHaak",
-  "brug": ["ReadAloudBridge"],
+  "brug": ["TranscribeBridge", "ReadAloudBridge"],
   "play": true
 }

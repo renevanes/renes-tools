@@ -1,0 +1,1 @@
+Onder de motorkap: de code tussen het scherm en de telefoon is per toepassing opgedeeld; je merkt er niets van, maar een fout in de ene tool raakt een andere minder snel

@@ -198,7 +198,7 @@ public class PodcastBridge extends BrugDeel {
                 final JSONObject ep = e, pod = o.optJSONObject("pod");
                 final boolean fromStart = o.optBoolean("fromStart");
                 final long plek = o.has("plek") ? Math.max(0, o.optLong("plek")) : -1; // vooraf met de schuif gekozen
-                castBg(() -> { Cast.Item it = Cast.fromEpisode(ctx, ep, pod, fromStart); if (plek >= 0) it.startMs = plek; Cast.load(it); });
+                Cast.opdracht(() -> { Cast.Item it = Cast.fromEpisode(ctx, ep, pod, fromStart); if (plek >= 0) it.startMs = plek; Cast.load(it); });
                 return "";
             }
             PodcastService.send(ctx, PodcastService.PLAY, o.toString());
@@ -206,15 +206,13 @@ public class PodcastBridge extends BrugDeel {
         } catch (Exception e) { return "Afspelen lukt niet"; }
     }
 
-    @JavascriptInterface public void podPause() { if (Cast.active()) castBg(() -> Cast.setPlaying(false)); else PodcastService.send(ctx, PodcastService.PAUSE, null); }
-    @JavascriptInterface public void podResume() { if (Cast.active()) castBg(() -> Cast.setPlaying(true)); else PodcastService.send(ctx, PodcastService.RESUME, null); }
-    @JavascriptInterface public void podStop() { if (Cast.active()) castBg(Cast::stop); else PodcastService.send(ctx, PodcastService.STOP, null); }
+    @JavascriptInterface public void podPause() { if (Cast.active()) Cast.opdracht(() -> Cast.setPlaying(false)); else PodcastService.send(ctx, PodcastService.PAUSE, null); }
+    @JavascriptInterface public void podResume() { if (Cast.active()) Cast.opdracht(() -> Cast.setPlaying(true)); else PodcastService.send(ctx, PodcastService.RESUME, null); }
+    @JavascriptInterface public void podStop() { if (Cast.active()) Cast.opdracht(Cast::stop); else PodcastService.send(ctx, PodcastService.STOP, null); }
 
-    /** Chromecast-opdrachten gaan over het netwerk: niet op de brugthread laten wachten. */
-    static void castBg(Runnable r) { Cast.opdracht(r); }
     @JavascriptInterface public void podSeek(long ms) { Player.podSeek(ctx, Math.max(0, ms)); } // ook als er niets speelt (dan bewaard)
     @JavascriptInterface public void podSkip(int sec) {
-        if (Cast.active()) { castBg(() -> Cast.seekBy(Math.max(-600, Math.min(600, sec)))); return; }
+        if (Cast.active()) { Cast.opdracht(() -> Cast.seekBy(Math.max(-600, Math.min(600, sec)))); return; }
         if (PodcastService.inst == null) { try { JSONObject st = new JSONObject(podState()); podSeek(Math.max(0, st.optLong("pos") + sec * 1000L)); } catch (Exception ignored) { } return; }
         PodcastService.send(ctx, PodcastService.SKIP, String.valueOf(Math.max(-600, Math.min(600, sec))));
     }
@@ -226,7 +224,7 @@ public class PodcastBridge extends BrugDeel {
         boolean eigen = false;
         try { eigen = eigenPod != null && PodcastEigen.zetSnelheid(ctx, eigenPod, PodcastService.clampSpeed(Float.parseFloat(v))); } catch (Exception ignored) { }
         if (!eigen) PodcastService.send(ctx, PodcastService.SPEED, v);
-        if (Cast.active()) try { final double r = PodcastService.clampSpeed(Float.parseFloat(v)); castBg(() -> Cast.setRate(r)); } catch (Exception ignored) { }
+        if (Cast.active()) try { final double r = PodcastService.clampSpeed(Float.parseFloat(v)); Cast.opdracht(() -> Cast.setRate(r)); } catch (Exception ignored) { }
     }
     /** Of podState de laatste aflevering toont (geen aflevering in de speler: na herstarten of gestopt van buiten de app). */
     private static boolean toontLaatste() { return PodcastService.ep == null && (PodcastService.inst == null || "stopped".equals(PodcastService.status)); }
@@ -396,5 +394,18 @@ public class PodcastBridge extends BrugDeel {
         android.content.Intent s = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(android.content.Intent.EXTRA_TEXT, (title == null || title.isEmpty() ? "" : title + "\n") + link);
         a.h.post(() -> { try { a.startActivity(android.content.Intent.createChooser(s, "Delen")); } catch (Exception ignored) { } });
+    }
+
+    /** Een podcast op het startscherm: tikken = verder waar je was, of de nieuwste aflevering. */
+    @JavascriptInterface public String shortcutPinPodcast(String podJson) {
+        try {
+            JSONObject p = new JSONObject(podJson);
+            String feed = p.optString("feed");
+            if (!Podcasts.httpUrl(feed)) return "Geen geldige podcast";
+            JSONObject slim = new JSONObject().put("feed", feed).put("title", Tekst.kap(p.optString("title", "Podcast"), 120))
+                    .put("id", Podcasts.podId(feed)).put("image", Podcasts.httpUrl(p.optString("image")) ? p.optString("image") : "")
+                    .put("author", Tekst.kap(p.optString("author"), 120));
+            return Shortcuts.pin(ctx, "pod-" + Podcasts.podId(feed), slim.optString("title"), "podcasts", new JSONObject().put("pod", slim).toString(), "#6C3483", "🎧");
+        } catch (Exception e) { return "Snelkoppeling maken lukt niet"; }
     }
 }

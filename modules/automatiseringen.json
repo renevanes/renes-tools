@@ -12,6 +12,7 @@
     "script/32-automatiseringen.js"
   ],
   "java": [
+    "AutoBridge",
     "Auto",
     "AutoA11y",
     "AutoActions",
@@ -21,5 +22,6 @@
     "AutoHaak"
   ],
   "haak": "AutoHaak",
+  "brug": ["AutoBridge"],
   "play": false
 }

@@ -31,7 +31,7 @@ public class PodcastLosTest {
         check(tel(svc, "handle\\(STOP,") == 0 && tel(svc, "action\\(STOP,") == 0, "de service stuurt zichzelf nergens STOP");
         check(speler.contains("PodcastService.send(c, PodcastService.LOS, null)") && !speler.contains("PodcastService.STOP"),
                 "widget en zwevend venster (Player.stop) = LOS");
-        check(tel(brug, "PodcastService\\.STOP") == 1 && brug.contains("public void podStop() { if (Cast.active()) castBg(Cast::stop); else PodcastService.send(ctx, PodcastService.STOP, null); }"),
+        check(tel(brug, "PodcastService\\.STOP") == 1 && brug.contains("public void podStop() { if (Cast.active()) Cast.opdracht(Cast::stop); else PodcastService.send(ctx, PodcastService.STOP, null); }"),
                 "alleen podStop (✕ en Stoppen in de app) stuurt STOP");
 
         // Alleen STOP vergeet de laatste aflevering

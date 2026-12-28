@@ -19,6 +19,7 @@
     "script/14-notities-herinneringen-en-delen.js"
   ],
   "java": [
+    "NotesBridge",
     "Notes",
     "NoteTree",
     "NoteWidget",
@@ -30,5 +31,6 @@
     "NotesHaak"
   ],
   "haak": "NotesHaak",
+  "brug": ["NotesBridge"],
   "play": true
 }

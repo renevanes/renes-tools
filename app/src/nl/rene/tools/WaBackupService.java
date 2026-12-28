@@ -167,4 +167,18 @@ public class WaBackupService extends Service {
 
     /** Opslag zoals Regio en taal het wil (1024 of 1000 per stap, decimaalteken). */
     String fmt(long b) { return Regio.size(this, b, 1, 2); }
+
+    /** Een backup starten vanuit de app: leeg, of waarom het niet kan. */
+    static String start(Context ctx, String mode, String cats) {
+        if (WaBackup.busy) return "Er loopt al een backup";
+        if (!MainActivity.hasFilesAccess(ctx)) return "Geef eerst toegang tot bestanden";
+        if (DoelMap.destUri(ctx) == null) return "Kies eerst een backup-map";
+        if (cats == null || cats.trim().isEmpty()) return "Kies minstens één onderdeel";
+        Intent i = new Intent(ctx, WaBackupService.class).setAction(WaBackupService.ACTION_BACKUP)
+                .putExtra("mode", mode).putExtra("cats", "all".equals(mode) ? WaBackup.ALL : cats);
+        try {
+            ctx.startForegroundService(i);
+            return "";
+        } catch (Exception e) { return "Starten mislukt: " + e.getMessage(); }
+    }
 }

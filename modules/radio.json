@@ -20,6 +20,7 @@
     "script/21-radio-pauzeren-en-terugspoelen.js"
   ],
   "java": [
+    "RadioBridge",
     "Radio",
     "RadioAlarm",
     "RadioGids",
@@ -29,5 +30,6 @@
     "RadioHaak"
   ],
   "haak": "RadioHaak",
+  "brug": ["RadioBridge"],
   "play": true
 }

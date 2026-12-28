@@ -12,11 +12,13 @@
     "script/36-meldingsgeschiedenis.js"
   ],
   "java": [
+    "HistoryBridge",
     "NotificationHistory",
     "HistoryListener",
     "HistoryText",
     "MeldingenHaak"
   ],
   "haak": "MeldingenHaak",
+  "brug": ["HistoryBridge"],
   "play": false
 }

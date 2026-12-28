@@ -41,4 +41,6 @@ final class RadioHaak extends ModuleHaak {
     }
 
     @Override void plannen(Context c, boolean naHerstel) { RadioWidget.refresh(c); }
+
+    @Override String zenderNu() { return RadioService.station; }
 }

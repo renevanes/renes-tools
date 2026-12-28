@@ -15,10 +15,12 @@
     "script/05-leesbare-chats.js"
   ],
   "java": [
+    "WaBridge",
     "WaBackup*",
     "WaChats",
     "WaCrypt"
   ],
   "haak": "WaBackupHaak",
+  "brug": ["WaBridge"],
   "play": false
 }

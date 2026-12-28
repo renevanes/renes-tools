@@ -13,7 +13,9 @@
     "script/07-sms-backup.js"
   ],
   "java": [
+    "SmsBridge",
     "Sms"
   ],
+  "brug": ["SmsBridge"],
   "play": false
 }

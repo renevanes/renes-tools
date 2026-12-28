@@ -1,5 +1,11 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Doorwerken;
+import nl.rene.kern.Taal;
+import nl.rene.kern.Regio;
+import android.content.Intent;
+import org.json.JSONArray;
+import java.nio.charset.StandardCharsets;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
@@ -85,5 +91,25 @@ public class CheckinBridge extends BrugDeel {
     /** De melding nu proberen. "" of een melding ("notif" = eerst toestemming). */
     @JavascriptInterface public String checkinPreview(String id) {
         try { return CheckinNotify.preview(ctx, id); } catch (Throwable e) { return "Dat lukt niet"; }
+    }
+
+    /** Check-in als leesbaar CSV-bestand bewaren op een plek die Rene kiest (de interface waarschuwt vooraf). Antwoord via onCheckinExport: {n} of {error}. */
+    @JavascriptInterface public void checkinExport() {
+        new Thread(Doorwerken.door("checkin-csv-maak", () -> {
+            try {
+                org.json.JSONArray qs, as, rs;
+                synchronized (CheckinStore.class) { qs = CheckinStore.questions(ctx); as = CheckinStore.answers(ctx); rs = CheckinStore.remarks(ctx); }
+                final int n = CheckinCsv.aantal(as, rs);
+                if (n == 0) { a.js("onCheckinExport", CheckinStore.err(Taal.tx(ctx, Taal.T("Er is nog niets om te exporteren"))).toString()); return; }
+                final byte[] csv = CheckinCsv.csv(qs, as, rs, Regio.zone(ctx)).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                final Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv")
+                        .putExtra(Intent.EXTRA_TITLE, "check-in-" + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()) + ".csv");
+                a.h.post(() -> {
+                    a.checkinKlaar = csv; a.checkinAantal = n;
+                    try { a.startActivityForResult(i, MainActivity.REQ_CHECKIN_SAVE); }
+                    catch (Exception e) { a.checkinKlaar = null; a.js("onCheckinExport", CheckinStore.err(Taal.tx(ctx, Taal.T("Bestandskiezer niet beschikbaar"))).toString()); }
+                });
+            } catch (Throwable e) { App.log(ctx, "CHECKIN", "csv maken: " + e.getClass().getSimpleName()); a.js("onCheckinExport", CheckinStore.err(Taal.tx(ctx, Taal.T("Exporteren lukt niet"))).toString()); }
+        }), "checkin-csv-maak").start();
     }
 }

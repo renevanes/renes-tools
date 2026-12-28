@@ -152,7 +152,7 @@ public class PlayerBridge extends BrugDeel {
     // ---------- waar het speelt: telefoon, Bluetooth (via Android) of Chromecast ----------
 
     /** Afspelen/pauze van wat er nu in de speler staat (ook op een Chromecast). */
-    @JavascriptInterface public void playerPlayPause() { if (Cast.active()) Cast.opdracht(Cast::playPause); else PodcastBridge.castBg(() -> Player.playPause(ctx)); }
+    @JavascriptInterface public void playerPlayPause() { if (Cast.active()) Cast.opdracht(Cast::playPause); else Cast.opdracht(() -> Player.playPause(ctx)); }
 
     /** Chromecasts zoeken (ca. 4 s); antwoord via onCastDevices({devices:[{id,name,model}]}). */
     @JavascriptInterface public void castScan() {
@@ -181,7 +181,7 @@ public class PlayerBridge extends BrugDeel {
     /** Stoppen met casten; local = op de telefoon verder (waar het was). */
     @JavascriptInterface public void castStop(boolean local) {
         final Player.Now n = Cast.now();
-        PodcastBridge.castBg(() -> {
+        Cast.opdracht(() -> {
             Cast.stop();
             if (!local || n == null) return;
             try {
@@ -214,7 +214,7 @@ public class PlayerBridge extends BrugDeel {
 
     @JavascriptInterface public void castForget() { Cast.forget(); }
 
-    @JavascriptInterface public void castVolume(double level) { PodcastBridge.castBg(() -> Cast.setVolume(level)); }
+    @JavascriptInterface public void castVolume(double level) { Cast.opdracht(() -> Cast.setVolume(level)); }
 
     /** De keuze van Android (Bluetooth, koptelefoon, speaker). Geeft "" of een melding. */
     @JavascriptInterface public String outputSwitcher() {
@@ -459,5 +459,10 @@ public class PlayerBridge extends BrugDeel {
             }
             a.js("onRadioGidsUitzending", r);
         }), "radiogids-uitzending").start();
+    }
+
+    /** "Verder luisteren" op het startscherm: wat het laatst speelde (radio of podcast) gaat verder. */
+    @JavascriptInterface public String shortcutPinPlayer() {
+        return Shortcuts.pin(ctx, "player", "Verder luisteren", "player", "{\"resume\":true}", "#6C3483", "▶");
     }
 }

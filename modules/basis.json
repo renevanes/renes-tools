@@ -62,6 +62,9 @@
     "script/92-toepassingen.js"
   ],
   "java": [
+    "HoofdBridge",
+    "MeldenBridge",
+    "SlotBridge",
     "App",
     "MainActivity",
     "Afsluiting",
@@ -103,6 +106,7 @@
     "Herstel",
     "HerstelLog",
     "HerstelLos",
+    "Restore",
     "MailParse",
     "VCard",
     "Opml",
@@ -121,10 +125,11 @@
     "InlogTerug",
     "Planning",
     "BrugDeel",
+    "Rechten",
     "ModuleHaak",
     "GevoeligDoorgeven",
     "SiteVenster"
   ],
-  "brug": ["FeatureBridge", "MainActivity.Bridge"],
+  "brug": ["HoofdBridge", "MeldenBridge", "SlotBridge", "FeatureBridge"],
   "play": true
 }

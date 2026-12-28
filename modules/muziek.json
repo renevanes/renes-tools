@@ -12,8 +12,10 @@
     "script/10-muziek-herkennen.js"
   ],
   "java": [
+    "MusicBridge",
     "Music",
     "MusicWidget"
   ],
+  "brug": ["MusicBridge"],
   "play": false
 }

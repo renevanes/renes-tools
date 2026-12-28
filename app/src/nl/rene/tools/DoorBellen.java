@@ -521,7 +521,8 @@ final class DoorBellen {
 
     /** Eigen geluid van Tools (voorlezen, een opname afluisteren): daar gewoon voor pauzeren. */
     static boolean eigen() {
-        try { return MainActivity.Bridge.eigenGeluid(); } catch (Throwable t) { return false; }
+        for (ModuleHaak k : ModuleHaak.alle()) try { if (k.klinkt()) return true; } catch (Throwable ignored) { }
+        return false;
     }
 
     private int nu() {

@@ -48,4 +48,6 @@ final class TranscribeHaak extends ModuleHaak {
     }
 
     @Override String modellenWacht(Context c) { return ModelDownloadService.netBlocked(c); }
+
+    @Override boolean klinkt() { return ReadAloud.klinkt() || SystemSpeech.active(); }
 }

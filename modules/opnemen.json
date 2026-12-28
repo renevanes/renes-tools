@@ -14,6 +14,7 @@
     "script/33-gesprekken-opnemen.js"
   ],
   "java": [
+    "RecorderBridge",
     "CallRecorderService",
     "CallRecordingAccess",
     "CallRecordingReceiver",
@@ -25,5 +26,6 @@
     "CallRecorderHaak"
   ],
   "haak": "CallRecorderHaak",
+  "brug": ["RecorderBridge"],
   "play": false
 }

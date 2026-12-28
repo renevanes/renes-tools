@@ -214,4 +214,48 @@ public class NieuwsBridge extends BrugDeel {
         Intent s = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, tekst);
         a.h.post(() -> { try { a.startActivity(Intent.createChooser(s, Taal.t(ctx, "Delen"))); } catch (Throwable ignored) { } });
     }
+
+    // ----- OPML: abonnementen en bronnen overzetten -----
+    /** Lijst als OPML bewaren op een plek die Rene kiest. soort = podcasts of nieuws. Antwoord via onOpml. */
+    @JavascriptInterface public void opmlExport(String soort) {
+        if (!OpmlWerk.soortGoed(soort)) return;
+        new Thread(Doorwerken.door("opml-maak", () -> {
+            try {
+                final byte[] xml = OpmlWerk.maak(ctx, soort);
+                final Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/x-opml").putExtra(Intent.EXTRA_TITLE, OpmlWerk.bestandsnaam(soort));
+                a.h.post(() -> {
+                    a.opmlSoort = soort; a.opmlKlaar = xml;
+                    try { a.startActivityForResult(i, MainActivity.REQ_OPML_SAVE); }
+                    catch (Exception e) { a.opmlKlaar = null; a.js("onOpml", OpmlWerk.antwoord(soort, false, 0, 0, 0, Taal.tx(ctx, Taal.T("Bestandskiezer niet beschikbaar")))); }
+                });
+            } catch (Throwable e) { a.js("onOpml", OpmlWerk.antwoord(soort, false, 0, 0, 0, Taal.tx(ctx, OpmlWerk.melding(e, Taal.T("Exporteren lukt niet"))))); }
+        }), "opml-maak").start();
+    }
+    /** Een OPML-bestand kiezen en de feeds eruit toevoegen. Antwoord via onOpml. */
+    @JavascriptInterface public void opmlImport(String soort) {
+        if (!OpmlWerk.soortGoed(soort)) return;
+        a.h.post(() -> {
+            a.opmlSoort = soort; a.opmlKlaar = null;
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            try { a.startActivityForResult(i, MainActivity.REQ_OPML_OPEN); }
+            catch (Exception e) { a.js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, Taal.T("Bestandskiezer niet beschikbaar")))); }
+        });
+    }
+
+    /** Na het aantal (onOpmlVoorbeeld): ja = de podcasts uit het gelezen bestand toevoegen, nee = vergeten. Antwoord via onOpml. */
+    @JavascriptInterface public void opmlToevoegen(String soort, boolean ja) {
+        if (!"podcasts".equals(soort)) return;
+        a.h.post(() -> {
+            final java.util.List<Opml.Regel> regels = a.opmlRegels; a.opmlRegels = null;
+            if (!ja) return;
+            if (regels == null) { a.js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, Taal.T("Dat lukte niet. Probeer het nog een keer.")))); return; }
+            a.js("onOpmlBezig", JSONObject.quote(soort));
+            new Thread(Doorwerken.door("opml", () -> {
+                String r;
+                try { r = OpmlWerk.voegToe(ctx, soort, regels); }
+                catch (Throwable e) { r = OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(ctx, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen")))); }
+                (MainActivity.live != null ? MainActivity.live : a).js("onOpml", r);
+            }), "opml").start();
+        });
+    }
 }

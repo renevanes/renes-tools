@@ -15,6 +15,7 @@
     "script/17-versleutelen-opruimen-ruimtegebruik.js"
   ],
   "java": [
+    "BackupBridge",
     "AllBackup",
     "AllBackupJob",
     "BackupMap",
@@ -23,5 +24,6 @@
     "BackupControle"
   ],
   "haak": "AllBackupHaak",
+  "brug": ["BackupBridge"],
   "play": false
 }

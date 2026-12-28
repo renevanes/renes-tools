@@ -13,11 +13,13 @@
     "script/06-mijn-routes.js"
   ],
   "java": [
+    "TracksBridge",
     "Tracks",
     "TracksService",
     "GpxProvider",
     "TracksHaak"
   ],
   "haak": "TracksHaak",
+  "brug": ["TracksBridge"],
   "play": false
 }

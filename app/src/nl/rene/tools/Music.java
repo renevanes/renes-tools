@@ -224,4 +224,10 @@ final class Music {
             return o.toString();
         } catch (Exception e) { return "{\"state\":\"idle\"}"; }
     }
+
+    /** Het begin en eind van de eigen sleutel, om te herkennen welke het is. */
+    static String tokenHint(Context ctx) {
+        String t = prefs(ctx).getString("token", "");
+        return t.length() <= 6 ? (t.isEmpty() ? "" : "••••") : t.substring(0, 3) + "…" + t.substring(t.length() - 3);
+    }
 }

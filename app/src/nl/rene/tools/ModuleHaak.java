@@ -65,6 +65,18 @@ abstract class ModuleHaak {
     /** Loopt er iets wat niet tegelijk met terugzetten mag? Dan een korte omschrijving erbij ("een backup"). */
     void bezig(java.util.List<String> wat) { }
 
+    /** Laat Tools hier zelf iets anders horen (voorlezen, een opname)? Daar pauzeert de speler altijd voor (DoorBellen). */
+    boolean klinkt() { return false; }
+
+    /** Luistert dit onderdeel nu zelf mee met de microfoon? Dan de tekst voor wie hem ook wil gebruiken, anders null. */
+    String microfoonBezet() { return null; }
+
+    /** De zender (JSON) die de radio nu speelt, of null. */
+    String zenderNu() { return null; }
+
+    /** Het venster van de app gaat dicht (niet bij draaien, niet bij een losse app): wat zonder app niet door moet lopen. */
+    void appDicht(Context c) { }
+
     /** Is een website-venster van deze toepassing bezig, met een inlog die moet blijven? Dan blijven de sessiecookies staan. */
     boolean websiteBezig() { return false; }
 

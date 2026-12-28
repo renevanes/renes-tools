@@ -12,7 +12,9 @@
     "script/15-oproepen-backup.js"
   ],
   "java": [
+    "CallsBridge",
     "Calls"
   ],
+  "brug": ["CallsBridge"],
   "play": false
 }

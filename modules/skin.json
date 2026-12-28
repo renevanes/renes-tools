@@ -9,6 +9,7 @@
   "nodig": [],
   "web": [],
   "java": [
+    "HomeBridge",
     "HomeActivity",
     "HomeSearch",
     "HomeWidgets",
@@ -19,5 +20,6 @@
     "HomeHaak"
   ],
   "haak": "HomeHaak",
+  "brug": ["HomeBridge"],
   "play": false
 }

@@ -16,4 +16,6 @@ final class SleepHaak extends ModuleHaak {
     @Override void tijdzone(Context c) { if (!play(c)) SleepReminder.arm(c); }
 
     @Override void bezig(java.util.List<String> wat) { if (SleepService.running()) wat.add("Slaappraat"); }
+
+    @Override String microfoonBezet() { return "luistert".equals(SleepService.phase) ? "Stop eerst Slaappraat" : null; }
 }

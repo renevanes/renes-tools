@@ -16,5 +16,6 @@
     "Redial*"
   ],
   "haak": "RedialHaak",
+  "brug": ["RedialBridge"],
   "play": false
 }
