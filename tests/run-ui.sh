@@ -31,6 +31,8 @@ if [ "$DEEL_K" = 1 ]; then
   python3 tests/kern/controle.py --zelftest && python3 tests/kern/controle.py || exit 1
   # Modulebladen (modules/*.json): elk onderdeel, elke klasse en elke tool hoort bij precies één module
   python3 tests/modules/controle.py --zelftest && python3 tests/modules/controle.py || exit 1
+  # De handleiding voor agents (AGENTS.md, docs/agents/) blijft klein, compleet en vindbaar
+  python3 tests/handleiding/controle.py --zelftest && python3 tests/handleiding/controle.py || exit 1
   # Analyse van het foutlogboek (tools/logboek/analyse.py, AGENTS.md "Foutlogboek nalopen")
   python3 -m unittest discover -s tests/logboek -q || exit 1
 fi
