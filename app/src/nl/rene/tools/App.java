@@ -94,6 +94,8 @@ public class App extends Application {
         // Een terugzetten dat halverwege stopte (app omgevallen): eerst afmaken of terugdraaien, vóór iets anders de gegevens leest
         if (unlocked(c)) { try { AppBackup.recover(c); } catch (Throwable ignored) { } }
         if (unlocked(c)) PlayPolicy.sanitizePreferences(c);
+        // Geheimen die nog leesbaar in de instellingen staan (WhatsApp-sleutel, AudD-sleutel): versleutelen, pas na recover
+        if (unlocked(c)) new Thread(App.veilig(() -> Secure.verzegelOud(c)), "geheimen").start();
         // Eén keer: oude kopieën van podcasttitels met &amp;eacute; e.d. netjes maken (PodcastTekens), pas na recover
         if (unlocked(c)) new Thread(App.veilig(() -> PodcastTekens.herstel(c)), "podcast-tekens").start();
         // Waarom stopte de app de vorige keer (niet meer reageren, vastgelopen buiten Java, door Android opgeruimd)? In het logboek

@@ -32,6 +32,8 @@ public abstract class BackupProef extends Toestel {
         prefs("vpn").edit().putString("tunnels", new JSONArray().put(new JSONObject().put("id", "t1").put("name", "Thuis")
                 .put("conf", AppData.seal(Secure.deviceKey(), "geheime tunnel"))).toString()).commit();
         prefs("spotify").edit().putString("refresh", AppData.seal(Secure.deviceKey(), "ververs-sleutel")).commit();
+        Secure.geheimZet(prefs("wabackup"), "waKey", "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff");
+        Secure.geheimZet(prefs("music"), "token", "audd-proefsleutel");
         prefs("lock").edit().putString("codeHash", "hash").putBoolean("codeBio", true).commit();
         appBestand("notes.json", "[{\"id\":\"1\",\"text\":\"boodschappen\"}]");
         appBestand("eentoolvanlater/diep/er/bestand.txt", "gaat vanzelf mee");

@@ -99,7 +99,7 @@ public class WaBridge extends BrugDeel {
                 if (!MainActivity.hasFilesAccess(ctx)) throw new Exception("Geef eerst toegang tot bestanden");
                 WaCrypt.parseKey(hex);
                 WaChats.decryptLatest(ctx, hex);
-                WaBackup.prefs(ctx).edit().putString("waKey", hex.toLowerCase().replaceAll("[^0-9a-f]", "")).apply();
+                Secure.geheimZet(WaBackup.prefs(ctx), "waKey", hex.toLowerCase().replaceAll("[^0-9a-f]", ""));
                 int chats = new JSONObject(WaChats.chatsJson(ctx)).getJSONArray("chats").length();
                 r.put("ok", true);
                 r.put("chats", chats);

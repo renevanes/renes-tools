@@ -73,9 +73,12 @@ final class Music {
         return f;
     }
 
+    /** De eigen AudD-sleutel (versleuteld bewaard: Secure.geheimZet), of "". */
+    static String token(Context c) { String t = Secure.geheimLees(prefs(c), "token"); return t == null ? "" : t.trim(); }
+
     /** Stuurt een geluidsbestand naar AudD en geeft het resultaat (of null als het nummer niet gevonden is). */
     static JSONObject recognize(Context c, File audio, String source) throws Exception {
-        String token = prefs(c).getString("token", "").trim();
+        String token = token(c);
         if (token.isEmpty()) throw new Exception("Vul eerst je AudD-sleutel in");
         String boundary = "----rt" + Long.toHexString(System.nanoTime());
         HttpURLConnection h = (HttpURLConnection) new URL("https://api.audd.io/").openConnection();
@@ -172,7 +175,7 @@ final class Music {
     /** Herkent op de achtergrond: via de microfoon (radioUrl == null) of een stukje van de radiostream. */
     static String start(Context c, String radioUrl, int bitrate, String stationName) {
         if (!"idle".equals(state) && !"done".equals(state) && !"error".equals(state)) return "Er loopt al een herkenning";
-        if (prefs(c).getString("token", "").trim().isEmpty()) return "Vul eerst je AudD-sleutel in";
+        if (!prefs(c).contains("token")) return "Vul eerst je AudD-sleutel in";
         final int id;
         synchronized (Music.class) {
             id = run.incrementAndGet();
@@ -218,7 +221,7 @@ final class Music {
     static String stateJson(Context c) {
         try {
             JSONObject o = new JSONObject().put("state", state).put("at", stateAt).put("used", prefs(c).getInt("used", 0))
-                    .put("hasToken", !prefs(c).getString("token", "").trim().isEmpty());
+                    .put("hasToken", prefs(c).contains("token"));
             if (lastResult != null) o.put("result", new JSONObject(lastResult));
             if (lastError != null) o.put("error", lastError);
             return o.toString();
@@ -227,7 +230,7 @@ final class Music {
 
     /** Het begin en eind van de eigen sleutel, om te herkennen welke het is. */
     static String tokenHint(Context ctx) {
-        String t = prefs(ctx).getString("token", "");
+        String t = token(ctx);
         return t.length() <= 6 ? (t.isEmpty() ? "" : "••••") : t.substring(0, 3) + "…" + t.substring(t.length() - 3);
     }
 }

@@ -113,7 +113,8 @@ final class AppData {
         k.put("transcribe", set("status", "dlModel", "parakeetMis"));
         k.put("lock", set("fails", "waitUntil", "waitElapsed", "waitBoot", "waitServed", "lastTry", "keyMismatch", "bioRenew"));
         // De backup-map is net opnieuw gekozen; de leesbare WhatsApp-database gaat niet mee (wordt opnieuw gemaakt)
-        k.put("wabackup", set("dest", "status", "waDbFrom", "waDbAt"));
+        k.put("wabackup", set("dest", "status", "waDbFrom", "waDbAt", "waKey")); // waKey: versleuteld (VERZEGELD), gaat via geheim/waarden.json
+        k.put("music", set("token")); // de AudD-sleutel: versleuteld (VERZEGELD), gaat via geheim/waarden.json
         k.put("redial", set("status"));
         k.put("podcast", set("podVolVan", "speeldeTot", "terugRij", "terugT", "tekens", "langBeurt", "langWakker", "zachtAvond", "zachtGezet", "zachtLs", "zachtSchaal", "zachtVooraf", "zachtEigen", "zachtEigenSchaal")); // toestand van dit moment: wanneer er laatst speelde, waar zacht beginnen het volume deze avond liet, de luisterbeurt en het laatste teken van wakker zijn, waar ⏮ in de rij is, en of oude tekens al hersteld zijn; van welke podcast (en dagdeel) het volume het laatst bewaard of gezet is
         k.put("mockloc", set("active"));
@@ -148,6 +149,18 @@ final class AppData {
         List<String> out = new ArrayList<>();
         for (String f : s) if (keepPrefsFile(f)) out.add(f);
         return out;
+    }
+
+    /**
+     * Geheimen in de instellingen: {bestand, sleutel}. Ze staan op de telefoon versleuteld met de sleutel van de telefoon
+     * (Secure.geheimZet/geheimLees), gaan ontsleuteld in geheim/waarden.json van het versleutelde archief mee en worden bij
+     * terugzetten opnieuw versleuteld. Daarom staan ze ook in KEY_SKIP (niet als gewone instelling).
+     */
+    static final String[][] VERZEGELD = {{"spotify", "refresh"}, {"wabackup", "waKey"}, {"music", "token"}};
+
+    static boolean verzegeld(String file, String key) {
+        for (String[] g : VERZEGELD) if (g[0].equals(file) && g[1].equals(key)) return true;
+        return false;
     }
 
     /** Gaat deze instelling mee (en mag hij teruggezet worden)? */

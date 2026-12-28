@@ -44,6 +44,42 @@ public final class BackupHeenEnWeerTest extends BackupProef {
         opgeruimd();
     }
 
+    /** Sleutels in de instellingen staan versleuteld, gaan mee in de backup en komen versleuteld terug; ook uit een oude backup. */
+    @Test public void geheimenAltijdVersleuteld() throws Exception {
+        vul();
+        String wa = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+        for (String[] g : AppData.VERZEGELD) {
+            String v = prefs(g[0]).getString(g[1], "");
+            assertTrue("versleuteld bewaard: " + g[0], v.contains(":") && !v.contains("proef") && !v.contains("0011") && !v.contains("ververs"));
+        }
+        assertEquals(wa, WaChats.key(c));
+        assertEquals("audd-proefsleutel", Music.token(c));
+        Secure.setPassword(c, WACHTWOORD);
+        Uri u = archief(backup(c));
+        nieuweTelefoon();
+        klaarzetten(u);
+        assertEquals("", AppBackup.apply(c));
+        assertEquals("WhatsApp-sleutel terug", wa, WaChats.key(c));
+        assertEquals("AudD-sleutel terug", "audd-proefsleutel", Music.token(c));
+        assertFalse("na terugzetten weer versleuteld", prefs("wabackup").getString("waKey", "").contains("0011"));
+        // Een backup van vóór 28-12-2026: de sleutels stonden als gewone instelling in het (versleutelde) archief
+        JSONObject oud = new JSONObject().put("format", AppData.FORMAT + "-prefs").put("version", 1).put("files", new JSONObject()
+                .put("wabackup", new JSONObject().put("waKey", new JSONObject().put("t", "s").put("v", wa)))
+                .put("music", new JSONObject().put("token", new JSONObject().put("t", "s").put("v", "oude-sleutel"))));
+        JSONObject klaar = AppBackup.readyPrefs(oud.toString().getBytes(StandardCharsets.UTF_8), null);
+        String verz = klaar.getJSONObject("wabackup").getJSONObject("waKey").getString("v");
+        assertTrue("oude backup: versleuteld klaargezet", verz.contains(":") && !verz.contains("0011"));
+        assertEquals(wa, Secure.geheimOpen(verz));
+        assertEquals("oude-sleutel", Secure.geheimOpen(klaar.getJSONObject("music").getJSONObject("token").getString("v")));
+        // Nog leesbaar op de telefoon (oudere versie): bij de start versleuteld, en blijft te lezen
+        prefs("music").edit().putString("token", "leesbaar").commit();
+        prefs("wabackup").edit().putString("waKey", "").commit();
+        Secure.verzegelOud(c);
+        assertTrue(prefs("music").getString("token", "").contains(":"));
+        assertEquals("leesbaar", Music.token(c));
+        assertFalse("leeg telt niet als sleutel", prefs("wabackup").contains("waKey"));
+    }
+
     @Test public void vervangtAllesWatErStond() throws Exception {
         vul();
         Secure.setPassword(c, WACHTWOORD);

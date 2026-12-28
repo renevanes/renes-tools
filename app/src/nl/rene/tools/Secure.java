@@ -57,6 +57,36 @@ final class Secure {
 
     static boolean on(Context c) { return prefs(c).contains("wrapped"); }
 
+    // ---------- geheimen in de instellingen (AppData.VERZEGELD) ----------
+
+    /** Ontsleutelt een bewaarde waarde; een oude, nog leesbare waarde (zonder ':', van vóór 28-12-2026) komt zoals hij is terug. */
+    static String geheimOpen(String v) throws Exception { return v.indexOf(':') < 0 ? v : AppData.open(deviceKey(), v); }
+
+    /** Het geheim, ontsleuteld; null als er niets is of als het niet meer te lezen is (nieuwe sleutel van de telefoon). */
+    static String geheimLees(SharedPreferences p, String key) {
+        String v = p.getString(key, null);
+        if (v == null || v.isEmpty()) return null;
+        try { return geheimOpen(v); } catch (Exception e) { return null; }
+    }
+
+    /** Bewaart het geheim versleuteld met de sleutel van de telefoon (leeg = weg). */
+    static void geheimZet(SharedPreferences p, String key, String plain) throws Exception {
+        if (plain == null || plain.isEmpty()) { p.edit().remove(key).apply(); return; }
+        p.edit().putString(key, AppData.seal(deviceKey(), plain)).apply();
+    }
+
+    /** Bij de start: geheimen die nog leesbaar in de instellingen staan (oudere versie, oude backup) meteen versleutelen. */
+    static void verzegelOud(Context c) {
+        for (String[] g : AppData.VERZEGELD) {
+            SharedPreferences p = c.getSharedPreferences(g[0], Context.MODE_PRIVATE);
+            String v = p.getString(g[1], null);
+            if (v == null || v.indexOf(':') >= 0) continue;
+            if (v.isEmpty()) { p.edit().remove(g[1]).commit(); continue; } // leeg bewaard (oud): telt niet als sleutel
+            try { p.edit().putString(g[1], AppData.seal(deviceKey(), v)).commit(); }
+            catch (Exception e) { App.log(c, "BACKUP", "geheim versleutelen mislukt: " + e.getClass().getSimpleName()); }
+        }
+    }
+
     // ---------- sleutel ----------
 
     static SecretKey deviceKey() throws Exception {

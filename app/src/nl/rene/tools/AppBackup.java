@@ -191,11 +191,17 @@ final class AppBackup {
             if ("vpn".equals(f) && o.has("tunnels")) o.put("tunnels", typed(vpnOut(o.getJSONObject("tunnels").optString("v", "[]"), secrets, m)));
             if (o.length() > 0) files.put(f, o);
         }
-        // Spotify-koppeling (ververs-sleutel, versleuteld met de sleutel van de telefoon)
-        String r = Spotify.prefs(c).getString("refresh", null);
-        if (r != null) {
-            try { secrets.put("spotify", new JSONObject().put("refresh", AppData.open(Secure.deviceKey(), r))); }
-            catch (Exception e) { m.skipped.add(new String[]{"spotify", "koppeling niet te lezen: opnieuw koppelen"}); }
+        // Geheimen uit de instellingen (Spotify-koppeling, WhatsApp-sleutel, AudD-sleutel; versleuteld met de sleutel van de telefoon)
+        for (String[] g : AppData.VERZEGELD) {
+            String r = c.getSharedPreferences(g[0], Context.MODE_PRIVATE).getString(g[1], null);
+            if (r == null || r.isEmpty()) continue;
+            try {
+                JSONObject s = secrets.optJSONObject(g[0]);
+                if (s == null) { s = new JSONObject(); secrets.put(g[0], s); }
+                s.put(g[1], Secure.geheimOpen(r));
+            } catch (Exception e) {
+                m.skipped.add(new String[]{g[0], "spotify".equals(g[0]) ? "koppeling niet te lezen: opnieuw koppelen" : "sleutel niet te lezen: opnieuw invullen"});
+            }
         }
         return new JSONObject().put("format", AppData.FORMAT + "-prefs").put("version", 1).put("files", files);
     }
@@ -832,6 +838,8 @@ final class AppBackup {
             else if ("meldingen".equals(k)) text = "de meldingsgeschiedenis (" + sk[1].toLowerCase(java.util.Locale.ROOT) + "): de huidige blijft";
             else if ("sleep-geluid".equals(k)) text = Taal.T("het geluid van Slaappraat (Slaappraat met geluid stond uit)");
             else if ("spotify".equals(k)) text = Taal.T("de Spotify-koppeling (opnieuw koppelen)");
+            else if ("wabackup".equals(k)) text = Taal.T("de sleutel van de WhatsApp-backup (opnieuw invullen)");
+            else if ("music".equals(k)) text = Taal.T("de AudD-sleutel van Muziek herkennen (opnieuw invullen)");
             else if ("bitwarden".equals(k)) text = Taal.T("de Bitwarden-koppeling (niet te lezen bij het maken): de huidige blijft");
             else if (k.startsWith("vpn:")) text = Taal.T("de sleutel van een VPN-tunnel (opnieuw instellen)");
             else if ("handtekening".equals(k)) text = Taal.T("de bewaarde PDF-handtekening");
@@ -972,11 +980,18 @@ final class AppBackup {
             }
             vpn.put("tunnels", typed(clean.toString()));
         }
-        JSONObject sp = secrets.optJSONObject("spotify");
-        if (sp != null && !sp.optString("refresh").isEmpty()) {
-            JSONObject f = out.optJSONObject("spotify");
-            if (f == null) { f = new JSONObject(); out.put("spotify", f); }
-            f.put("refresh", typed(AppData.seal(Secure.deviceKey(), sp.getString("refresh"))));
+        // Geheimen uit de instellingen weer versleutelen met de sleutel van deze installatie. Een backup van vóór 28-12-2026
+        // had de WhatsApp- en AudD-sleutel nog als gewone instelling (alleen in het versleutelde archief): die ook.
+        for (String[] g : AppData.VERZEGELD) {
+            if (!AppData.keepPrefsFile(g[0])) continue;
+            JSONObject sp = secrets.optJSONObject(g[0]);
+            String v = sp == null ? "" : sp.optString(g[1]);
+            JSONObject oud = in.optJSONObject(g[0]) == null ? null : in.getJSONObject(g[0]).optJSONObject(g[1]);
+            if (v.isEmpty() && oud != null && "s".equals(oud.optString("t")) && valid(oud) && !"spotify".equals(g[0])) v = oud.optString("v");
+            if (v.isEmpty()) continue;
+            JSONObject f = out.optJSONObject(g[0]);
+            if (f == null) { f = new JSONObject(); out.put(g[0], f); }
+            f.put(g[1], typed(AppData.seal(Secure.deviceKey(), v)));
         }
         // App-slot: de vingerafdruksleutel is weg met de oude installatie; met de app-code kom je er wel in
         JSONObject lock = out.optJSONObject("lock");
@@ -1213,14 +1228,14 @@ final class AppBackup {
         for (String f : names) {
             SharedPreferences p = c.getSharedPreferences(f, Context.MODE_PRIVATE);
             SharedPreferences.Editor e = p.edit();
-            for (String k : p.getAll().keySet()) if (AppData.keepPref(f, k) || ("spotify".equals(f) && "refresh".equals(k))) e.remove(k);
+            for (String k : p.getAll().keySet()) if (AppData.keepPref(f, k) || AppData.verzegeld(f, k)) e.remove(k);
             JSONObject in = ready.optJSONObject(f);
             if (in != null) for (Iterator<String> it = in.keys(); it.hasNext(); ) {
                 String k = it.next();
                 JSONObject v = in.optJSONObject(k);
                 if (v == null || !valid(v)) continue;
                 boolean special = "webstore".equals(f) && ("restoreAll".equals(k) || "pending".equals(k) || "replace".equals(k));
-                if (!special && !AppData.keepPref(f, k) && !("spotify".equals(f) && "refresh".equals(k))) continue;
+                if (!special && !AppData.keepPref(f, k) && !AppData.verzegeld(f, k)) continue;
                 if (!PlayPolicy.keepPreference(c.getPackageName(), f, k)) continue;
                 Object x = v.opt("v");
                 if ("auto".equals(f) && "rules".equals(k) && "s".equals(v.optString("t")))

@@ -42,9 +42,10 @@ final class WaChats {
 
     static File dbFile(Context c) { File d = new File(c.getFilesDir(), "wa"); d.mkdirs(); return new File(d, "msgstore.db"); }
 
-    static String key(Context c) { return WaBackup.prefs(c).getString("waKey", null); }
+    /** De sleutel van de WhatsApp-backup (versleuteld bewaard: Secure.geheimZet), of null. */
+    static String key(Context c) { return Secure.geheimLees(WaBackup.prefs(c), "waKey"); }
 
-    static boolean autoReadable(Context c) { return key(c) != null && WaBackup.prefs(c).getBoolean("readableAuto", true); }
+    static boolean autoReadable(Context c) { return WaBackup.prefs(c).contains("waKey") && WaBackup.prefs(c).getBoolean("readableAuto", true); }
 
     /** Nieuwste versleutelde backup van gewone WhatsApp op de telefoon. */
     static File latestCrypt() {

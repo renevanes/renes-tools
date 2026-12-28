@@ -25,7 +25,8 @@ public class MusicBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void musicSetToken(String t) {
-        Music.prefs(ctx).edit().putString("token", t == null ? "" : t.trim()).apply();
+        try { Secure.geheimZet(Music.prefs(ctx), "token", t == null ? "" : t.trim()); }
+        catch (Exception e) { App.log(ctx, "MUZIEK", "sleutel bewaren mislukt: " + e.getClass().getSimpleName()); }
     }
 
     @JavascriptInterface public String musicTokenHint() { return Music.tokenHint(ctx); }

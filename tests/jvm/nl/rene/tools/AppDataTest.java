@@ -27,7 +27,9 @@ public class AppDataTest {
     public static void main(String[] a) throws Exception {
         // ---------- instellingen ----------
         check(AppData.keepPref("auto", "rules"), "automatiseringen gaan mee");
-        check(AppData.keepPref("wabackup", "waKey"), "WhatsApp-sleutel gaat mee (alleen in het versleutelde archief)");
+        check(!AppData.keepPref("wabackup", "waKey") && AppData.verzegeld("wabackup", "waKey"), "WhatsApp-sleutel gaat alleen als geheim mee (versleuteld archief)");
+        check(!AppData.keepPref("music", "token") && AppData.verzegeld("music", "token") && AppData.verzegeld("spotify", "refresh"), "AudD-sleutel en Spotify-koppeling alleen als geheim");
+        for (String[] g : AppData.VERZEGELD) check(!AppData.keepPref(g[0], g[1]) && AppData.keepPrefsFile(g[0]), "verzegeld nooit als gewone instelling: " + g[0]);
         check(!AppData.keepPref("wabackup", "dest"), "backup-map niet (net opnieuw gekozen)");
         check(!AppData.keepPref("secure", "wrapped"), "sleutel van de versleuteling nooit");
         check(!AppData.keepPref("secure", "plain_ai"), "toestemming voor leesbaar privé nooit");
