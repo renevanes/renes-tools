@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.472",
-  "versionCode": 473,
-  "nativeLevel": 398,
+  "versionName": "1.473",
+  "versionCode": 474,
+  "nativeLevel": 399,
   "web": "index.html",
-  "webSha256": "d03e6be1bed61ad7ab724fb12ef5c9388d80128c189ed86fdf13a00a8879daca",
+  "webSha256": "34798d5d37e5970890f410916fd663c3188f8f595941a480d90a6fa0e06e1ca2",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "3803d5622f0c30a47c4baf518db2f6d4df125c3d90ae40c5e8e8336e7e2e2335",
+  "apkSha256": "398dd8fc422fc53270a784a47c4e33bcd6bdf1b55df7dcf42ed4fd00a58170ab",
   "apkBytes": 25107452,
   "changelog": [
+    {
+      "version": "1.473",
+      "date": "2026-12-28",
+      "changes": [
+        "Beveiliging: de sleutel van de WhatsApp-backup en de AudD-sleutel van Muziek herkennen staan nu versleuteld op de telefoon; ze gaan mee in de versleutelde backup en komen terug bij terugzetten, ook uit een oudere backup",
+        "Foutlogboek: nog een paar meldingen noemen bij een fout alleen de soort fout, nooit een bestandsnaam of pad",
+        "Updates: verandert iets wat alleen in de app zelf zit (zoals de herstelpagina, de QR-scanner van de Authenticator of de bibliotheken van KeePass en de stem), dan krijg je nu altijd een nieuwe app aangeboden",
+        "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+      ]
+    },
     {
       "version": "1.472",
       "date": "2026-12-28",
@@ -165,15 +175,8 @@
         "Doorspelen bij bellen is altijd in te stellen, ook als er niets speelt: via ⋯ in de speler, het menu van Radio, of Instellingen van Podcasts → Afspelen → Bellen. Je keuze blijft bewaard",
         "Kun je niet afspelen omdat er gebeld wordt, dan vraagt Tools of het toch moet"
       ]
-    },
-    {
-      "version": "1.453",
-      "date": "2026-12-23",
-      "changes": [
-        "Bestanden kan nu ruimte vrijmaken: zoek de grootste, dubbele en oude bestanden, kies wat weg mag en zie meteen hoeveel ruimte dat geeft. Van dubbele bestanden blijft er altijd één staan, en alles gaat eerst naar de prullenbak (als die aan staat)."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-473-3803d5622f0c.apk",
-  "webSig2": "Sl8PQBfLQ0o6SLYGpLDCmDHMDPERQNjDMSaMsiqiLXsI1NTb2x0fwR9JAtuViKLWrhyDSwznqLW+SSB+XSp2uUjIqGvSxZlHvYFUXwjAm+7zLwKzR8kOk7cx3/KPFcFahsh1AdYzo77mjAdq5tQ10PhcLTIVgONxpqb5L/jdDoZi5OOssCgaHpg7kX6+5KjnikMcNG+zla2FrdYdla14UHc/ehIBDG3zrRy7fABASuK6uOsqSlXYh+dr+RbavLfK2Ocysl0E/ae70PwEamBzrSxkEwzDH4MFvyzOKUDYlCN1TcLIVCiGB3sMjg1ahEMyIyKtBtamQK8Cqqmg7eQdEblUVwM7wIo3s0px/E6Gc2BjWD56b3+63Dfop3ECsPxMm9djW1uFNdf7+we/cPAGRmpxuVYmsie2GC1w2Kw8nYcsBkVKcfbR16Iwu6navZpTh69q+8XaNw3kqnZIiGj5EH9bLcH7x10kTBrlgV8GfqLV+ihGEMJVi0QzR7RP3cQW"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-474-398dd8fc422f.apk",
+  "webSig2": "eAQtoVhhgpgw8uOCGTCiEgnvES5RSXCkMMD0Fo4j+u4RPoSgJG3Ybr1RLmv0eo+W7ApZEYb1RxF5DzS3laiE9CoCMyb3wu5m6rOXqFVR7BvgUghx+BRQSMezx2my6xGGAHaE/IUAB627lH2TJAbeKoh+e1BGB3cT57KijEZAKvDcvFi3aWh9zduYKBVJQN1S7q2jdJt6KmRUDKVaI8oQ+yl2bVZIzyen1w9ww4rdmH5nxBhm/vxi7btYbaYkJzPqUZFmZ1IEBrGRZWirDZCyKjRG41UzEUTEFtXBagBpjDFFvLahMGOU56uBDhPDZCqubdrotHejvPNDLL6n+Q+Cbc1Rv5wxsD1sxTejHzrhJhhGAfSHQIMQojOSqGdx3sGWdeq62sOs1UDLDYVKjVb4mgh/7gUWqmcODFOraanvGU4rCSZ5H/p57nJV7K3ZNrTusyQzySub9fTPzT0rhkmKbkzGaiVk0jsTpS1sFCBBoOGGiwGpVVQ6fFtYKxJSLNYw"
 }

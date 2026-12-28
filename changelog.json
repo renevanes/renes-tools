@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.473",
+    "date": "2026-12-28",
+    "changes": [
+      "Beveiliging: de sleutel van de WhatsApp-backup en de AudD-sleutel van Muziek herkennen staan nu versleuteld op de telefoon; ze gaan mee in de versleutelde backup en komen terug bij terugzetten, ook uit een oudere backup",
+      "Foutlogboek: nog een paar meldingen noemen bij een fout alleen de soort fout, nooit een bestandsnaam of pad",
+      "Updates: verandert iets wat alleen in de app zelf zit (zoals de herstelpagina, de QR-scanner van de Authenticator of de bibliotheken van KeePass en de stem), dan krijg je nu altijd een nieuwe app aangeboden",
+      "Opgeruimd: oude, ongebruikte code weggehaald; je merkt er niets van"
+    ]
+  },
+  {
     "version": "1.472",
     "date": "2026-12-28",
     "changes": [
