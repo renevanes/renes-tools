@@ -14,6 +14,8 @@ import android.os.Looper;
 import android.os.Message;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JsPromptResult;
+import android.webkit.PermissionRequest;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -49,7 +51,15 @@ public final class SiteVensterTest extends Toestel {
         CookieManager.getInstance().removeAllCookies(null);
     }
 
-    static void streng(WebSettings s) {
+    /** Wat Android zelf niet teruggeeft, wel de nagebootste instellingen (RoboWebSettings). */
+    static boolean stand(WebSettings s, String naam) throws Exception {
+        java.lang.reflect.Method m = s.getClass().getMethod(naam);
+        m.setAccessible(true);
+        return (Boolean) m.invoke(s);
+    }
+
+    static void streng(WebSettings s) throws Exception {
+        assertFalse(stand(s, "getGeolocationEnabled"));
         assertFalse(s.getAllowFileAccess());
         assertFalse(s.getAllowContentAccess());
         assertFalse(s.getSaveFormData());
@@ -57,11 +67,14 @@ public final class SiteVensterTest extends Toestel {
         assertTrue(s.getMediaPlaybackRequiresUserGesture());
     }
 
-    @Test public void strengeInstellingen() {
+    @Test public void strengeInstellingen() throws Exception {
         WebView wv = new WebView(c);
         WebSettings s = wv.getSettings();
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
+        s.setSaveFormData(true);
+        s.setGeolocationEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportMultipleWindows(true);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
@@ -95,9 +108,55 @@ public final class SiteVensterTest extends Toestel {
             gezien.add(k);
             assertTrue(k + " gebruikt SiteVenster.streng", VIA_ANDER.contains(k) || s.contains("SiteVenster.streng("));
             assertFalse(k + ": brug Android", s.contains("\"Android\")"));
+            assertFalse(k + ": gebruikt SiteVenster.Chrome", s.contains("extends WebChromeClient") || s.contains("new WebChromeClient"));
+            // De nagebootste telefoon bewaart de keuze voor cookies van derden niet: alleen deze vensters mogen iets anders dan "uit"
+            assertEquals(k + ": cookies van derden", k.equals("FacturenRun") || k.equals("NieuwsInlogActivity") || VIA_ANDER.contains(k), !s.contains("SiteVenster.streng(wv, false)"));
             assertFalse(k + ": geen eigen vensters opvangen", s.contains("WebViewTransport"));
         }
         assertEquals(new TreeSet<>(Arrays.asList("BankVenster", "FacturenActivity", "FacturenRun", "NieuwsCookiesActivity", "NieuwsInlogActivity", "VeiligOpenenActivity")), gezien);
+    }
+
+    /** Welke vensters van de standaard (alles nee) afwijken, staat hier: een nieuwe uitzondering is een bewuste keuze. */
+    @Test public void vragenVanDeWebsite() throws Exception {
+        WebView wv = new WebView(c);
+        SiteVenster.Chrome g = new SiteVenster.Chrome();
+        String u = "https://a.example/";
+        assertEquals("ja nee nee", antwoord(g));
+        String[] toe = {""};
+        g.onGeolocationPermissionsShowPrompt(u, (van, mag, onthoud) -> toe[0] = mag + " " + onthoud);
+        assertEquals("false false", toe[0]);
+        List<Object> bestand = new ArrayList<>();
+        assertTrue(g.onShowFileChooser(wv, bestand::add, null));
+        assertEquals(Collections.singletonList(null), bestand);
+        Toestemming t = new Toestemming();
+        g.onPermissionRequest(t);
+        assertEquals("nee", t.uitkomst);
+        // Betalen: Rene ziet de melding of vraag van de bank zelf; Facturen: de robot bevestigt, anders blijft hij hangen
+        assertEquals("rene rene nee", antwoord(new BetaalLinkActivity.Chrome(null)));
+        assertEquals("ja ja nee", antwoord(new FacturenRun.Chrome(null)));
+        assertEquals("ja nee nee", antwoord(new BankLinkActivity.Chrome(null)));
+    }
+
+    /** Alert, confirm en prompt: "ja" (bevestigd), "nee" (geweigerd) of "rene" (Android laat hem zien). */
+    private String antwoord(SiteVenster.Chrome g) throws Exception {
+        WebView wv = new WebView(c);
+        String u = "https://a.example/";
+        JsPromptResult[] r = new JsPromptResult[3];
+        Class<?> ontvanger = Class.forName("android.webkit.JsResult$ResultReceiver"); // verborgen in Android
+        Object leeg = java.lang.reflect.Proxy.newProxyInstance(ontvanger.getClassLoader(), new Class<?>[] { ontvanger }, (o, m, x) -> null);
+        for (int i = 0; i < 3; i++) r[i] = JsPromptResult.class.getConstructor(ontvanger).newInstance(leeg);
+        boolean[] zelf = { g.onJsAlert(wv, u, "m", r[0]), g.onJsConfirm(wv, u, "m", r[1]), g.onJsPrompt(wv, u, "m", "", r[2]) };
+        StringBuilder uit = new StringBuilder();
+        for (int i = 0; i < 3; i++) uit.append(i == 0 ? "" : " ").append(!zelf[i] ? "rene" : (Boolean) JsPromptResult.class.getMethod("getResult").invoke(r[i]) ? "ja" : "nee");
+        return uit.toString();
+    }
+
+    private static final class Toestemming extends PermissionRequest {
+        String uitkomst = "";
+        @Override public Uri getOrigin() { return Uri.parse("https://a.example"); }
+        @Override public String[] getResources() { return new String[] { RESOURCE_VIDEO_CAPTURE }; }
+        @Override public void grant(String[] r) { uitkomst = "ja"; }
+        @Override public void deny() { uitkomst = "nee"; }
     }
 
     // ---------- nieuwe vensters ----------
@@ -160,7 +219,7 @@ public final class SiteVensterTest extends Toestel {
         };
     }
 
-    @Test public void bankvensterBlijftBijDeBank() {
+    @Test public void bankvensterBlijftBijDeBank() throws Exception {
         ProefBank a = Robolectric.buildActivity(ProefBank.class).setup().get();
         assertTrue((a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
         streng(a.wv.getSettings());
@@ -183,10 +242,37 @@ public final class SiteVensterTest extends Toestel {
         assertTrue(shadowOf(wv).wasDestroyCalled());
     }
 
+    /** Een nieuw venster van de website: alleen een pagina van de bank gaat door naar het hoofdvenster. */
+    @Test public void nieuwVensterAlleenNaarDeBank() {
+        ProefBank a = Robolectric.buildActivity(ProefBank.class).setup().get();
+        WebView een = kind(a.vensters);
+        een.getWebViewClient().shouldOverrideUrlLoading(een, vraag("https://elders.example/", true));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("https://bank.example/", shadowOf(a.wv).getLastLoadedUrl());
+        WebView twee = kind(a.vensters);
+        twee.getWebViewClient().shouldOverrideUrlLoading(twee, vraag("https://www.bank.example/b", true));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("https://www.bank.example/b", shadowOf(a.wv).getLastLoadedUrl());
+    }
+
+    /** Na de bank zijn alle sessies weg, behalve de inlog bij een nieuwsbron (NieuwsHaak). */
+    @Test public void naDeBankBlijftDeInlogBijNieuws() throws Exception {
+        assertTrue(Nieuws.dir(c).mkdirs());
+        Files.write(new File(Nieuws.dir(c), "bronnen.json").toPath(), "{\"standaard\":{\"aireport\":true},\"instellingen\":{\"aireport\":{\"inlog\":true}}}".getBytes(StandardCharsets.UTF_8));
+        CookieManager cm = CookieManager.getInstance();
+        ActivityController<ProefBank> ac = Robolectric.buildActivity(ProefBank.class).setup();
+        cm.setCookie("https://www.aireport.nl/", "inlog=1");
+        cm.setCookie("https://elders.example", "sessie=1");
+        ac.pause().stop().destroy();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("inlog=1", cm.getCookie("https://aireport.nl/")); // teruggezet voor de hele site (Domain=aireport.nl)
+        assertNull(cm.getCookie("https://elders.example"));
+    }
+
     @Test public void naDeBankAllesWeg() {
         CookieManager cm = CookieManager.getInstance();
         ActivityController<ProefBank> ac = Robolectric.buildActivity(ProefBank.class).setup();
-        cm.setCookie("https://bank.example", "blijver=1; Max-Age=9999");
+        cm.setCookie("https://bank.example", "sessie=1");
         cm.setCookie("https://elders.example", "sessie=1");
         ac.pause().stop().destroy();
         assertNull(cm.getCookie("https://bank.example"));

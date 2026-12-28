@@ -743,7 +743,7 @@ final class FacturenRun {
         final FacturenRun r;
         Chrome(FacturenRun r) { this.r = r; }
         @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gebaar, Message msg) { return r.fase != KLAAR && r.vensters.nieuw(msg); }
-        // De robot werkt zonder toeschouwer: een vraag van de website ("Weet je het zeker?") houdt het ophalen niet op
+        // De robot werkt meestal zonder toeschouwer: een vraag van de website ("Weet je het zeker?") houdt het ophalen niet op
         @Override public boolean onJsConfirm(WebView v, String url, String m, JsResult res) { res.confirm(); return true; }
         @Override public boolean onJsBeforeUnload(WebView v, String url, String m, JsResult res) { res.confirm(); return true; }
     }
