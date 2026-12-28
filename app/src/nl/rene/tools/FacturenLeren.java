@@ -47,7 +47,7 @@ final class FacturenLeren {
             }
             JSONObject d = normaal(in);
             // Een nieuw zout meteen bewaren: anders krijgt dezelfde leverancier elke keer een ander kenmerk in het logboek.
-            if (in == null || !d.optString("zout").equals(in.optString("zout"))) { try { bewaar(c, d); } catch (Exception ignored) { } }
+            if (in == null || !d.optString("zout").equals(in.optString("zout"))) { try { bewaar(c, d); } catch (Exception e) { App.misLog(c, "FACTUREN", "kenmerk bewaren", e); } }
             return d;
         }
     }

@@ -713,7 +713,7 @@ final class Signalen {
             }
             if (overzichtDag != null) o.put("overzichtDag", overzichtDag);
             schrijf(c, "toestand.json", o);
-        } catch (Exception ignored) { }
+        } catch (Exception e) { App.misLog(c, "SIGNAAL", "toestand bewaren", e); }
     }
 
     /** null = onleesbaar. Nieuwste eerst. */

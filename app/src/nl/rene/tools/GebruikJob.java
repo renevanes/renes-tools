@@ -38,6 +38,6 @@ public class GebruikJob extends JobService {
             JobInfo.Builder b = new JobInfo.Builder(JOB_ID, new ComponentName(c, GebruikJob.class)).setPeriodic(EVERY).setPersisted(true);
             if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(false);
             js.schedule(b.build());
-        } catch (Exception ignored) { }
+        } catch (Exception e) { App.misLog(c, "GEBRUIK", "taak plannen", e); }
     }
 }

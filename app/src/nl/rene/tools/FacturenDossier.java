@@ -159,7 +159,7 @@ final class FacturenDossier {
                 samenvoegen(s, wijziging);
                 all.put(sha, s);
                 bewaar(c, all);
-            } catch (Exception ignored) { }
+            } catch (Exception e) { App.misLog(c, "FACTUREN", "dossier bijwerken", e); }
         }
     }
 
@@ -765,7 +765,7 @@ final class FacturenDossier {
                     if (app != null) app.put("weg", System.currentTimeMillis());
                 }
                 bewaar(c, all);
-            } catch (Exception ignored) { }
+            } catch (Exception e) { App.misLog(c, "FACTUREN", "dossier bijwerken", e); }
         }
     }
 

@@ -409,7 +409,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         }
         PodcastDownloads.warm(this);
         final Context appCtx = getApplicationContext();
-        Podcasts.IO.execute(() -> { try { PodcastDownloadJob.schedule(appCtx); } catch (Throwable ignored) { } }); // leest de downloadlijst: niet op de hoofdthread
+        Podcasts.IO.execute(() -> { try { PodcastDownloadJob.schedule(appCtx); } catch (Throwable e) { App.misLog(appCtx, "PODCAST", "downloads plannen", e); } }); // leest de downloadlijst: niet op de hoofdthread
         // Net teruggezet na een herinstallatie: alles opnieuw inplannen en de modellen weer downloaden
         if (!isSolo() && !Updater.viaPlay(this)) {
             final Context app = getApplicationContext();

@@ -25,7 +25,8 @@
   JSONException, regels langer dan `MAX_REGEL`; lineair, getest op snelheid) naar de map `logboek/` van dezelfde privé
   repository; standaard aan zodra repository en sleutel er zijn, niet in de Play-versie. Een fout in een logregel noteer
   je met `AppData.safeMsg(e, …)` of de klassenaam, niet met `+ e` (Android zet de gelezen tekst in een JSONException). `schoon` is een vangnet, geen vrijbrief: een `App.log`-regel bevat nog steeds geen namen, nummers,
-  berichten of bestandsnamen. Nieuw soort gegevens dat erdoorheen kan glippen = een patroon in `schoon` en in de test.
+  berichten of bestandsnamen. Lukt bewaren of plannen niet en gaat de app gewoon door, gebruik dan `App.misLog(c, soort, "vaste
+  woorden", e)` in plaats van een lege `catch`: één regel per soort tot de app opnieuw start, met alleen de soort fout. Nieuw soort gegevens dat erdoorheen kan glippen = een patroon in `schoon` en in de test.
   Zet in een melding over iets wat misging ook de reden, in vaste woorden uit de code (zoals `FacturenRun.reden`): anders
   kan wie het logboek naloopt (zie "Foutlogboek nalopen") er niets mee. Woorden die "misging" betekenen staan in `Logboek.MIS` en precies zo in
   `tools/logboek/analyse.py` (`tests/logboek` vergelijkt ze).

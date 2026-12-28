@@ -354,10 +354,10 @@ final class SettingsBackup {
         if (pl.podcasts != null) try { Podcasts.restore(c, pl.podcasts); } catch (Exception e) { App.log(c, "PODCAST", "terugzetten: " + e.getMessage()); }
         restoreRadio(c, pl.radio);
         // Alles opnieuw inplannen
-        try { Auto.armPlaces(c, true); } catch (Exception ignored) { }
-        try { RadioAlarm.schedule(c); } catch (Exception ignored) { }
-        try { RedialPlan.arm(c); } catch (Exception ignored) { }
-        try { Reminders.rearm(c); } catch (Exception ignored) { }
+        try { Auto.armPlaces(c, true); } catch (Exception e) { App.misLog(c, "HERSTEL", "plekken opnieuw instellen", e); }
+        try { RadioAlarm.schedule(c); } catch (Exception e) { App.misLog(c, "HERSTEL", "radiowekker opnieuw plannen", e); }
+        try { RedialPlan.arm(c); } catch (Exception e) { App.misLog(c, "HERSTEL", "auto redial opnieuw plannen", e); }
+        try { Reminders.rearm(c); } catch (Exception e) { App.misLog(c, "HERSTEL", "herinneringen opnieuw plannen", e); }
         try { RadioWidget.refresh(c); } catch (Exception ignored) { }
         try { AllBackupJob.ensureScheduled(c); } catch (Exception ignored) { }
         return pl.fresh;

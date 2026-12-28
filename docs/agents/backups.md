@@ -57,3 +57,9 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
    uitzonderingen staat, of als de naam niet mee kan (een instellingenbestand met hoofdletters of een punt). Een naam die je anders opbouwt, ziet de test
    niet: houd het bij een vaste naam. Bij een tool met een eigen bestandsformaat: ook een test die maakt, terugzet en vergelijkt.
    De test bewaakt ook aanroepen van `getNoBackupFilesDir()`: voeg geen nieuwe toe zonder reden of eigen geteste export en herstel.
+10. **Heen en weer getest** (`tests/android/`, `./tests/run-android.sh`): `BackupHeenEnWeerTest` vult een telefoon, maakt een
+   backup, zet hem op een lege telefoon terug en vergelijkt alles; `HerstelOmvallenTest` laat de app op elk punt van het terugzetten
+   stoppen; `ArchiefTest` en `StamgegevensTest` doen de archieven en de stamgegevens. Een wijziging aan maken of terugzetten
+   krijgt daar een test. Valkuil die dit vond (28-12-2026): elke backup noemt de map `kluis` als overgeslagen omdat hij apart
+   meegaat; terugzetten las dat als "kluis onleesbaar" en liet de kluis weg. Kijk bij `skipped` dus ook naar de reden
+   (`AppBackup.kluisOnleesbaar`).

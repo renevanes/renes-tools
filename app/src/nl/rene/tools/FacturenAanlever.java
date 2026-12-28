@@ -128,7 +128,7 @@ final class FacturenAanlever {
                 for (Iterator<String> it = w.keys(); it.hasNext(); ) { String k = it.next(); x.put(k, w.get(k)); }
                 t.put(id, x);
                 bewaarData(c, d);
-            } catch (Exception ignored) { }
+            } catch (Exception e) { App.misLog(c, "FACTUREN", "toestand van aanleveren bewaren", e); }
         }
     }
 
@@ -140,7 +140,7 @@ final class FacturenAanlever {
                 for (int i = 0; i < oud.length() && l.length() < 200; i++) l.put(oud.get(i));
                 d.put("log", l);
                 bewaarData(c, d);
-            } catch (Exception ignored) { }
+            } catch (Exception e) { App.misLog(c, "FACTUREN", "logboek van aanleveren bewaren", e); }
         }
     }
 

@@ -522,7 +522,7 @@ final class Spotify {
         try { File f = keptFile(c); return f.isFile() ? new JSONObject(TekstBestand.lees(f, false)) : new JSONObject(); } catch (Exception e) { return new JSONObject(); }
     }
 
-    private static synchronized void saveKept(Context c, JSONObject o) { try { TekstBestand.schrijf(keptFile(c), o.toString(), false); } catch (Exception ignored) { } }
+    private static synchronized void saveKept(Context c, JSONObject o) { try { TekstBestand.schrijf(keptFile(c), o.toString(), false); } catch (Exception e) { App.misLog(c, "SPOTIFY", "verdwenen playlists bewaren", e); } }
 
     private static synchronized void keepGone(Context c, JSONObject p) {
         try { JSONObject k = keptGone(c); k.put(p.optString("id"), new JSONObject(p.toString()).put("t", System.currentTimeMillis())); saveKept(c, k); } catch (Exception ignored) { }

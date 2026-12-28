@@ -72,7 +72,7 @@ public class Care extends JobService {
             JobInfo.Builder b = new JobInfo.Builder(JOB_ID, new ComponentName(c, Care.class)).setPeriodic(DAY).setPersisted(true);
             if (Build.VERSION.SDK_INT >= 26) b.setRequiresBatteryNotLow(true);
             js.schedule(b.build());
-        } catch (Exception ignored) { }
+        } catch (Exception e) { App.misLog(c, "ONDERHOUD", "dagelijkse controle plannen", e); }
     }
 
     static void daily(Context c) {

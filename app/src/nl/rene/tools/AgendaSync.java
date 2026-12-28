@@ -110,7 +110,7 @@ final class AgendaSync {
                     iets = true;
                 }
                 if (iets) AgendaStore.bewaar(c, items);
-            } catch (Exception ignored) { }
+            } catch (Exception e) { App.misLog(c, "AGENDA", "afspraken omzetten naar de andere agenda", e); }
             toestand(c).edit().remove("kalKey").apply();
         }
     }
@@ -147,7 +147,7 @@ final class AgendaSync {
                 if (w != null && w.optLong("e") != ext) nieuw.put(w);
             }
             AgendaStore.prefs(c).edit().putString("syncWeg", nieuw.toString()).apply();
-        } catch (Exception ignored) { }
+        } catch (Exception e) { App.misLog(c, "AGENDA", "verwijderde afspraak onthouden", e); }
     }
 
     /** Afspraken op de lijst van weg die nog geen id van Google hadden: alsnog opzoeken (alleen op dezelfde telefoon). */
@@ -161,7 +161,7 @@ final class AgendaSync {
                 if (ev != null && !ev.optBoolean("fout") && !ev.optString("gid").isEmpty()) { w.put("g", ev.optString("gid")); iets = true; }
             }
             if (iets) AgendaStore.prefs(c).edit().putString("syncWeg", weg.toString()).apply();
-        } catch (Exception ignored) { }
+        } catch (Exception e) { App.misLog(c, "AGENDA", "verwijderde afspraken aanvullen", e); }
     }
 
     /** Staat deze afspraak uit Google op de lijst van weg? Het id van deze telefoon telt alleen op dezelfde telefoon. */

@@ -126,6 +126,8 @@ KEEPASS = {  # naam: (Maven-groep, artefact, (bestand, patroon))
     "kotlin-stdlib (KeePass)": ("org.jetbrains.kotlin", "kotlin-stdlib", ("tools/keepass/deps.py", r"org/jetbrains/kotlin/kotlin-stdlib/(\d+\.\d+\.\d+)/")),
 }
 ALLE.update({naam: waar for naam, (_, _, waar) in KEEPASS.items()})
+ROBOLECTRIC = ("tests/android/deps.py", r"org/robolectric/robolectric/(\d+\.\d+(?:\.\d+)?)/")  # alleen tests, niet in de app
+ALLE["Robolectric (tests)"] = ROBOLECTRIC
 
 
 def stemmen():
@@ -168,6 +170,16 @@ def main():
     # Playwright (alleen tests; alle workflows gebruiken dezelfde package-lock.json)
     huidig = lees(*PLAYWRIGHT)
     item("Playwright (tests)", "package.json", huidig, npm_nieuwste("playwright"))
+
+    huidig = lees(*ROBOLECTRIC)
+    try:
+        r = http_json("https://search.maven.org/solrsearch/select?q=g:org.robolectric+AND+a:robolectric&rows=1&wt=json")
+        nieuwst = r["response"]["docs"][0]["latestVersion"]
+        if not re.fullmatch(r"\d+(\.\d+)*", nieuwst):  # een voorlopige versie telt niet als nieuwer
+            nieuwst = None
+    except Exception:
+        nieuwst = None
+    item("Robolectric (tests)", ROBOLECTRIC[0], huidig, nieuwst, opmerking="Bijwerken: zie tests/android/LEESMIJ.md.")
 
     # Lokaal voorlezen. Alleen Ants TAR/BZip2-codecs; geen bouwtaken of ZIP-schrijver in de app.
     huidig = lees(*ANT)

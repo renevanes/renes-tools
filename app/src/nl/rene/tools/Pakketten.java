@@ -544,7 +544,7 @@ final class Pakketten {
         else b = new JSONObject(b.toString());
         Signalen.bewaarBron(c, b.put("aan", aan));
         if (nieuw) { JSONObject n = signalenBron(c); if (n != null) SignalenScan.scan(c, n.optString("id"), false, false, false); }
-        try { SignalenJob.schedule(c); } catch (Throwable ignored) { }
+        try { SignalenJob.schedule(c); } catch (Throwable e) { App.misLog(c, "PAKKET", "controle plannen", e); }
     }
 
     /** Na het bijwerken: nieuwe momenten meteen naar Signalen en melden (als de bron aan staat). */

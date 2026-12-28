@@ -146,7 +146,7 @@ final class ReisConcept {
 
     private static void zetTermijn(Context c, int dagen) {
         if (dagen == termijn(c)) return;
-        try { File d = map(c); if (d.isDirectory() || d.mkdirs()) TekstBestand.schrijf(new File(d, "termijn"), String.valueOf(dagen), false); } catch (Throwable ignored) { }
+        try { File d = map(c); if (d.isDirectory() || d.mkdirs()) TekstBestand.schrijf(new File(d, "termijn"), String.valueOf(dagen), false); } catch (Throwable e) { App.misLog(c, "REISVERZOEK", "bewaartermijn van concepten", e); }
     }
 
     /** Verlopen (ouder dan dagen, of de klok staat ver terug)? */

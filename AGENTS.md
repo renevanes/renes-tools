@@ -167,7 +167,7 @@ ruime tijdslimiet; lees daarna het logbestand na in plaats van te gokken.
    `./tests/cloudsessie/voorbereiden.sh` (weigert de proxy Maven Central, dan probeert `setup-tools.sh` het ±10 minuten).
 4. **Bouwen:** een testsleutel in `keys/` (zie `CONTRIBUTING.md`; nooit committen) en `./build.sh`; stopt die vóór javac
    omdat een download geweigerd werd, dan `./tests/cloudsessie/java-bouwen.sh`. Daarna `git checkout -- update`.
-5. **Testen:** `./tests/run-jvm.sh`, `python3 tools/check-bridge.py`, `node tools/taal.js --ontbrekend` (nieuwe teksten in
+5. **Testen:** `./tests/run-jvm.sh`, `./tests/run-android.sh` (nagebootste telefoon), `python3 tools/check-bridge.py`, `node tools/taal.js --ontbrekend` (nieuwe teksten in
    `en.json`, gesorteerd) en `./tests/run-ui.sh` (draait ook de manifest- en adrescontrole). Een mislukte test eerst los
    opnieuw (`./tests/ui-een.sh naam`). Nieuwe functie = nieuwe tests (zie "Bouwen en testen").
 6. **Onafhankelijke review:** een tweede agent die de wijziging niet schreef, met de lijst van gewijzigde bestanden, de

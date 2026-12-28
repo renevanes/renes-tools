@@ -1,5 +1,5 @@
 # Bouwen en testen
-<!-- modules:  | paden: build.sh setup-tools.sh tests/run-*.sh tests/telefoon/* tests/cloudsessie/* .github/workflows/* tools/*.sh -->
+<!-- modules:  | paden: build.sh setup-tools.sh tests/run-*.sh tests/android/* tests/telefoon/* tests/cloudsessie/* .github/workflows/* tools/*.sh -->
 
 Eenmalig: `./setup-tools.sh` (Android-gereedschap in `$TOOLS`, standaard `/home/claude/toolchain`; zet `TOOLS` als je
 het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (CI gebruikt 26) met `npm ci && npx playwright install chromium`.
@@ -15,6 +15,9 @@ het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (C
   `./build.sh` nodig (die ondertekent `update/update.json` met je testsleutel). De tests draaien naast elkaar (`JVM_JOBS`,
   standaard het aantal kernen; elke test een eigen JVM): een nieuwe test schrijft dus alleen eigen bestanden (eigen naam
   in `build/`) en houdt tijdgrenzen ruim (seconden).
+- `./tests/run-android.sh` — tests op een nagebootste telefoon (Robolectric, ±25 s): backup, terugzetten, stamgegevens en
+  andere code met een `Context`. Eén test: `./tests/run-android.sh ArchiefTest`. Eerste keer ±400 MB downloaden (vastgezet in
+  `tests/android/deps.py`). Uitleg en grenzen: `tests/android/LEESMIJ.md`. Op GitHub een eigen taak in Bouwen en testen.
 - `./tests/run-ui.sh` — alle interfacetests (Playwright, licht en donker), veel tegelijk (`UI_JOBS`, standaard 3 per
   processorkern, max 12: de tests wachten vooral; ±4 min op 4 kernen), de langste eerst (`tests/ui/duur.txt`; na een
   flinke verandering bijwerken met `tools/ui-duur-uit-ci.sh <run-id>`: de tijden van een volledige run op GitHub, die elk deel

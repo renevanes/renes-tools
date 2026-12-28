@@ -510,7 +510,7 @@ final class Facturen {
 
     static void bewaarToestand(Context c, JSONObject t) {
         synchronized (LOCK) {
-            try { JsonFileStore.write(toestandFile(c), t.toString(), x -> new JSONObject(x)); } catch (Exception ignored) { }
+            try { JsonFileStore.write(toestandFile(c), t.toString(), x -> new JSONObject(x)); } catch (Exception e) { App.misLog(c, "FACTUREN", "toestand bewaren", e); }
         }
     }
 
@@ -548,7 +548,7 @@ final class Facturen {
                 for (Iterator<String> it = wijziging.keys(); it.hasNext(); ) { String k = it.next(); t.put(k, wijziging.get(k)); }
                 all.put(id, t);
                 bewaarToestand(c, all);
-            } catch (Exception ignored) { }
+            } catch (Exception e) { App.misLog(c, "FACTUREN", "toestand bewaren", e); }
         }
     }
 

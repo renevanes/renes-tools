@@ -305,7 +305,7 @@ final class ToilettenOsm {
                 for (Iterator<String> it = g.keys(); it.hasNext(); ) { String k = it.next(); if (nieuw.has(k)) nieuw.put(k, g.get(k)); }
                 bewaarGedeeld(c, nieuw);
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable e) { App.misLog(c, "TOILET", "gedeelde plekken bewaren", e); }
     }
 
     static boolean vergeet(Context c, String sleutel) throws Exception {

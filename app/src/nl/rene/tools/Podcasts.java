@@ -596,7 +596,7 @@ final class Podcasts {
             try { Thread.sleep(1500); } catch (InterruptedException ignored) { } // wijzigingen even verzamelen
             String snap;
             synchronized (PROG) { progDirty = false; snap = progCache == null ? null : progCache.toString(); }
-            if (snap != null) try { TekstBestand.schrijf(progressFile(app), snap, false); } catch (Exception ignored) { }
+            if (snap != null) try { TekstBestand.schrijf(progressFile(app), snap, false); } catch (Exception e) { App.misLog(app, "PODCAST", "voortgang bewaren", e); }
         });
     }
 
@@ -667,7 +667,7 @@ final class Podcasts {
     }
 
     private static synchronized void saveQueue(Context c, JSONArray a) {
-        try { TekstBestand.schrijf(queueFile(c), a.toString(), false); } catch (Exception ignored) { }
+        try { TekstBestand.schrijf(queueFile(c), a.toString(), false); } catch (Exception e) { App.misLog(c, "PODCAST", "afspeelrij bewaren", e); }
     }
 
     private static String keyOf(JSONObject r) { JSONObject e = r == null ? null : r.optJSONObject("ep"); return e == null ? "" : e.optString("key"); }

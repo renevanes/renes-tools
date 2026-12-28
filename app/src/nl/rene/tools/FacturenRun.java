@@ -711,7 +711,7 @@ final class FacturenRun {
             }
             voortgang = uit.optString("msg");
             if (klaar != null) { try { klaar.klaar(uit); } catch (Throwable ignored) { } }
-            if (!klaarAuto) { try { FacturenJob.schedule(c); } catch (Throwable ignored) { } } // met de hand: planning bijwerken (de taak doet dat zelf)
+            if (!klaarAuto) { try { FacturenJob.schedule(c); } catch (Throwable e) { App.misLog(c, "FACTUREN", "ophalen plannen", e); } } // met de hand: planning bijwerken (de taak doet dat zelf)
         }, "facturen-bewaren").start();
     }
 

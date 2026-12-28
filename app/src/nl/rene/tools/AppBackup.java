@@ -342,7 +342,7 @@ final class AppBackup {
     static void exportKluis(Context c, Secure.Zip zip, AppData.Manifest m) throws Exception {
         JSONArray l;
         try { l = Kluis.list(c); }
-        catch (Exception e) { m.skipped.add(new String[]{"kluis", "kluis niet te lezen"}); return; }
+        catch (Exception e) { m.skipped.add(new String[]{"kluis", KLUIS_ONLEESBAAR}); return; }
         if (l.length() == 0) return;
         JSONArray ok = new JSONArray();
         for (int i = 0; i < l.length(); i++) {
@@ -763,7 +763,7 @@ final class AppBackup {
             // Kluis: niet te lezen bij het maken → de huidige houden; deels → samenvoegen met de huidige
             boolean kluisAll = false, kluisSome = hasKluisBroken(m);
             for (String[] sk : m.skipped) {
-                if ("kluis".equals(sk[0])) kluisAll = true;
+                if (kluisOnleesbaar(sk)) kluisAll = true;
                 if (sk[0].startsWith("kluis:")) kluisSome = true;
             }
             s.kluisMode = kluisAll ? KLUIS_KEEP : kluisSome ? KLUIS_MERGE : KLUIS_REPLACE;
@@ -797,6 +797,14 @@ final class AppBackup {
         } catch (Exception ignored) { }
     }
 
+    static final String KLUIS_ONLEESBAAR = "kluis niet te lezen";
+
+    /**
+     * Was de hele kluis bij het maken niet te lezen? Let op de reden, niet alleen op de naam: elke backup noemt ook de map
+     * "kluis" als overgeslagen, omdat die apart (ontsleuteld) meegaat. Zonder dat verschil kwam de kluis nooit terug.
+     */
+    static boolean kluisOnleesbaar(String[] sk) { return "kluis".equals(sk[0]) && KLUIS_ONLEESBAAR.equals(sk[1]); }
+
     static boolean hasKluisBroken(AppData.Manifest m) {
         for (String b : m.broken) if (b.startsWith(AppData.KLUIS_DIR + "/")) return true;
         return false;
@@ -810,7 +818,7 @@ final class AppBackup {
             String k = sk[0], text;
             if (k.startsWith("gebruik-foto/")) { photos++; continue; } // samen geteld, hieronder
             if (k.startsWith("groot:")) { groot++; continue; }
-            if ("kluis".equals(k)) text = "de kluis (niet te lezen bij het maken): je huidige kluis blijft";
+            if (kluisOnleesbaar(sk)) text = "de kluis (niet te lezen bij het maken): je huidige kluis blijft";
             else if (k.startsWith("kluis:")) text = "een deel van de kluis (niet te lezen bij het maken): je huidige documenten blijven erbij";
             else if ("meldingen".equals(k)) text = "de meldingsgeschiedenis (" + sk[1].toLowerCase(java.util.Locale.ROOT) + "): de huidige blijft";
             else if ("sleep-geluid".equals(k)) text = "het geluid van Slaappraat (Slaappraat met geluid stond uit)";

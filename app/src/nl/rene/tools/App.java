@@ -217,6 +217,17 @@ public class App extends Application {
         Logboek.plan(c, kind, text); // als Rene het logboek laat meesturen: over een paar minuten (opgeschoond) naar zijn privé repository
     }
 
+    private static final java.util.Set<String> GEMIST = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    /**
+     * Iets bewaren of plannen lukte niet en de app gaat gewoon door: één regel per soort (tot de app opnieuw start), zodat
+     * het niet ongemerkt blijft. wat = vaste woorden; van de fout alleen de soort (een melding kan een pad of naam bevatten).
+     */
+    static void misLog(Context c, String kind, String wat, Throwable e) {
+        String m = String.valueOf(e.getMessage()), waarom = m.contains("ENOSPC") ? "geen ruimte" : e.getClass().getSimpleName();
+        if (GEMIST.add(kind + "/" + wat + "/" + waarom)) log(c, kind, wat + " lukt niet: " + waarom);
+    }
+
     /** Het rapport om te delen: toestel, versie en het logboek. */
     static String report(Context c) {
         String log;
