@@ -16,9 +16,11 @@
   ],
   "java": [
     "ReisBridge",
+    "ReisHaak",
     "ReisConcept",
     "ReisVerzoek"
   ],
+  "haak": "ReisHaak",
   "brug": ["ReisBridge"],
   "play": false
 }

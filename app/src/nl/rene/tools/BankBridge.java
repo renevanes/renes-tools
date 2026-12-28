@@ -1,12 +1,11 @@
 package nl.rene.tools;
 
-import nl.rene.kern.Lock;
-
 import nl.rene.kern.Doorwerken;
+import nl.rene.kern.Lock;
+import nl.rene.kern.Taal;
 import nl.rene.kern.Voortgang;
 
-import nl.rene.kern.Taal;
-
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -26,6 +25,8 @@ import java.util.List;
 public class BankBridge extends BrugDeel {
 
     static final int REQ_BANK = 47;
+    /** De gekozen afschriften na het inlezen verwijderen. */
+    private volatile boolean wisNaLezen;
 
     BankBridge(MainActivity act) { super(act); }
 
@@ -147,7 +148,7 @@ public class BankBridge extends BrugDeel {
     /** Afschriften kiezen (meerdere tegelijk). wis = de gekozen bestanden na het inlezen verwijderen. Antwoord via onBankImport. */
     @JavascriptInterface public void bankImport(boolean wis) {
         if (!a.bankOk()) { a.js("onBankImport", "{\"error\":\"Bankzaken is op slot\"}"); return; }
-        a.bankWis = wis;
+        wisNaLezen = wis;
         a.h.post(() -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
@@ -298,5 +299,18 @@ public class BankBridge extends BrugDeel {
         @Override public synchronized void done(JSONObject info) { flush(); a.js("onBankAiDone", info.toString()); }
         @Override public synchronized void error(String msg) { flush(); a.js("onBankAiError", q(msg)); }
         @Override public void memory(JSONObject o) { }
+    }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_BANK) return false;
+        Bank.picking = false;
+        java.util.List<Uri> us = new java.util.ArrayList<>();
+        if (res == Activity.RESULT_OK && data != null) {
+            if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount() && i < 50; i++) us.add(data.getClipData().getItemAt(i).getUri());
+            else if (data.getData() != null) us.add(data.getData());
+        }
+        if (us.isEmpty()) { a.js("onBankImport", "{\"cancelled\":true}"); return true; }
+        onPicked(a, us, wisNaLezen);
+        return true;
     }
 }

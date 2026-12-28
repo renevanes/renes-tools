@@ -245,6 +245,14 @@ def bruggen(mods, bronnen):
         for los in re.findall(r'\bclass\s+(\w+)\s+extends\s+BrugDeel\b', zonder_commentaar_en_tekst(b)):
             if (n if los == n else f'{n}.{los}') not in genoemd:
                 fout.append(f'{n}: {los} breidt BrugDeel uit maar staat in geen moduleblad bij brug (dan ziet de interface hem niet)')
+    # één antwoord hoort bij één deel: de codes van kiezers en toestemmingen (startActivityForResult, requestPermissions) zijn uniek
+    codes = {}
+    for n in sorted({k.split('.')[0] for k in genoemd} | {'MainActivity', 'Rechten', 'MasterPhotos', 'MasterContacts'}):
+        for regel in re.findall(r'\bstatic\s+final\s+int\s+([^;]+);', zonder_commentaar_en_tekst(bronnen.get(n, ''))):
+            for naam, code in re.findall(r'\b(REQ_\w+|REQUEST|PERMISSION)\s*=\s*(\d+)', regel):
+                if code in codes:
+                    fout.append(f'code {code} staat bij {codes[code]} en bij {n}.{naam}: dan krijgt het verkeerde deel het antwoord')
+                codes[code] = f'{n}.{naam}'
     if not fout:
         try:
             namen = {}
@@ -365,6 +373,11 @@ def zelftest():
     moet(any('kan niet over de brug' in f for f in bruggen(bk, {**bron, 'RadioBridge': deel.replace('int b', 'Object b')})), 'een soort die niet over de brug kan valt niet op')
     moet(any('niet elke' in f for f in bruggen(bk, {**bron, 'RadioBridge': deel.replace('public String radioState', 'String radioState')})),
          'een brugfunctie die niet public is valt niet op')
+    dub = [bk[0], bk[1], {**bk[2], 'brug': ['PlayerBridge']}]
+    pb = 'public class PlayerBridge extends BrugDeel { private static final int MAX = 3, REQ_B = %d; @JavascriptInterface public void speel() { } }'
+    rb = deel.replace('{ @', '{ static final int REQ_A = 7; @', 1)
+    moet(any('code 7 staat bij' in f for f in bruggen(dub, {**bb, 'RadioBridge': rb, 'PlayerBridge': pb % 7})), 'twee delen met dezelfde code vallen niet op')
+    moet(bruggen(dub, {**bb, 'RadioBridge': rb, 'PlayerBridge': pb % 8}) == [], 'verschillende codes falen')
     print('✓ zelftest modulebladen')
 
 

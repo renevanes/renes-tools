@@ -62,6 +62,7 @@
     "script/92-toepassingen.js"
   ],
   "java": [
+    "InstellingenBridge",
     "HoofdBridge",
     "MeldenBridge",
     "SlotBridge",
@@ -95,7 +96,6 @@
     "SettingsBackup",
     "WsModel",
     "WsStore",
-    "FeatureBridge",
     "DoorwerkDienst",
     "Bron",
     "GithubStatus",
@@ -130,6 +130,6 @@
     "GevoeligDoorgeven",
     "SiteVenster"
   ],
-  "brug": ["HoofdBridge", "MeldenBridge", "SlotBridge", "FeatureBridge"],
+  "brug": ["InstellingenBridge", "HoofdBridge", "MeldenBridge", "SlotBridge"],
   "play": true
 }

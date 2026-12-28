@@ -100,4 +100,12 @@ public class FotoBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void fotoWis() { new Thread(App.veilig(() -> wis(ctx)), "foto-wissen").start(); }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_FOTO) return false;
+        opGekozen(a, gekozen(res, data));
+        return true;
+    }
+
+    @Override int kiezer(String naam) { return "foto".equals(naam) ? REQ_FOTO : -1; }
 }

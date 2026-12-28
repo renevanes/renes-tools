@@ -2,8 +2,10 @@ package nl.rene.tools;
 
 import nl.rene.kern.Doorwerken;
 import nl.rene.kern.Taal;
+import nl.rene.kern.Voortgang;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -17,6 +19,12 @@ import org.json.JSONObject;
 /** Brugfuncties voor Backups en terugzetten ({@link BrugDeel}). */
 public class BackupBridge extends BrugDeel {
     BackupBridge(MainActivity act) { super(act); }
+
+    private static final int REQ_IMPORT = 24, REQ_HERSTEL_TREE = 44;
+    /** Wat er met het gekozen bestand moet gebeuren (restorePick, of "archive"), en het gekozen versleutelde archief. */
+    private volatile String importKind;
+    private volatile Uri pendingArchive;
+
 
     @JavascriptInterface public String backupCheckLast() { return Care.prefs(ctx).getString("check", "{}"); }
     @JavascriptInterface public void backupCheckRun() {
@@ -106,16 +114,16 @@ public class BackupBridge extends BrugDeel {
 
     /** Versleutelde backup openen: eerst kiezen (onArchivePicked), dan openen met of zonder wachtwoord (onArchive). */
     @JavascriptInterface public void archivePick() {
-        a.importKind = "archive";
+        importKind = "archive";
         a.h.post(() -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-            try { a.startActivityForResult(i, MainActivity.REQ_IMPORT); }
+            try { a.startActivityForResult(i, REQ_IMPORT); }
             catch (ActivityNotFoundException e) { Toast.makeText(a, Taal.tx(a, "Bestandskiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
         });
     }
 
     @JavascriptInterface public void archiveOpen(String pw) {
-        final Uri u = a.pendingArchive;
+        final Uri u = pendingArchive;
         new Thread(Doorwerken.door("archive", App.veilig(() -> {
             String r;
             try { r = Secure.open(ctx, u, pw).toString(); }
@@ -138,7 +146,7 @@ public class BackupBridge extends BrugDeel {
             catch (OutOfMemoryError e) { r = "{\"error\":\"Dit onderdeel is te groot voor deze telefoon\"}"; }
             catch (Exception e) { r = errJson(e); }
             catch (Throwable e) { r = "{\"error\":\"Terugzetten mislukt\"}"; }
-            finally { Secure.forget(); a.pendingArchive = null; } // sleutel niet langer in het geheugen dan nodig
+            finally { Secure.forget(); pendingArchive = null; } // sleutel niet langer in het geheugen dan nodig
             a.js("onRestorePreview", r);
         }), "archive-restore").start();
     }
@@ -151,13 +159,13 @@ public class BackupBridge extends BrugDeel {
                 r = Secure.ontbrak == 0 ? "ok:" + n : Taal.fill(Taal.t(ctx, "{n} bestanden uitgepakt naar Uitgepakt/; {m} grote bestanden ontbraken of waren beschadigd"), "n", n, "m", Secure.ontbrak);
             }
             catch (Exception e) { r = e.getMessage() != null ? e.getMessage() : "Uitpakken mislukt"; App.log(ctx, "SECURE", "uitpakken: " + e); }
-            finally { Secure.forget(); a.pendingArchive = null; }
+            finally { Secure.forget(); pendingArchive = null; }
             a.js("onArchiveUnpacked", JSONObject.quote(r));
         })), "archive-unpack").start();
     }
 
     @JavascriptInterface public void archiveClose() {
-        Secure.forget(); a.pendingArchive = null;
+        Secure.forget(); pendingArchive = null;
         new Thread(() -> { try { AiSleepBackup.cancelStaged(ctx); } catch (Throwable ignored) { } }, "archive-close").start();
     }
 
@@ -184,7 +192,7 @@ public class BackupBridge extends BrugDeel {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-            try { a.startActivityForResult(i, MainActivity.REQ_HERSTEL_TREE); }
+            try { a.startActivityForResult(i, REQ_HERSTEL_TREE); }
             catch (ActivityNotFoundException e) { Toast.makeText(a, Taal.tx(a, "Mappenkiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
         });
     }
@@ -262,7 +270,7 @@ public class BackupBridge extends BrugDeel {
     @JavascriptInterface public void herstelOldArchive(String name, String pw) {
         new Thread(() -> {
             String r;
-            try { Uri u = Herstel.archiveUri(ctx, name); a.pendingArchive = u; r = Secure.open(ctx, u, pw).toString(); }
+            try { Uri u = Herstel.archiveUri(ctx, name); pendingArchive = u; r = Secure.open(ctx, u, pw).toString(); }
             catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(AppData.safeMsg(e, "Openen mislukt: de backup is niet te lezen")) + "}"; }
             a.js("onArchive", r);
         }, "herstel-old").start();
@@ -344,13 +352,13 @@ public class BackupBridge extends BrugDeel {
     /** Kies een backupbestand om terug te zetten (contacts = vCard, notes = notities.json). */
     @JavascriptInterface public void restorePick(String kind) {
         if (!java.util.Arrays.asList("contacts", "notes", "launcher", "settings", "tooldata", "transcripts", "music", "route", "ai", "sleep", "checkin").contains(kind)) return;
-        a.importKind = kind;
+        importKind = kind;
         a.h.post(() -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             if ("contacts".equals(kind)) i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/x-vcard", "text/vcard", "text/directory", "application/octet-stream", "text/plain"});
             else if ("route".equals(kind)) i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/gpx+xml", "application/xml", "text/xml", "application/octet-stream"});
             else i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "application/octet-stream", "text/plain"});
-            try { a.startActivityForResult(i, MainActivity.REQ_IMPORT); }
+            try { a.startActivityForResult(i, REQ_IMPORT); }
             catch (ActivityNotFoundException e) { Toast.makeText(a, Taal.tx(a, "Bestandskiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
         });
     }
@@ -374,5 +382,34 @@ public class BackupBridge extends BrugDeel {
             a.js("onRestoreDone", JSONObject.quote(r));
         }), "restore").start();
         return "";
+    }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req == REQ_HERSTEL_TREE) {
+            DoelMap.gekozen(a, gekozen(res, data));
+            a.js("onHerstelFolder", "");
+            return true;
+        }
+        if (req == REQ_IMPORT) {
+            final String kind = importKind;
+            if (res != Activity.RESULT_OK || data == null || data.getData() == null || kind == null) return true;
+            final Uri u = data.getData();
+            if ("archive".equals(kind)) { pendingArchive = u; Secure.forget(); a.js("onArchivePicked", ""); return true; }
+            new Thread(Doorwerken.door("restore-preview", () -> {
+                String r;
+                try (Voortgang v = Voortgang.van(a, "terugzetten", 1)) {
+                    if (HerstelLos.BUSY.get()) throw new Exception("Er wordt al teruggezet; even geduld");
+                    v.stap("verwerken", 0, 0);
+                    r = Restore.preview(ctx, kind, u).toString();
+                }
+                catch (Throwable e) {
+                    try { r = new JSONObject().put("error", e.getMessage() == null ? "Bestand niet te lezen" : e.getMessage()).toString(); }
+                    catch (Exception e2) { r = "{\"error\":\"Bestand niet te lezen\"}"; }
+                }
+                a.js("onRestorePreview", r);
+            }), "restore-preview").start();
+            return true;
+        }
+        return false;
     }
 }

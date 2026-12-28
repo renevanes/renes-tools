@@ -86,9 +86,10 @@ def alles(mdir=os.path.join(ROOT, 'modules'), lees=None):
 
 
 def java(lijst):
-    velden, maak, doe = [], [], []
+    velden, maak, doe, namen = [], [], [], []
     for mod, k, fs in lijst:
         v = 'd' + k.replace('.', '')
+        namen.append(v)
         velden.append(f'    private final {k} {v};')
         maak.append(f'        {v} = new {k}(a);')
         doe.append(f'\n    // {mod}: {k}')
@@ -99,7 +100,9 @@ def java(lijst):
     return '\n'.join([
         'package nl.rene.tools;', '', 'import android.webkit.JavascriptInterface;', '',
         '/** Gemaakt door tools/modules-brug.py uit de modulebladen (veld "brug"); niet met de hand bewerken. */',
-        'public final class ModuleBrug {', *velden, '', '    ModuleBrug(MainActivity a) {', *maak, '    }', *doe, '}', ''])
+        'public final class ModuleBrug {', *velden, '', '    ModuleBrug(MainActivity a) {', *maak, '    }', '',
+        '    /** Alle delen, voor de uitkomst van een kiezer of toestemming (BrugDeel.resultaat); niet voor de interface. */',
+        f'    BrugDeel[] delen() {{ return new BrugDeel[]{{{", ".join(namen)}}}; }}', *doe, '}', ''])
 
 
 if __name__ == '__main__':

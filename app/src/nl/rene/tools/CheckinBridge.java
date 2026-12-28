@@ -1,11 +1,12 @@
 package nl.rene.tools;
 
 import nl.rene.kern.Doorwerken;
-import nl.rene.kern.Taal;
 import nl.rene.kern.Regio;
+import nl.rene.kern.Taal;
+
+import android.content.Context;
 import android.content.Intent;
-import org.json.JSONArray;
-import java.nio.charset.StandardCharsets;
+import android.net.Uri;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
@@ -17,6 +18,11 @@ import org.json.JSONObject;
 public class CheckinBridge extends BrugDeel {
 
     CheckinBridge(MainActivity act) { super(act); }
+
+    private static final int REQ_CHECKIN_SAVE = 78;
+    /** Exporteren: het bestand dat op de gekozen plek wacht, en het aantal regels. */
+    private byte[] klaar;
+    private int klaarN;
 
     private static String errJson(Throwable e) { return CheckinStore.err(e.getMessage() != null ? e.getMessage() : "Dat lukt niet").toString(); }
 
@@ -105,11 +111,31 @@ public class CheckinBridge extends BrugDeel {
                 final Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv")
                         .putExtra(Intent.EXTRA_TITLE, "check-in-" + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()) + ".csv");
                 a.h.post(() -> {
-                    a.checkinKlaar = csv; a.checkinAantal = n;
-                    try { a.startActivityForResult(i, MainActivity.REQ_CHECKIN_SAVE); }
-                    catch (Exception e) { a.checkinKlaar = null; a.js("onCheckinExport", CheckinStore.err(Taal.tx(ctx, Taal.T("Bestandskiezer niet beschikbaar"))).toString()); }
+                    klaar = csv; klaarN = n;
+                    try { a.startActivityForResult(i, REQ_CHECKIN_SAVE); }
+                    catch (Exception e) { klaar = null; a.js("onCheckinExport", CheckinStore.err(Taal.tx(ctx, Taal.T("Bestandskiezer niet beschikbaar"))).toString()); }
                 });
             } catch (Throwable e) { App.log(ctx, "CHECKIN", "csv maken: " + e.getClass().getSimpleName()); a.js("onCheckinExport", CheckinStore.err(Taal.tx(ctx, Taal.T("Exporteren lukt niet"))).toString()); }
         }), "checkin-csv-maak").start();
+    }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_CHECKIN_SAVE) return false;
+        final byte[] csv = klaar; final int n = klaarN; klaar = null;
+        final Uri u = gekozen(res, data);
+        final Context c = ctx;
+        if (u == null) return true; // kiezer weggetikt
+        if (csv == null) { a.js("onCheckinExport", CheckinStore.err(Taal.tx(c, Taal.T("Dat lukte niet. Probeer het nog een keer."))).toString()); return true; }
+        new Thread(() -> {
+            String r;
+            try (java.io.OutputStream out = c.getContentResolver().openOutputStream(u, "wt")) {
+                if (out == null) throw new java.io.IOException("geen uitvoer");
+                out.write(csv); out.flush();
+                App.log(c, "CHECKIN", "csv: " + n);
+                r = "{\"n\":" + n + "}";
+            } catch (Throwable e) { App.log(c, "CHECKIN", "csv mislukt: " + e.getClass().getSimpleName()); r = CheckinStore.err(Taal.tx(c, Taal.T("Opslaan lukt niet"))).toString(); }
+            a.js("onCheckinExport", r);
+        }, "checkin-csv").start();
+        return true;
     }
 }

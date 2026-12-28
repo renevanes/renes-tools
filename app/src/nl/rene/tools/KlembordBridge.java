@@ -508,4 +508,8 @@ public class KlembordBridge extends BrugDeel {
             cm.clearPrimaryClip();
         } catch (Exception ignored) { /* klembord niet bereikbaar */ }
     }
+
+    @Override void toestemming(int req, boolean ja) {
+        if (req == REQ_CAM) camera("onKlembordCamera", ja);
+    }
 }

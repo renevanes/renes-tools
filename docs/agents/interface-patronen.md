@@ -50,7 +50,7 @@ Gedeelde onderdelen (werking in `kern/web/werking.css` met kleuren uit `kern/web
   zet Java klaar voor één kiezer van dat venster (`bronVolgende(json, kiezer)`, `Bron.java`) en precies die kiezer krijgt dan
   een content-uri (`PdfProvider` b/, onraadbaar token, 2 minuten; een kluisdocument wordt pas bij het openen helemaal ontsleuteld
   en het pad meteen gewist, nooit leesbaar op schijf) in plaats van de kiezer van Android (`MainActivity.startActivityForResult`), dus de
-  tool verwerkt het als elk gekozen bestand. Nieuwe kiezer = een naam in `MainActivity.bronReq` en `kiezer` in `bronKies`
+  tool verwerkt het als elk gekozen bestand. Nieuwe kiezer = een naam in `kiezer` van het brugdeel (`BrugDeel.kiezer`) en `kiezer` in `bronKies`
   (ook bij Stamgegevens: kaartfoto's en ID-bewijs uit een document, `cmBron`; en de handtekening. Niet bij Bankzaken of back-ups). Iets eigens voor de kluis
   (een nieuwe versie bewerken, bekijken in de viewer van de kluis): `eigen: { kluis: doc => … }`. Test: `tests/ui/bron.test.js`, `BronTest`.
 - **Wachten: altijd zichtbaar waarom.** Moet Rene langer dan een tel wachten, dan ziet hij wat er gebeurt, niet alleen een

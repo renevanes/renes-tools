@@ -4,10 +4,7 @@ import nl.rene.kern.Taal;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.provider.ContactsContract;
 import android.webkit.JavascriptInterface;
 import android.widget.Toast;
 
@@ -16,6 +13,8 @@ import org.json.JSONObject;
 /** Brugfuncties voor Contacten ({@link BrugDeel}). */
 public class ContactsBridge extends BrugDeel {
     ContactsBridge(MainActivity act) { super(act); }
+
+    private static final int REQ_CONTACTS_RW = 19;
 
     // ----- Contacten -----
 
@@ -35,7 +34,7 @@ public class ContactsBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void contactsRequestPermission() {
-        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS}, MainActivity.REQ_CONTACTS_RW));
+        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS}, REQ_CONTACTS_RW));
     }
 
     /** Legt een nieuwe versie vast als er iets veranderd is; geeft het versienummer of 0. */
@@ -109,4 +108,6 @@ public class ContactsBridge extends BrugDeel {
             }
         });
     }
+
+    @Override void toestemming(int req, boolean ja) { if (req == REQ_CONTACTS_RW) a.js("onContactsChanged", ""); }
 }

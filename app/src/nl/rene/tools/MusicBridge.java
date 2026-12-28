@@ -10,6 +10,8 @@ import org.json.JSONObject;
 public class MusicBridge extends BrugDeel {
     MusicBridge(MainActivity act) { super(act); }
 
+    private static final int REQ_MIC = 22;
+
     // ----- Muziek herkennen -----
 
 
@@ -19,7 +21,7 @@ public class MusicBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void musicRequestMic() {
-        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MainActivity.REQ_MIC));
+        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC));
     }
 
     @JavascriptInterface public void musicSetToken(String t) {
@@ -53,4 +55,21 @@ public class MusicBridge extends BrugDeel {
     @JavascriptInterface public void musicDelete(String t) {
         try { Music.deleteHistory(ctx, Long.parseLong(t)); } catch (Exception ignored) { }
     }
+
+    @JavascriptInterface public String musicSaveFromRadio(String artist, String title, String station) {
+        try {
+            if (title == null || title.trim().isEmpty()) return "leeg";
+            org.json.JSONArray h = Music.history(ctx);
+            for (int i = 0; i < Math.min(h.length(), 20); i++) {
+                JSONObject r = h.getJSONObject(i);
+                if (r.optString("title").equalsIgnoreCase(title.trim()) && r.optString("artist").equalsIgnoreCase(artist == null ? "" : artist.trim())
+                        && System.currentTimeMillis() - r.optLong("t") < 3 * 60 * 60_000L) return "dubbel";
+            }
+            Music.addHistory(ctx, new JSONObject().put("t", System.currentTimeMillis()).put("artist", artist == null ? "" : artist.trim())
+                    .put("title", title.trim()).put("source", "radio").put("station", station == null ? "" : station));
+            return "";
+        } catch (Exception e) { return "Bewaren lukt niet"; }
+    }
+
+    @Override void toestemming(int req, boolean ja) { if (req == REQ_MIC) a.js("onMusicChanged", ""); }
 }

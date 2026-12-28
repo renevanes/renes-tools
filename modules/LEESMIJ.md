@@ -76,6 +76,8 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
 - Fase 2 (nu): de brug als register. Elk brugdeel is een eigen klasse (`BrugDeel`) in plaats van een keten van 31 klassen die
   elkaar uitbreidden; `tools/modules-brug.py` maakt er `ModuleBrug` van. `MainActivity` heeft geen eigen brug meer: elke functie staat
   bij haar module (basis: `HoofdBridge`, `SlotBridge`, `MeldenBridge`). Toestemmingen en instellingen van Android die meer delen nodig
-  hebben staan in `Rechten`. Nog te doen: wat in `FeatureBridge` van een toepassing is, en `onActivityResult`.
+  hebben staan in `Rechten`. Kiest Rene een bestand of map,
+  of antwoordt hij op een toestemming, dan krijgt het brugdeel dat het vroeg de uitkomst (`BrugDeel.resultaat`, `toestemming`,
+  `kiezer`); `MainActivity` geeft hem alleen door. Elke code (`REQ_…`) is uniek; `controle.py` kijkt dat na.
 - Fase 3: de interface per module als ondertekend pakketje, meegeleverd en bij te werken via een release.
 - Fase 4: een proef met losse code (taalmodel). Fase 5: het modulesysteem naar de kern.

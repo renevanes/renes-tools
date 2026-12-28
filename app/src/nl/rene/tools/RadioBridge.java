@@ -122,4 +122,12 @@ public class RadioBridge extends BrugDeel {
         }
         return s;
     }
+
+    /** Nummer van de radio bewaren in Herkende muziek, zonder herkenning (kost geen AudD-tegoed). Geeft "" of "dubbel". */
+    @JavascriptInterface public void radioSaveClip(int seconds) {
+        new Thread(App.veilig(() -> { String r = RadioService.saveClip(ctx, Math.max(30, Math.min(seconds, 3 * 3600))); a.js("onRadioClip", JSONObject.quote(r)); }), "radio-clip").start();
+    }
+    @JavascriptInterface public void radioMoveFavTo(int from, int to) {
+        try { Radio.moveFavoriteTo(ctx, from, to); RadioWidget.refresh(ctx); } catch (Exception ignored) { }
+    }
 }

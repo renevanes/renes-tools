@@ -25,6 +25,9 @@
     "script/77-vergelijken.js"
   ],
   "java": [
+    "ToolPdfBridge",
+    "IdKopieBridge",
+    "VergelijkBridge",
     "IdCopy",
     "IdCopyPixels",
     "IdKopieMelding",
@@ -33,5 +36,6 @@
     "IdVelden",
     "FormConcept"
   ],
+  "brug": ["ToolPdfBridge", "IdKopieBridge", "VergelijkBridge"],
   "play": true
 }

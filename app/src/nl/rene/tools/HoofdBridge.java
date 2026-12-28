@@ -25,6 +25,8 @@ import org.json.JSONObject;
 public class HoofdBridge extends BrugDeel {
     HoofdBridge(MainActivity act) { super(act); }
 
+    private static final int REQ_NOTIF = 41;
+
     @JavascriptInterface public String version() {
         try {
             JSONObject o = new JSONObject();
@@ -76,10 +78,7 @@ public class HoofdBridge extends BrugDeel {
 
     @JavascriptInterface public void installUpdate() { Bijwerken.installeer(ctx); }
 
-    @JavascriptInterface public String permissions() { return a.permissionState(); }
-    @JavascriptInterface public void requestPermissions() { a.h.post(a::requestRedialPermissions); }
     @JavascriptInterface public void openAppSettings() { a.h.post(a::openAppSettings); }
-    @JavascriptInterface public void pickContact() { a.h.post(a::pickContact); }
 
     /** Material You: de kleuren die Android uit je achtergrond haalt, anders leeg. */
     @JavascriptInterface public String themeColors() {
@@ -143,7 +142,7 @@ public class HoofdBridge extends BrugDeel {
         a.h.post(() -> {
             if (!NotifCenter.permissionOk(ctx) && !ctx.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("notifAsked", false)) {
                 ctx.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("notifAsked", true).apply();
-                a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, MainActivity.REQ_NOTIF);
+                a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
             } else {
                 try { a.startActivity(NotifCenter.settingsIntent(ctx, "")); } catch (Exception e) { a.openAppSettings(); }
             }
@@ -299,5 +298,10 @@ public class HoofdBridge extends BrugDeel {
 
     @JavascriptInterface public String pendingOpen() {
         String p = a.pendingOpen; a.pendingOpen = null; return p == null ? "" : p;
+    }
+
+    @Override void toestemming(int req, boolean ja) {
+        if (req == REQ_NOTIF) a.js("onSettingsChanged", "");
+        if (req == Rechten.REQ_SETTINGS) a.js("onSettingsChanged", "\"\"");
     }
 }

@@ -153,4 +153,6 @@ public class ApparatenBridge extends BrugDeel {
             } catch (Throwable e) { a.openAppSettings(); }
         });
     }
+
+    @Override void toestemming(int req, boolean ja) { if (req == REQ_PERM) { ApparatenJob.ensure(a); a.js("onApChanged", ""); } }
 }

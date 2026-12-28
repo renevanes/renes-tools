@@ -12,6 +12,8 @@ import org.json.JSONObject;
 public class CallsBridge extends BrugDeel {
     CallsBridge(MainActivity act) { super(act); }
 
+    private static final int REQ_CALLS = 18;
+
     static volatile boolean callsBusy = false;
 
     // ----- Oproepen-backup -----
@@ -21,7 +23,7 @@ public class CallsBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void callsRequestPermission() {
-        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS}, MainActivity.REQ_CALLS));
+        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS}, REQ_CALLS));
     }
 
     @JavascriptInterface public String callsInfo() {
@@ -71,4 +73,6 @@ public class CallsBridge extends BrugDeel {
     @JavascriptInterface public String callsStatus() {
         return Calls.prefs(ctx).getString("status", "{\"running\":false}");
     }
+
+    @Override void toestemming(int req, boolean ja) { if (req == REQ_CALLS) a.js("onCallsChanged", ""); }
 }

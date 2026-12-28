@@ -17,6 +17,8 @@ import java.io.File;
 public class RecorderBridge extends BrugDeel {
     RecorderBridge(MainActivity act) { super(act); }
 
+    private static final int REQ_REC = 98;
+
     // ----- Handmatige microfoonopname -----
     @JavascriptInterface public String recorderState() { return CallRecordings.state(ctx); }
     @JavascriptInterface public void recorderCallAccessSettings() { Rechten.toegankelijkheid(a); }
@@ -26,7 +28,7 @@ public class RecorderBridge extends BrugDeel {
             permissions.add(Manifest.permission.RECORD_AUDIO);
             permissions.add(Manifest.permission.READ_PHONE_STATE);
             permissions.add(Manifest.permission.POST_NOTIFICATIONS);
-            a.requestPermissions(permissions.toArray(new String[0]), MainActivity.REQ_MIC);
+            a.requestPermissions(permissions.toArray(new String[0]), REQ_REC);
         });
     }
     @JavascriptInterface public String recorderSetAuto(boolean on) { return AutoCallRecording.setEnabled(ctx, on); }

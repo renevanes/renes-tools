@@ -1,16 +1,21 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Taal;
+
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.webkit.JavascriptInterface;
+import android.widget.Toast;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Brugfuncties voor de WhatsApp-backup ({@link BrugDeel}). */
 public class WaBridge extends BrugDeel {
     WaBridge(MainActivity act) { super(act); }
+
+    private static final int REQ_TREE = 13, REQ_CONTACTS = 15;
 
     // ----- WhatsApp backup -----
 
@@ -37,7 +42,7 @@ public class WaBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void waRequestFilesAccess() { a.h.post(a::requestFilesAccess); }
-    @JavascriptInterface public void waPickFolder() { if (!a.isSolo() || "backup".equals(a.solo)) a.h.post(a::pickBackupFolder); } // de backup-tool beheert zijn eigen map
+    @JavascriptInterface public void waPickFolder() { if (!a.isSolo() || "backup".equals(a.solo)) a.h.post(this::pickBackupFolder); } // de backup-tool beheert zijn eigen map
 
     @JavascriptInterface public void waScanSizes() {
         new Thread(() -> {
@@ -140,6 +145,23 @@ public class WaBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void waRequestContacts() {
-        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, MainActivity.REQ_CONTACTS));
+        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQ_CONTACTS));
     }
+
+    private void pickBackupFolder() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        try { a.startActivityForResult(i, REQ_TREE); }
+        catch (ActivityNotFoundException e) { Toast.makeText(a, Taal.tx(a, "Mappenkiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
+    }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_TREE) return false;
+        DoelMap.gekozen(a, gekozen(res, data));
+        a.js("onWaChanged", "");
+        return true;
+    }
+
+    @Override void toestemming(int req, boolean ja) { if (req == REQ_CONTACTS) a.js("onWaChanged", ""); }
 }

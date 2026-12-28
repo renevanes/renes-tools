@@ -12,7 +12,9 @@
     "script/35-mijn-auto.js"
   ],
   "java": [
+    "CarBridge",
     "Car"
   ],
+  "brug": ["CarBridge"],
   "play": false
 }

@@ -19,6 +19,8 @@ import java.io.File;
 public class TracksBridge extends BrugDeel {
     TracksBridge(MainActivity act) { super(act); }
 
+    private static final int REQ_LOCATION = 16;
+
     // ----- Mijn routes -----
 
     @JavascriptInterface public boolean trackHasPermission() {
@@ -32,7 +34,7 @@ public class TracksBridge extends BrugDeel {
             l.add(Manifest.permission.ACCESS_FINE_LOCATION);
             l.add(Manifest.permission.ACCESS_COARSE_LOCATION);
             l.add(Manifest.permission.POST_NOTIFICATIONS);
-            a.requestPermissions(l.toArray(new String[0]), MainActivity.REQ_LOCATION);
+            a.requestPermissions(l.toArray(new String[0]), REQ_LOCATION);
         });
     }
 

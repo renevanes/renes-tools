@@ -357,4 +357,12 @@ public class DocLezerBridge extends BrugDeel {
             } finally { bm.recycle(); }
         } catch (Throwable t) { return null; }
     }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_DOC) return false;
+        opGekozen(a, gekozen(res, data));
+        return true;
+    }
+
+    @Override int kiezer(String naam) { return "doclezer".equals(naam) ? REQ_DOC : -1; }
 }

@@ -1,13 +1,13 @@
 package nl.rene.tools;
 
 import nl.rene.kern.Doorwerken;
-import nl.rene.kern.Voortgang;
-
 import nl.rene.kern.Taal;
+import nl.rene.kern.Voortgang;
 
 import android.content.Intent;
 import android.net.Uri;
 import android.webkit.JavascriptInterface;
+
 import org.json.JSONObject;
 
 public class EreaderBridge extends BrugDeel {
@@ -111,4 +111,14 @@ public class EreaderBridge extends BrugDeel {
             catch (Throwable e) { a.js("onEreaderImport", "{\"error\":" + JSONObject.quote(Taal.t(a, "Dit boek kan niet worden ingelezen. Kies een geldig EPUB zonder versleutelde onderdelen of een UTF-8-tekstbestand van maximaal 20 MB.")) + "}"); }
         }), "ereader-import").start();
     }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_BOOK) return false;
+        Uri u = gekozen(res, data);
+        if (u != null) picked(a, u);
+        else a.js("onEreaderImport", "{\"cancelled\":true}");
+        return true;
+    }
+
+    @Override int kiezer(String naam) { return "boek".equals(naam) ? REQ_BOOK : -1; }
 }

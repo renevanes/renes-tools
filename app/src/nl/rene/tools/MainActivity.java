@@ -18,22 +18,17 @@ import nl.rene.kern.Taal;
 
 import nl.rene.kern.Opstart;
 
-import android.Manifest;
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.ContactsContract;
-import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
@@ -61,67 +56,9 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity implements Voortgang.Uit {
 
     static final String ACTION_INSTALL_STATUS = "nl.rene.tools.INSTALL_STATUS";
-    private static final int REQ_PERMS = 11;
-    private static final int REQ_CONTACT = 12;
-    private static final int REQ_TREE = 13;
-    static final int REQ_CONTACTS = 15;
-    static final int REQ_LOCATION = 16;
-    static final int REQ_SMS = 17;
-    static final int REQ_CALLS = 18;
-    static final int REQ_CONTACTS_RW = 19;
-    static final int REQ_TR = 20;
-    static final int REQ_NOTIF = 41;
-    static final int REQ_HERSTEL_TREE = 44;
-    static final int REQ_RECTREE = 21;
-    static final int REQ_MIC = 22;
-    static final int REQ_SETTINGS = 23;
-    static final int REQ_IMPORT = 24;
-    static final int REQ_HOME = 25;
-    static final int REQ_AUTO = 26;
-    static final int REQ_KLUIS = 27;
-    static final int REQ_FACT_TREE = 46;
-    static final int REQ_GOOGLE_ACC = 49;
-    static final int REQ_FACT_PDF = 50;
-    /** Bij "Factuur toevoegen": voor welke leverancier (id of eigen naam). */
-    String factLevId = "", factLevNaam = "";
-
-    /** Een PDF kiezen om zelf aan het dossier van Facturen toe te voegen. */
-    void kiesFactuurPdf(String levId, String levNaam) {
-        factLevId = levId == null ? "" : levId; factLevNaam = levNaam == null ? "" : levNaam;
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf");
-        try { startActivityForResult(i, REQ_FACT_PDF); }
-        catch (ActivityNotFoundException e) { js("onFacturenToegevoegd", "{\"error\":\"Bestanden kiezen lukt niet op deze telefoon\"}"); }
-    }
-    /** Welke rechten (gmail, drive, gmailsend, gmailconcept) bij het kiezen van het Google-account op de telefoon. */
-    String googleRechten = "";
-
-    /** Google koppelen met een account op de telefoon: eerst kiezen, dan vraagt Android toestemming. */
-    void kiesGoogleAccount(String rechten) {
-        googleRechten = rechten;
-        Facturen.prefs(this).edit().putString("gdRechtenKeuze", rechten).apply(); // ook als Android de app intussen stopt
-        try { startActivityForResult(FacturenGoogleToestel.kiesIntent(), REQ_GOOGLE_ACC); }
-        catch (Exception e) { js("onFacturenDrive", "{\"error\":\"Accounts kiezen lukt niet op deze telefoon\"}"); }
-    }
-    static final int REQ_PDF_IMG = 28, REQ_PDF_FILE = 29, REQ_PDF_SAVE = 30, REQ_PDF_DOC = 31, REQ_PDF_VIEW = 32;
-    static final int REQ_ID_COPY = 65;
-    static final int REQ_CMP = 74, REQ_KLUIS_SAVE = 75;
-    /** OPML (abonnementen van Podcasts, bronnen van Nieuws): bestand kiezen om te lezen of een plek om te bewaren. */
-    static final int REQ_OPML_OPEN = 76, REQ_OPML_SAVE = 77, REQ_CHECKIN_SAVE = 78;
-    byte[] checkinKlaar;
-    int checkinAantal;
-    String opmlSoort;
-    byte[] opmlKlaar;
-    /** Podcasts: de feeds uit een gelezen OPML-bestand, tot Rene na het aantal zegt of ze erbij moeten (opmlToevoegen). Alleen in het geheugen. */
-    java.util.List<Opml.Regel> opmlRegels;
-    /** Opslaan als… vanuit de kluis: welk document en welke versie (0 = huidige) wachten op de gekozen plek. */
-    volatile String kluisSaveId = "";
-    volatile int kluisSaveVersion;
-    /** Documenten vergelijken: de twee gekozen documenten (cache, weg bij sluiten) en voor welke kant de kiezer open staat. */
+    /** Documenten vergelijken: de twee gekozen documenten (cache, weg bij sluiten). */
     volatile PdfCompare cmp = new PdfCompare();
-    volatile int cmpPickSlot;
-    static final int REQ_SIG_IMG = 33;
     volatile IdCopy idCopy = new IdCopy();
-    volatile IdCopy idPickStore;
     /** Kaartfoto's uit Stamgegevens voor ID-kopie afschermen: alleen in het geheugen, hooguit een minuut (zie masterIdCopySource). */
     private java.util.List<byte[]> idMaster;
     private long idMasterUntil;
@@ -136,7 +73,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         return r;
     }
     synchronized void idMasterClear() { if (idMaster != null) for (byte[] b : idMaster) java.util.Arrays.fill(b, (byte) 0); idMaster = null; }
-    volatile String idSession = "", idPickSession = "";
+    volatile String idSession = "";
     final java.util.concurrent.atomic.AtomicLong idSecurityGeneration = new java.util.concurrent.atomic.AtomicLong();
     volatile boolean idScreen;
     final java.util.concurrent.ConcurrentHashMap<String,String> masterGrants=new java.util.concurrent.ConcurrentHashMap<>();
@@ -165,15 +102,14 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     void runMasterAfterAuth(){Runnable task=masterAfterAuth;masterAfterAuth=null;if(task!=null)task.run();}
     private final Runnable masterExpiry=()->{if(masterSession.isOpen())scheduleMasterExpiry();else suspendMaster(false);};
 
-    volatile String pdfSaveName = null;
-    volatile String importKind = null;
     String pendingShare = null;
-    volatile Uri pendingArchive = null;
     private static final String BASE_URL = "https://app.renes-tools.local/";
     /** De app staat op het scherm (dan mag een voorgronddienst met locatie altijd starten). */
     static volatile boolean visible;
 
     WebView web;
+    /** De brug naar de interface: alle brugdelen van dit venster samen. */
+    private ModuleBrug brug;
     /** De pagina heeft zichzelf getekend (met app-slot: het slotscherm staat er al). Tot dan blijft de WebView verborgen. */
     boolean uiReady = false;
     private View cover;
@@ -195,8 +131,8 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     volatile long bankGen = -1;
     final Bank.Unlock bankAuth = new Bank.Unlock();
 
-    /** Bankzaken staat in beeld (schermbeveiliging aan) / de gekozen afschriften na inlezen verwijderen. */
-    volatile boolean bankScreen = false, bankWis = false;
+    /** Bankzaken staat in beeld (schermbeveiliging aan). */
+    volatile boolean bankScreen = false;
     /** Een tool met extra ontgrendelen staat in beeld (ToolSlot). */
     volatile boolean toolScreen = false;
     /**
@@ -448,7 +384,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         web.setWebChromeClient(new Chrome(this));
         // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WeergaveBewaking.HERSTART_MS in beeld opnieuw starten
         WeergaveBewaking.zet(web, this, () -> schermNu + (LocalAi.busy() ? " taalmodel-bezig" : ""));
-        web.addJavascriptInterface(new ModuleBrug(this), "Android");
+        web.addJavascriptInterface(brug = new ModuleBrug(this), "Android");
         web.setBackgroundColor(bg0);
         opstart.stap("scherm");
 
@@ -812,29 +748,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
     /** Wat de volgende bestandskiezer van dit venster krijgt (Bron.bronVolgende); null = de kiezer van Android. */
     volatile Bron.Wacht bronWacht;
-    /**
-     * De kiezers die een bestand uit de app zelf mogen krijgen (Bron), op naam. Wens van Rene: overal dezelfde keuze, ook bij
-     * Stamgegevens (kaartfoto's en ID-bewijs uit een document) en de handtekening; niet bij Bankzaken en back-ups.
-     */
-    static int bronReq(String kiezer) {
-        switch (kiezer == null ? "" : kiezer) {
-            case "pdfbeeld": return REQ_PDF_IMG;
-            case "pdf": return REQ_PDF_FILE;
-            case "pdfdoc": return REQ_PDF_DOC;
-            case "pdfview": return REQ_PDF_VIEW;
-            case "idkopie": return REQ_ID_COPY;
-            case "vergelijken": return REQ_CMP;
-            case "kluis": return REQ_KLUIS;
-            case "factuur": return REQ_FACT_PDF;
-            case "boek": return EreaderBridge.REQ_BOOK;
-            case "betalen": return BetalenBridge.REQ_BESTAND;
-            case "stamgegevens": return MasterPhotos.REQUEST;
-            case "handtekening": return REQ_SIG_IMG;
-            case "foto": return FotoBridge.REQ_FOTO;
-            case "doclezer": return DocLezerBridge.REQ_DOC;
-            default: return -1;
-        }
-    }
     /** De tool het klaargezette bestand geven alsof het gekozen was; past het niet bij de kiezer: onBron({error}) en geannuleerd. */
     private void bronGeef(int req, Intent vraag, Bron.Wacht w) {
         final String type = vraag.getType(); final String[] mimes = vraag.getStringArrayExtra(Intent.EXTRA_MIME_TYPES);
@@ -1200,15 +1113,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         return Math.max(85, Math.min(200, Math.round(fs * 100)));
     }
 
-    /** Een map op de telefoon kiezen voor Facturen (begint in Documenten). */
-    void pickFacturenFolder() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents"));
-        try { startActivityForResult(i, REQ_FACT_TREE); }
-        catch (ActivityNotFoundException e) { Toast.makeText(this, Taal.tx(this, "Mappenkiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
-    }
-
     /** Voortgang (kern) stuurt de balk onderin hierheen. */
     @Override public void stuur(String json) { js("onVoortgang", json); }
 
@@ -1432,69 +1336,12 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         return (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000 > 160;
     }
 
-    // ---------- toestemmingen & contact kiezen ----------
-
-    String permissionState() {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("call", granted(Manifest.permission.CALL_PHONE));
-            o.put("phoneState", granted(Manifest.permission.READ_PHONE_STATE));
-            o.put("callLog", granted(Manifest.permission.READ_CALL_LOG));
-            o.put("notifications", granted(Manifest.permission.POST_NOTIFICATIONS));
-            o.put("installUpdates", getPackageManager().canRequestPackageInstalls());
-            return o.toString();
-        } catch (Exception e) { return "{}"; }
-    }
-
-    private boolean granted(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
-
-    void requestRedialPermissions() {
-        if (!PlayPolicy.allows(this, "redial")) return;
-        java.util.ArrayList<String> l = new java.util.ArrayList<>();
-        l.add(Manifest.permission.CALL_PHONE);
-        l.add(Manifest.permission.READ_PHONE_STATE);
-        l.add(Manifest.permission.READ_CALL_LOG);
-        l.add(Manifest.permission.POST_NOTIFICATIONS);
-        java.util.ArrayList<String> need = new java.util.ArrayList<>();
-        for (String p : l) if (!granted(p)) need.add(p);
-        if (need.isEmpty()) { js("onPermissions", permissionState()); return; }
-        requestPermissions(need.toArray(new String[0]), REQ_PERMS);
-    }
+    // ---------- toestemmingen en uitkomsten ----------
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
-        if (req == MasterContacts.PERMISSION) { masterPickReturned = masterPickUntil != 0 && "perm".equals(masterPickKind); masterContacts.permissionResult(res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED); return; }
-        if (req == REQ_CONTACTS) js("onWaChanged", "");
-        if (req == REQ_SMS) js("onSmsChanged", "");
-        if (req == REQ_CALLS) js("onCallsChanged", "");
-        if (req == REQ_CONTACTS_RW) js("onContactsChanged", "");
-        if (req == REQ_TR) js("onTrChanged", "");
-        if (req == REQ_NOTIF) js("onSettingsChanged", "");
-        if (req == REQ_MIC) js("onMusicChanged", "");
-        if (req == REQ_SETTINGS) js("onSettingsChanged", "\"\"");
-        if (req == REQ_PERMS) js("onPermissions", permissionState());
-        if (req == ApparatenBridge.REQ_PERM) { ApparatenJob.ensure(this); js("onApChanged", ""); }
-        if (req == REQ_AUTO) { Auto.armPlaces(this); Vpn.armAuto(this); js("onAutoChanged", ""); js("onVpnChanged", ""); }
-        if (req == BetalenBridge.REQ_CAM) {
-            camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-            js("onBetalenCamera", camAllowed ? "true" : "false");
-        }
-        if (req == FacturenBridge.REQ_BON_CAM) {
-            camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-            js("onFacturenBonCamera", camAllowed ? "true" : "false");
-        }
-        if (req == FeatureBridge.REQ_SCAN_CAM) {
-            camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED && kluisOk();
-            js("onKluisScanCamera", camAllowed ? "true" : "false");
-        }
-        if (req == VpnBridge.REQ_CAM) {
-            camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-            js("onVpnCamera", camAllowed ? "true" : "false");
-        }
-        if (req == KlembordBridge.REQ_CAM) {
-            camAllowed = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-            js("onKlembordCamera", camAllowed ? "true" : "false");
-        }
+        boolean ja = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+        for (BrugDeel d : delen()) d.toestemming(req, ja);
     }
 
     /** WebView: alleen camera (voor de QR-code van de VPN) en alleen als de app daar net zelf om vroeg. */
@@ -1510,339 +1357,26 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         }
     }
 
-    void pickContact() {
-        Intent i = new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
-        try { startActivityForResult(i, REQ_CONTACT); }
-        catch (ActivityNotFoundException e) { Toast.makeText(this, Taal.tx(this, "Geen contacten-app gevonden"), Toast.LENGTH_SHORT).show(); }
-    }
-
+    /** Een gekozen bestand, een map of de uitkomst van een scherm: het brugdeel dat het opende handelt het af. */
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if(req==MasterPhotos.REQUEST){masterPickReturned=masterPickUntil!=0&&res==RESULT_OK&&data!=null&&data.getData()!=null;masterPhotos.result(res,data);return;}
-        if(req==MasterContacts.REQUEST){masterPickReturned=masterPickUntil!=0&&"contact".equals(masterPickKind)&&masterContacts.result(res,data);return;}
-        if (req == VeiligOpenenBridge.REQ_VEILIG) {
-            // het afgeschermde venster is dicht: zodra zijn proces weg is, ook zijn map (cookies, cache, websitegegevens)
-            final Context app = getApplicationContext();
-            h.postDelayed(() -> new Thread(App.veilig(() -> VeiligOpenenActivity.ruimOp(app)), "veilig-opruimen").start(), 2000);
-            return;
-        }
-        if (req == CpapBridge.REQ_MYAIR) {
-            final Uri uri = res == RESULT_OK && data != null ? data.getData() : null;
-            if (uri == null) {
-                js("onCpapImport", "{\"cancelled\":true}");
-                return;
-            }
-            new Thread(Doorwerken.door("myair-import", () -> {
-                try {
-                    java.io.InputStream input = getContentResolver().openInputStream(uri);
-                    if (input == null) throw new java.io.IOException();
-                    JSONObject imported = MyAirImport.read(input);
-                    js("onCpapImport", CpapLog.importNights(getApplicationContext(), imported).toString());
-                } catch (Throwable e) {
-                    js("onCpapImport", "{\"error\":true}");
-                }
-            }), "myair-import").start();
-            return;
-        }
-        if (req == REQ_SIG_IMG) {
-            // Terug uit de eigen kiezer (ook bij annuleren): Stamgegevens hoeft dan niet op slot.
-            if ("sig".equals(masterPickKind)) masterPickReturned = masterPickUntil != 0;
-            final Uri u = res == RESULT_OK && data != null ? data.getData() : null;
-            if (u == null) { js("onSignatureImage", "{\"cancelled\":true}"); return; }
-            new Thread(Doorwerken.door("sig-image", () -> {
-                String r;
-                try (Voortgang v = Voortgang.van(this, "handtekening", 1)) { r = new JSONObject().put("image", PdfSignatureImage.load(this, u, v)).toString(); }
-                catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(e instanceof PdfSignatureImage.Fout ? e.getMessage() : "Deze afbeelding kan niet worden geopend") + "}"; }
-                js("onSignatureImage", r);
-            }), "sig-image").start();
-            return;
-        }
-        if (req == DocLezerBridge.REQ_DOC) { DocLezerBridge.opGekozen(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
-        if (req == FotoBridge.REQ_FOTO) { FotoBridge.opGekozen(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
-        if (req == FacturenBridge.REQ_BON_IMPORT) {
-            java.util.List<Uri> l = new java.util.ArrayList<>();
-            if (res == RESULT_OK && data != null) {
-                if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) { Uri x = data.getClipData().getItemAt(i).getUri(); if (x != null) l.add(x); }
-                else if (data.getData() != null) l.add(data.getData());
-            }
-            FacturenBridge.bonGekozen(this, l);
-            return;
-        }
-        if (req == BetalenBridge.REQ_BESTAND) { BetalenBridge.opBestand(this, res == RESULT_OK && data != null ? data.getData() : null); return; }
-        if (req == REQ_FACT_PDF) {
-            final Uri u = res == RESULT_OK && data != null ? data.getData() : null;
-            if (u == null) { js("onFacturenToegevoegd", "{\"error\":\"\"}"); return; }
-            final String levId = factLevId, levNaam = factLevNaam;
-            new Thread(Doorwerken.door("facturen-toevoegen", () -> {
-                String r;
-                try {
-                    String naam = "";
-                    try (android.database.Cursor cu = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-                        if (cu != null && cu.moveToFirst()) naam = cu.getString(0);
-                        if (naam == null) naam = "";
-                    } catch (Exception ignored) { }
-                    byte[] b;
-                    try (Voortgang v = Voortgang.van(this, "factuur", 1)) {
-                        try (java.io.InputStream in = v.open(this, u)) { b = Begrensd.lees(in, Facturen.MAX_PDF); }
-                        v.stap("verwerken", 0, 0);
-                        r = new org.json.JSONObject().put("sha", FacturenDossier.voegToe(this, b, naam, levId, levNaam)).toString();
-                    }
-                } catch (Throwable e) { r = "{\"error\":" + org.json.JSONObject.quote(WebHaal.kort(e)) + "}"; }
-                js("onFacturenToegevoegd", r);
-            }), "facturen-toevoegen").start();
-            return;
-        }
-        if (req == REQ_GOOGLE_ACC) {
-            String naam = res == RESULT_OK && data != null ? data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME) : null;
-            if (naam == null || naam.isEmpty()) { js("onFacturenDrive", "{\"error\":\"Geen account gekozen\"}"); return; }
-            FacturenGoogleToestel.koppel(this, naam, googleRechten, (err, wie) -> {
-                try { js("onFacturenDrive", (err != null ? new org.json.JSONObject().put("error", err) : new org.json.JSONObject().put("naam", wie)).toString()); } catch (Exception ignored) { }
-            });
-            return;
-        }
-        if (req == REQ_FACT_TREE) {
-            String fout = "";
-            if (res == RESULT_OK && data != null && data.getData() != null) {
-                try {
-                    getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                    Uri oud = Facturen.lokaleMap(this);
-                    Facturen.prefs(this).edit().putString("lokaal", data.getData().toString()).apply();
-                    if (oud != null && !oud.equals(data.getData())) Facturen.laatMapLos(this, oud);
-                } catch (Exception e) { fout = "Deze map kan niet worden gebruikt"; }
-            } else fout = "geen";
-            js("onFacturenMap", JSONObject.quote(fout));
-            return;
-        }
-        if (req == REQ_TREE || req == REQ_HERSTEL_TREE) {
-            final boolean herstel = req == REQ_HERSTEL_TREE;
-            if (res == RESULT_OK && data != null && data.getData() != null) {
-                String fout = DoelMap.kies(this, data.getData());
-                if (!fout.isEmpty()) Toast.makeText(this, Taal.tx(this, fout), Toast.LENGTH_LONG).show();
-            }
-            js(herstel ? "onHerstelFolder" : "onWaChanged", "");
-            return;
-        }
         if (req == Lock.REQ_CONFIRM) { bevestigOpen = false; Lock.onConfirmResult(res == RESULT_OK); return; }
-        if (req == VpnBridge.REQ_VPN) {
-            if (res == RESULT_OK) {
-                String r = Vpn.start(getApplicationContext(), vpnPending, "app");
-                js("onVpnChanged", r.isEmpty() ? "" : JSONObject.quote(r.equals(Vpn.NO_TUNNEL) ? "Stel eerst een tunnel in" : "Starten lukt niet"));
-            } else {
-                if (DnsWacht.ID.equals(vpnPending)) DnsWacht.zet(this, false, "geweigerd"); // Servercontrole: zonder toestemming blijft hij uit
-                js("onVpnChanged", JSONObject.quote("Zonder toestemming van Android kan de VPN niet aan"));
-            }
-            return;
-        }
-        if (req == VpnBridge.REQ_VPN_FILE || req == VpnBridge.REQ_VPN_IMG) {
-            if (res != RESULT_OK || data == null || data.getData() == null) return;
-            if (req == VpnBridge.REQ_VPN_FILE) VpnBridge.onFile(this, data.getData()); else VpnBridge.onImage(this, data.getData());
-            return;
-        }
-        if (req == REQ_HOME) { js("onHomeRole", ""); return; }
-        if (req == REQ_CHECKIN_SAVE) {
-            final byte[] klaar = checkinKlaar; final int n = checkinAantal; checkinKlaar = null;
-            final Uri u = res == RESULT_OK && data != null ? data.getData() : null;
-            final Context c = getApplicationContext();
-            if (u == null) return; // kiezer weggetikt
-            if (klaar == null) { js("onCheckinExport", CheckinStore.err(Taal.tx(c, Taal.T("Dat lukte niet. Probeer het nog een keer."))).toString()); return; }
-            new Thread(() -> {
-                String r;
-                try (java.io.OutputStream out = c.getContentResolver().openOutputStream(u, "wt")) {
-                    if (out == null) throw new java.io.IOException("geen uitvoer");
-                    out.write(klaar); out.flush();
-                    App.log(c, "CHECKIN", "csv: " + n);
-                    r = "{\"n\":" + n + "}";
-                } catch (Throwable e) { App.log(c, "CHECKIN", "csv mislukt: " + e.getClass().getSimpleName()); r = CheckinStore.err(Taal.tx(c, Taal.T("Opslaan lukt niet"))).toString(); }
-                js("onCheckinExport", r);
-            }, "checkin-csv").start();
-            return;
-        }
-        if (req == REQ_OPML_OPEN || req == REQ_OPML_SAVE) {
-            final String soort = opmlSoort; final byte[] klaar = opmlKlaar; opmlKlaar = null;
-            final Uri u = res == RESULT_OK && data != null ? data.getData() : null;
-            final boolean lezen = req == REQ_OPML_OPEN;
-            final Context c = getApplicationContext();
-            if (u == null) { js("onOpml", OpmlWerk.antwoord(soort, lezen, 0, 0, 0, "geannuleerd")); return; }
-            // het venster is tijdens het kiezen opnieuw gemaakt: niet stil blijven
-            if (soort == null || (!lezen && klaar == null)) { js("onOpml", OpmlWerk.antwoord(soort, lezen, 0, 0, 0, Taal.tx(c, Taal.T("Dat lukte niet. Probeer het nog een keer.")))); return; }
-            if (lezen) js("onOpmlBezig", JSONObject.quote(soort));
-            if (lezen && "podcasts".equals(soort)) { // eerst het aantal tonen, pas na een ja toevoegen
-                opmlRegels = null;
-                new Thread(Doorwerken.door("opml", () -> {
-                    try {
-                        final java.util.List<Opml.Regel> regels = OpmlWerk.inlezen(c, u);
-                        final int[] n = OpmlWerk.telPodcasts(c, regels);
-                        final String v = OpmlWerk.voorbeeld(soort, n), niets = OpmlWerk.antwoord(soort, true, 0, n[1], 0, null);
-                        h.post(() -> {
-                            MainActivity m = live != null ? live : this;
-                            if (n[0] > 0) { m.opmlRegels = regels; m.js("onOpmlVoorbeeld", v); }
-                            else m.js("onOpml", niets); // niets nieuws: meteen de uitkomst
-                        });
-                    } catch (Throwable e) { (live != null ? live : this).js("onOpml", OpmlWerk.antwoord(soort, true, 0, 0, 0, Taal.tx(c, OpmlWerk.melding(e, Taal.T("Het bestand is niet te lezen"))))); }
-                }), "opml").start();
-                return;
-            }
-            new Thread(Doorwerken.door("opml", () -> {
-                String r;
-                try { r = lezen ? OpmlWerk.lees(c, soort, u) : OpmlWerk.bewaar(c, soort, u, klaar); }
-                catch (Throwable e) { r = OpmlWerk.antwoord(soort, lezen, 0, 0, 0, Taal.tx(c, OpmlWerk.melding(e, lezen ? Taal.T("Het bestand is niet te lezen") : Taal.T("Opslaan lukt niet")))); }
-                js("onOpml", r);
-            }), "opml").start();
-            return;
-        }
-        if (req == REQ_IMPORT) {
-            final String kind = importKind;
-            if (res != RESULT_OK || data == null || data.getData() == null || kind == null) return;
-            final Uri u = data.getData();
-            if ("archive".equals(kind)) { pendingArchive = u; Secure.forget(); js("onArchivePicked", ""); return; }
-            new Thread(Doorwerken.door("restore-preview", () -> {
-                String r;
-                try (Voortgang v = Voortgang.van(this, "terugzetten", 1)) {
-                    if (HerstelLos.BUSY.get()) throw new Exception("Er wordt al teruggezet; even geduld");
-                    v.stap("verwerken", 0, 0);
-                    r = Restore.preview(getApplicationContext(), kind, u).toString();
-                }
-                catch (Throwable e) {
-                    try { r = new JSONObject().put("error", e.getMessage() == null ? "Bestand niet te lezen" : e.getMessage()).toString(); }
-                    catch (Exception e2) { r = "{\"error\":\"Bestand niet te lezen\"}"; }
-                }
-                js("onRestorePreview", r);
-            }), "restore-preview").start();
-            return;
-        }
-        if (req == REQ_PDF_VIEW) {
-            if (res != RESULT_OK || data == null || data.getData() == null) return;
-            try { startActivity(new Intent(this, PdfViewActivity.class).setData(data.getData()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception ignored) { }
-            return;
-        }
-        if (req == REQ_KLUIS_SAVE) {
-            final String id = kluisSaveId; final int version = kluisSaveVersion; kluisSaveId = "";
-            if (res != RESULT_OK || data == null || data.getData() == null || id.isEmpty()) return;
-            final Uri to = data.getData();
-            new Thread(Doorwerken.door("kluis-opslaan", () -> {
-                String r = "✓ Opgeslagen";
-                java.io.File tmp = new java.io.File(getCacheDir(), "kluistmp-" + Kluis.newId() + ".tmp"); // niet in de kijkmap (die kan intussen leeg)
-                try {
-                    if (!kluisOk()) throw new Exception("De kluis is weer op slot");
-                    Kluis.decryptTo(getApplicationContext(), id, version, tmp);
-                    try (java.io.InputStream in = new java.io.FileInputStream(tmp); java.io.OutputStream o = getContentResolver().openOutputStream(to, "w")) {
-                        if (o == null) throw new Exception("Opslaan lukt niet");
-                        byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n);
-                    }
-                } catch (Throwable e) { r = e.getMessage() == null ? "Opslaan lukt niet" : e.getMessage(); }
-                finally { tmp.delete(); }
-                js("onKluisChanged", org.json.JSONObject.quote(r));
-            }), "kluis-opslaan").start();
-            return;
-        }
-        if (req == REQ_CMP) {
-            if (res != RESULT_OK || data == null || data.getData() == null) return;
-            final Uri u = data.getData(); final int slot = cmpPickSlot; final PdfCompare store = cmp;
-            new Thread(Doorwerken.door("vergelijken-kiezen", () -> {
-                String r;
-                try (Voortgang v = Voortgang.van(this, "vergelijken", 1)) {
-                    java.io.File f = store.work(getApplicationContext());
-                    v.stap("lezen", 0, 0);
-                    PdfTools.copy(getApplicationContext(), u, f, PdfCompare.MAX_BYTES);
-                    r = store.set(slot, f, PdfTools.base(PdfTools.displayName(getApplicationContext(), u)), "", 0).put("slot", slot).toString();
-                } catch (Throwable e) { r = PdfTools.err(e); }
-                if (store == cmp) js("onCmp", r);
-            }), "vergelijken-kiezen").start();
-            return;
-        }
-        if (req == REQ_ID_COPY) {
-            final IdCopy store = idPickStore; final String session = idPickSession; idPickStore = null;
-            if (store == null || store != idCopy || !idScreen) return;
-            final java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
-            if (res == RESULT_OK && data != null) {
-                if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount() && i <= IdCopy.MAX_PAGES; i++) uris.add(data.getClipData().getItemAt(i).getUri());
-                else if (data.getData() != null) uris.add(data.getData());
-            }
-            new Thread(Doorwerken.door("id-copy-pick", () -> {
-                String result;
-                try (Voortgang v = Voortgang.van(this, "idkopie", uris.size())) { result = store.add(getApplicationContext(), uris, v).put("session", session).toString(); }
-                catch (Throwable e) { result = PdfTools.err(e); }
-                try { result = new org.json.JSONObject(result).put("session", session).toString(); } catch (Exception ignored) { }
-                if (store == idCopy && idScreen) js("onIdCopyPicked", result);
-            }), "id-copy-pick").start();
-            return;
-        }
-        if (req == REQ_PDF_IMG || req == REQ_PDF_FILE || req == REQ_PDF_SAVE || req == REQ_PDF_DOC) {
-            if (res != RESULT_OK || data == null) return;
-            final java.util.ArrayList<Uri> us = new java.util.ArrayList<>();
-            if (data.getClipData() != null) for (int k = 0; k < data.getClipData().getItemCount(); k++) us.add(data.getClipData().getItemAt(k).getUri());
-            else if (data.getData() != null) us.add(data.getData());
-            if (us.isEmpty()) return;
-            final Context app = getApplicationContext();
-            final String saveName = pdfSaveName != null ? pdfSaveName : getSharedPreferences("pdf", MODE_PRIVATE).getString("saveName", null);
-            new Thread(Doorwerken.door("pdf-pick", () -> {
-                // Opslaan als schrijft alleen weg; bij toevoegen de balk onderin (bestand 2 van 5 …).
-                try (Voortgang v = req == REQ_PDF_SAVE ? Voortgang.GEEN : Voortgang.van(this, "pdf", us.size())) { js("onPdf", FeatureBridge.pdfResult(app, req, us, saveName, v)); }
-                catch (Throwable e) { js("onPdf", PdfTools.err(e)); }
-            }), "pdf-pick").start();
-            return;
-        }
-        if (req == EreaderBridge.REQ_BOOK) {
-            if (res == RESULT_OK && data != null && data.getData() != null) EreaderBridge.picked(this, data.getData());
-            else js("onEreaderImport", "{\"cancelled\":true}");
-            return;
-        }
-        if (req == BankBridge.REQ_BANK) {
-            Bank.picking = false;
-            java.util.List<Uri> us = new java.util.ArrayList<>();
-            if (res == RESULT_OK && data != null) {
-                if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount() && i < 50; i++) us.add(data.getClipData().getItemAt(i).getUri());
-                else if (data.getData() != null) us.add(data.getData());
-            }
-            if (us.isEmpty()) { js("onBankImport", "{\"cancelled\":true}"); return; }
-            BankBridge.onPicked(this, us, bankWis);
-            return;
-        }
-        if (req == REQ_KLUIS) {
-            if (res != RESULT_OK || data == null || data.getData() == null) return;
-            final Uri u = data.getData();
-            new Thread(Doorwerken.door("kluis-add", () -> {
-                String r;
-                try (Voortgang v = Voortgang.van(this, "kluis", 1)) { if (!kluisOk()) throw new Exception("De kluis is weer op slot"); Kluis.add(getApplicationContext(), u, v); r = "ok"; }
-                catch (Throwable e) { r = e instanceof OutOfMemoryError ? "Bestand is te groot" : e.getMessage() == null ? "Toevoegen lukt niet" : e.getMessage(); }
-                js("onKluisChanged", JSONObject.quote(r));
-            }), "kluis-add").start();
-            return;
-        }
-        if (req == REQ_RECTREE) {
-            if (res == RESULT_OK && data != null && data.getData() != null) {
-                // Boommap omzetten naar een gewoon pad (de app heeft toegang tot alle bestanden).
-                try {
-                    if (!"com.android.externalstorage.documents".equals(data.getData().getAuthority()))
-                        throw new Exception("geen gewone map");
-                    String tid = DocumentsContract.getTreeDocumentId(data.getData());
-                    int c = tid.indexOf(':');
-                    String vol = c < 0 ? tid : tid.substring(0, c), rel = c < 0 ? "" : tid.substring(c + 1);
-                    File base = "primary".equals(vol) ? android.os.Environment.getExternalStorageDirectory() : new File("/storage/" + vol);
-                    File dir = rel.isEmpty() ? base : new File(base, rel);
-                    if (dir.isDirectory()) Transcribe.prefs(this).edit().putString("folder", dir.getAbsolutePath()).apply();
-                    else Toast.makeText(this, Taal.tx(this, "Deze map kan niet worden gebruikt"), Toast.LENGTH_LONG).show();
-                } catch (Exception e) {
-                    Toast.makeText(this, Taal.tx(this, "Deze map kan niet worden gebruikt"), Toast.LENGTH_LONG).show();
-                }
-            }
-            js("onTrChanged", "");
-            return;
-        }
-        if (req != REQ_CONTACT || res != RESULT_OK || data == null || data.getData() == null) return;
-        try (Cursor c = getContentResolver().query(data.getData(), new String[]{
-                ContactsContract.CommonDataKinds.Phone.NUMBER,
-                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME}, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                JSONObject o = new JSONObject();
-                o.put("number", c.getString(0));
-                o.put("name", c.getString(1));
-                js("onContactPicked", o.toString());
-            }
-        } catch (Exception e) {
-            Toast.makeText(this, Taal.tx(this, "Contact lezen lukt niet"), Toast.LENGTH_SHORT).show();
-        }
+        for (BrugDeel d : delen()) if (d.resultaat(req, res, data)) return;
+    }
+
+    private BrugDeel[] delen() { return brug == null ? new BrugDeel[0] : brug.delen(); }
+
+    /** Een brugdeel van dit venster (null zolang het venster nog niet klaar is). */
+    <T extends BrugDeel> T deel(Class<T> soort) {
+        for (BrugDeel d : delen()) if (soort.isInstance(d)) return soort.cast(d);
+        return null;
+    }
+
+    /** De code van de bestandskiezer met deze naam (BrugDeel.kiezer), of -1. */
+    int kiezer(String naam) {
+        if (naam != null) for (BrugDeel d : delen()) { int c = d.kiezer(naam); if (c >= 0) return c; }
+        return -1;
     }
 
     static boolean hasFilesAccess(Context c) {
@@ -1857,13 +1391,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         }
     }
 
-    void pickBackupFolder() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-        try { startActivityForResult(i, REQ_TREE); }
-        catch (ActivityNotFoundException e) { Toast.makeText(this, Taal.tx(this, "Mappenkiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
-    }
 
     void openAppSettings() {
         startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));

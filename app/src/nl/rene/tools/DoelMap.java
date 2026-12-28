@@ -8,23 +8,13 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.webkit.MimeTypeMap;
-import org.json.JSONArray;
-import org.json.JSONObject;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * De backup-map die Rene kiest (Storage Access Framework): mappen opvragen, maken, hernoemen en controleren.
@@ -338,6 +328,13 @@ final class DoelMap {
         for (String w : new String[]{"com.google.android.apps.docs", "skydrive", "onedrive", "dropbox", "nextcloud", "owncloud", "me.proton", "pcloud", "mega.privacy"})
             if (a.contains(w)) return true;
         return false;
+    }
+
+    /** Rene koos een map in de mappenkiezer: gebruiken, of zeggen waarom dat niet kan. */
+    static void gekozen(android.app.Activity a, Uri map) {
+        if (map == null) return; // weggetikt
+        String fout = kies(a, map);
+        if (!fout.isEmpty()) android.widget.Toast.makeText(a, Taal.tx(a, fout), android.widget.Toast.LENGTH_LONG).show();
     }
 
     /** De gekozen map (ACTION_OPEN_DOCUMENT_TREE) wordt de backup-map. Geeft "" of waarom het niet kan (Nederlands, voor Taal.tx). */

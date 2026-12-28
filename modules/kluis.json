@@ -15,6 +15,9 @@
     "script/49-documenten-ordenen.js",
     "script/49c-brief-scannen.js"
   ],
-  "java": [],
+  "java": [
+    "KluisBridge"
+  ],
+  "brug": ["KluisBridge"],
   "play": false
 }

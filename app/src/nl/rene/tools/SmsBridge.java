@@ -12,6 +12,8 @@ import org.json.JSONObject;
 public class SmsBridge extends BrugDeel {
     SmsBridge(MainActivity act) { super(act); }
 
+    private static final int REQ_SMS = 17;
+
     static volatile boolean smsBusy = false;
 
     // ----- SMS-backup -----
@@ -21,7 +23,7 @@ public class SmsBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void smsRequestPermission() {
-        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_SMS}, MainActivity.REQ_SMS));
+        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_SMS}, REQ_SMS));
     }
 
     @JavascriptInterface public String smsInfo() {
@@ -39,7 +41,7 @@ public class SmsBridge extends BrugDeel {
     }
 
     @JavascriptInterface public void smsRequestContacts() {
-        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, MainActivity.REQ_SMS));
+        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQ_SMS));
     }
 
     @JavascriptInterface public String smsConversations() {
@@ -84,4 +86,6 @@ public class SmsBridge extends BrugDeel {
     @JavascriptInterface public String smsStatus() {
         return Sms.prefs(ctx).getString("status", "{\"running\":false}");
     }
+
+    @Override void toestemming(int req, boolean ja) { if (req == REQ_SMS) a.js("onSmsChanged", ""); }
 }

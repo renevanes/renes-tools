@@ -10,4 +10,7 @@ final class FacturenHaak extends ModuleHaak {
 
     /** Een leverancier is ingelogd: die heeft zijn sessiecookies nog nodig. */
     @Override boolean websiteBezig() { return FacturenRun.LOPEND.get() != null; }
+
+    /** Het dossier weet dat de factuur niet meer in de kluis staat. */
+    @Override void kluisWeg(Context c, String soort, String id) throws Exception { if ("factuur".equals(soort)) FacturenKluis.kluisWeg(c, id); }
 }

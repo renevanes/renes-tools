@@ -55,4 +55,19 @@ public class NotesBridge extends BrugDeel {
     }
     @JavascriptInterface public String notePins(String where) { return Notes.pinned(ctx, where).toString(); }
     @JavascriptInterface public void notePinSet(String where, String id, boolean on) { Notes.setPinned(ctx, where, id, on); }
+
+    @JavascriptInterface public String noteRemindAdd(String note, String title, String time, String rep) {
+        try { return Reminders.add(ctx, note, title, Long.parseLong(time), rep); } catch (Exception e) { return ""; }
+    }
+    @JavascriptInterface public String noteRemindList(String note) { return note == null ? "[]" : Reminders.forNote(ctx, note); }
+    @JavascriptInterface public void noteRemindDel(String rid) { if (rid != null) Reminders.remove(ctx, rid); }
+    @JavascriptInterface public void noteRemindClear(String note) {
+        if (note == null) return;
+        try { org.json.JSONArray l = new org.json.JSONArray(Reminders.forNote(ctx, note)); for (int i = 0; i < l.length(); i++) Reminders.remove(ctx, l.getJSONObject(i).getString("id")); } catch (Exception ignored) { }
+    }
+    @JavascriptInterface public void noteRemindRetitle(String note, String title) { if (note != null && title != null) Reminders.retitle(ctx, note, title); }
+    @JavascriptInterface public String voiceStart() { return VoiceNote.start(ctx, r -> a.js("onVoiceNote", r)); }
+    @JavascriptInterface public void voiceStop() { VoiceNote.stop(ctx, r -> a.js("onVoiceNote", r)); }
+    @JavascriptInterface public void voiceCancel() { VoiceNote.cancel(); }
+    @JavascriptInterface public long voiceElapsed() { return VoiceNote.elapsed(); }
 }

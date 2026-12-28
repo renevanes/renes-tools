@@ -16,6 +16,9 @@ import org.json.JSONObject;
 final class Rechten {
     private Rechten() { }
 
+    /** Codes van vragen die meer onderdelen aangaan; de antwoorden komen in BrugDeel.toestemming en BrugDeel.resultaat. */
+    static final int REQ_SETTINGS = 23, REQ_HOME = 25, REQ_ACHTERGROND = 26;
+
     /** Vraagt Android om de app niet te beperken op de achtergrond (belangrijk op Oppo). */
     static void accu(MainActivity a) {
         final Context ctx = a.getApplicationContext();
@@ -61,7 +64,7 @@ final class Rechten {
             if (sp.getBoolean(id, false) && !a.shouldShowRequestPermissionRationale(p[0])
                     && ctx.checkSelfPermission(p[0]) != PackageManager.PERMISSION_GRANTED) { a.openAppSettings(); return; }
             sp.edit().putBoolean(id, true).apply();
-            a.requestPermissions(p, MainActivity.REQ_SETTINGS);
+            a.requestPermissions(p, REQ_SETTINGS);
         });
     }
 
@@ -71,7 +74,7 @@ final class Rechten {
             try {
                 android.app.role.RoleManager rm = a.getSystemService(android.app.role.RoleManager.class);
                 if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
-                    a.startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), MainActivity.REQ_HOME);
+                    a.startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), REQ_HOME);
                     return;
                 }
             } catch (Exception ignored) { }

@@ -19,4 +19,10 @@ public class HomeBridge extends BrugDeel {
         try { a.startActivity(new Intent(ctx, HomeActivity.class).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
         Lock.internalNav = false;
     }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != Rechten.REQ_HOME) return false;
+        a.js("onHomeRole", "");
+        return true;
+    }
 }

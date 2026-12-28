@@ -3,18 +3,24 @@ package nl.rene.tools;
 import nl.rene.kern.Taal;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.provider.DocumentsContract;
 import android.webkit.JavascriptInterface;
 import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+
 /** Brugfuncties voor Uitschrijven (spraak naar tekst) ({@link BrugDeel}). */
 public class TranscribeBridge extends BrugDeel {
     TranscribeBridge(MainActivity act) { super(act); }
+
+    private static final int REQ_TR = 20, REQ_RECTREE = 21;
 
     // ----- Automatisch uitschrijven -----
     @JavascriptInterface public void txAutoSet(boolean on) { TranscribeJob.setEnabled(ctx, on); }
@@ -54,13 +60,13 @@ public class TranscribeBridge extends BrugDeel {
     @JavascriptInterface public void txRequestFiles() { a.h.post(a::requestFilesAccess); }
 
     @JavascriptInterface public void txRequestCalls() {
-        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS}, MainActivity.REQ_TR));
+        a.h.post(() -> a.requestPermissions(new String[]{Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS}, REQ_TR));
     }
 
     @JavascriptInterface public void txPickFolder() {
         a.h.post(() -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            try { a.startActivityForResult(i, MainActivity.REQ_RECTREE); }
+            try { a.startActivityForResult(i, REQ_RECTREE); }
             catch (ActivityNotFoundException e) { Toast.makeText(a, Taal.tx(a, "Mappenkiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
         });
     }
@@ -180,4 +186,28 @@ public class TranscribeBridge extends BrugDeel {
     @JavascriptInterface public void txStop() {
         synchronized (TranscribeBridge.class) { if (player != null) player.release(); player = null; playerPath = null; }
     }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_RECTREE) return false;
+        if (res == Activity.RESULT_OK && data != null && data.getData() != null) {
+            // Boommap omzetten naar een gewoon pad (de app heeft toegang tot alle bestanden).
+            try {
+                if (!"com.android.externalstorage.documents".equals(data.getData().getAuthority()))
+                    throw new Exception("geen gewone map");
+                String tid = DocumentsContract.getTreeDocumentId(data.getData());
+                int c = tid.indexOf(':');
+                String vol = c < 0 ? tid : tid.substring(0, c), rel = c < 0 ? "" : tid.substring(c + 1);
+                File base = "primary".equals(vol) ? android.os.Environment.getExternalStorageDirectory() : new File("/storage/" + vol);
+                File dir = rel.isEmpty() ? base : new File(base, rel);
+                if (dir.isDirectory()) Transcribe.prefs(a).edit().putString("folder", dir.getAbsolutePath()).apply();
+                else Toast.makeText(a, Taal.tx(a, "Deze map kan niet worden gebruikt"), Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(a, Taal.tx(a, "Deze map kan niet worden gebruikt"), Toast.LENGTH_LONG).show();
+            }
+        }
+        a.js("onTrChanged", "");
+        return true;
+    }
+
+    @Override void toestemming(int req, boolean ja) { if (req == REQ_TR) a.js("onTrChanged", ""); }
 }

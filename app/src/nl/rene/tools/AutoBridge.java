@@ -77,7 +77,11 @@ public class AutoBridge extends BrugDeel {
             if (sp.getBoolean(key, false) && !a.shouldShowRequestPermissionRationale(p[0])
                     && ctx.checkSelfPermission(p[0]) != PackageManager.PERMISSION_GRANTED) { a.openAppSettings(); return; }
             sp.edit().putBoolean(key, true).apply();
-            a.requestPermissions(p, MainActivity.REQ_AUTO);
+            a.requestPermissions(p, Rechten.REQ_ACHTERGROND);
         });
+    }
+
+    @Override void toestemming(int req, boolean ja) {
+        if (req == Rechten.REQ_ACHTERGROND) { Auto.armPlaces(a); a.js("onAutoChanged", ""); }
     }
 }

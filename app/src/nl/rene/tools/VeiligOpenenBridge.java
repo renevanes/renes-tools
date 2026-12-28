@@ -76,4 +76,11 @@ public class VeiligOpenenBridge extends BrugDeel {
         if (g == null || !mag()) return "";
         try { return new JSONObject().put("tekst", g.length() > 20_000 ? g.substring(0, 20_000) : g).toString(); } catch (Exception e) { return ""; }
     }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_VEILIG) return false;
+        // het afgeschermde venster is dicht: zodra zijn proces weg is, ook zijn map (cookies, cache, websitegegevens)
+        a.h.postDelayed(() -> new Thread(App.veilig(() -> VeiligOpenenActivity.ruimOp(ctx)), "veilig-opruimen").start(), 2000);
+        return true;
+    }
 }

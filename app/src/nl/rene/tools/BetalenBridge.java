@@ -395,4 +395,16 @@ public class BetalenBridge extends BrugDeel {
             return "";
         } catch (Throwable t) { return Taal.tx(ctx, Taal.T("Openen lukt niet")); }
     }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req != REQ_BESTAND) return false;
+        opBestand(a, gekozen(res, data));
+        return true;
+    }
+
+    @Override int kiezer(String naam) { return "betalen".equals(naam) ? REQ_BESTAND : -1; }
+
+    @Override void toestemming(int req, boolean ja) {
+        if (req == REQ_CAM) camera("onBetalenCamera", ja);
+    }
 }

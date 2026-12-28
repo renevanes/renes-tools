@@ -1,18 +1,19 @@
 package nl.rene.tools;
 
 import nl.rene.kern.Diagnose;
-
 import nl.rene.kern.Doorwerken;
+import nl.rene.kern.Regio;
+import nl.rene.kern.Taal;
 import nl.rene.kern.Voortgang;
 
-import nl.rene.kern.Taal;
-
-import nl.rene.kern.Regio;
-
 import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.DocumentsContract;
 import android.webkit.JavascriptInterface;
 import android.widget.Toast;
 
@@ -25,6 +26,36 @@ import java.io.File;
 public class FacturenBridge extends BrugDeel {
 
     FacturenBridge(MainActivity act) { super(act); }
+
+    private static final int REQ_FACT_TREE = 46, REQ_GOOGLE_ACC = 49, REQ_FACT_PDF = 50;
+    /** Bij "Factuur toevoegen": voor welke leverancier (id of eigen naam). */
+    private String factLevId = "", factLevNaam = "";
+
+    /** Een PDF kiezen om zelf aan het dossier van Facturen toe te voegen. */
+    private void kiesFactuurPdf(String levId, String levNaam) {
+        factLevId = levId == null ? "" : levId; factLevNaam = levNaam == null ? "" : levNaam;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf");
+        try { a.startActivityForResult(i, REQ_FACT_PDF); }
+        catch (ActivityNotFoundException e) { a.js("onFacturenToegevoegd", "{\"error\":\"Bestanden kiezen lukt niet op deze telefoon\"}"); }
+    }
+    /** Welke rechten (gmail, drive, gmailsend, gmailconcept) bij het kiezen van het Google-account op de telefoon. */
+    private String googleRechten = "";
+
+    /** Google koppelen met een account op de telefoon: eerst kiezen, dan vraagt Android toestemming. */
+    private void kiesGoogleAccount(String rechten) {
+        googleRechten = rechten;
+        Facturen.prefs(a).edit().putString("gdRechtenKeuze", rechten).apply(); // ook als Android de app intussen stopt
+        try { a.startActivityForResult(FacturenGoogleToestel.kiesIntent(), REQ_GOOGLE_ACC); }
+        catch (Exception e) { a.js("onFacturenDrive", "{\"error\":\"Accounts kiezen lukt niet op deze telefoon\"}"); }
+    }
+    /** Een map op de telefoon kiezen voor Facturen (begint in Documenten). */
+    private void pickFacturenFolder() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents"));
+        try { a.startActivityForResult(i, REQ_FACT_TREE); }
+        catch (ActivityNotFoundException e) { Toast.makeText(a, Taal.tx(a, "Mappenkiezer niet beschikbaar"), Toast.LENGTH_SHORT).show(); }
+    }
 
     private static long indelenT, omzettenT, namenT;
 
@@ -295,7 +326,7 @@ public class FacturenBridge extends BrugDeel {
     }
 
     /** Map op de telefoon kiezen; antwoord via onFacturenMap("" of fout of "geen"). */
-    @JavascriptInterface public void facturenKiesMap() { a.h.post(a::pickFacturenFolder); }
+    @JavascriptInterface public void facturenKiesMap() { a.h.post(this::pickFacturenFolder); }
 
     @JavascriptInterface public void facturenMapLos() {
         android.net.Uri u = Facturen.lokaleMap(ctx);
@@ -319,7 +350,7 @@ public class FacturenBridge extends BrugDeel {
     /** Google koppelen met het Google-account op deze telefoon (geen browser). Antwoord via onFacturenDrive({error|naam}). */
     @JavascriptInterface public String facturenGoogleToestel(String rechten) {
         if (rechten == null || (!rechten.contains("drive") && !rechten.contains("gmail"))) return "Kies waarvoor Tools Google mag gebruiken (Drive en/of Gmail)";
-        a.h.post(() -> a.kiesGoogleAccount(rechten));
+        a.h.post(() -> kiesGoogleAccount(rechten));
         return "";
     }
 
@@ -383,7 +414,7 @@ public class FacturenBridge extends BrugDeel {
     }
 
     /** Zelf een PDF aan het dossier toevoegen: kiest een bestand; antwoord via onFacturenToegevoegd({sha} of {error}). */
-    @JavascriptInterface public void facturenDossierToevoegen(String levId, String levNaam) { a.h.post(() -> a.kiesFactuurPdf(levId, levNaam)); }
+    @JavascriptInterface public void facturenDossierToevoegen(String levId, String levNaam) { a.h.post(() -> kiesFactuurPdf(levId, levNaam)); }
 
     /** Een factuur uit het dossier weghalen (opnieuw = de leverancier mag hem weer ophalen). Geeft "" of een fout. */
     @JavascriptInterface public String facturenDossierWeg(String sha, boolean opnieuw) {
@@ -743,5 +774,63 @@ public class FacturenBridge extends BrugDeel {
 
     private static String err(Exception e, String fb) {
         try { return new JSONObject().put("error", e.getMessage() == null ? fb : e.getMessage()).toString(); } catch (Exception x) { return "{\"error\":\"" + fb + "\"}"; }
+    }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req == REQ_BON_IMPORT) {
+            bonGekozen(a, alleGekozen(res, data));
+            return true;
+        }
+        if (req == REQ_FACT_PDF) {
+            final Uri u = gekozen(res, data);
+            if (u == null) { a.js("onFacturenToegevoegd", "{\"error\":\"\"}"); return true; }
+            final String levId = factLevId, levNaam = factLevNaam;
+            new Thread(Doorwerken.door("facturen-toevoegen", () -> {
+                String r;
+                try {
+                    String naam = "";
+                    try (android.database.Cursor cu = ctx.getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                        if (cu != null && cu.moveToFirst()) naam = cu.getString(0);
+                        if (naam == null) naam = "";
+                    } catch (Exception ignored) { }
+                    byte[] b;
+                    try (Voortgang v = Voortgang.van(a, "factuur", 1)) {
+                        try (java.io.InputStream in = v.open(a, u)) { b = Begrensd.lees(in, Facturen.MAX_PDF); }
+                        v.stap("verwerken", 0, 0);
+                        r = new JSONObject().put("sha", FacturenDossier.voegToe(a, b, naam, levId, levNaam)).toString();
+                    }
+                } catch (Throwable e) { r = "{\"error\":" + JSONObject.quote(WebHaal.kort(e)) + "}"; }
+                a.js("onFacturenToegevoegd", r);
+            }), "facturen-toevoegen").start();
+            return true;
+        }
+        if (req == REQ_GOOGLE_ACC) {
+            String naam = res == Activity.RESULT_OK && data != null ? data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME) : null;
+            if (naam == null || naam.isEmpty()) { a.js("onFacturenDrive", "{\"error\":\"Geen account gekozen\"}"); return true; }
+            FacturenGoogleToestel.koppel(a, naam, googleRechten, (err, wie) -> {
+                try { a.js("onFacturenDrive", (err != null ? new JSONObject().put("error", err) : new JSONObject().put("naam", wie)).toString()); } catch (Exception ignored) { }
+            });
+            return true;
+        }
+        if (req == REQ_FACT_TREE) {
+            String fout = "";
+            if (res == Activity.RESULT_OK && data != null && data.getData() != null) {
+                try {
+                    ctx.getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    Uri oud = Facturen.lokaleMap(a);
+                    Facturen.prefs(a).edit().putString("lokaal", data.getData().toString()).apply();
+                    if (oud != null && !oud.equals(data.getData())) Facturen.laatMapLos(a, oud);
+                } catch (Exception e) { fout = "Deze map kan niet worden gebruikt"; }
+            } else fout = "geen";
+            a.js("onFacturenMap", JSONObject.quote(fout));
+            return true;
+        }
+        return false;
+    }
+
+    @Override int kiezer(String naam) { return "factuur".equals(naam) ? REQ_FACT_PDF : -1; }
+
+    @Override void toestemming(int req, boolean ja) {
+        if (req == REQ_BON_CAM) camera("onFacturenBonCamera", ja);
     }
 }

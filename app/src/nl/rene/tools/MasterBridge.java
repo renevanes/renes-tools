@@ -1,21 +1,21 @@
 package nl.rene.tools;
 
-import nl.rene.kern.Lock;
-
-import nl.rene.kern.Updater;
-
 import nl.rene.kern.Doorwerken;
+import nl.rene.kern.Lock;
+import nl.rene.kern.Regio;
+import nl.rene.kern.Taal;
+import nl.rene.kern.Updater;
 import nl.rene.kern.Voortgang;
 
-import nl.rene.kern.Taal;
-
-import nl.rene.kern.Regio;
-
+import android.app.Activity;
+import android.content.Intent;
 import android.os.SystemClock;
 import android.webkit.JavascriptInterface;
-import javax.crypto.SecretKey;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import javax.crypto.SecretKey;
 
 /** Native toegang tot centrale gegevens. Iedere vrijgave vereist een eigen ontgrendelde Activity-sessie. */
 public class MasterBridge extends BrugDeel {
@@ -307,5 +307,26 @@ public class MasterBridge extends BrugDeel {
                 },"master-reset").start());
             });
         });
+    }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req == MasterPhotos.REQUEST) {
+            a.masterPickReturned = a.masterPickUntil != 0 && gekozen(res, data) != null;
+            a.masterPhotos.result(res, data);
+            return true;
+        }
+        if (req == MasterContacts.REQUEST) {
+            a.masterPickReturned = a.masterPickUntil != 0 && "contact".equals(a.masterPickKind) && a.masterContacts.result(res, data);
+            return true;
+        }
+        return false;
+    }
+
+    @Override int kiezer(String naam) { return "stamgegevens".equals(naam) ? MasterPhotos.REQUEST : -1; }
+
+    @Override void toestemming(int req, boolean ja) {
+        if (req != MasterContacts.PERMISSION) return;
+        a.masterPickReturned = a.masterPickUntil != 0 && "perm".equals(a.masterPickKind);
+        a.masterContacts.permissionResult(ja);
     }
 }

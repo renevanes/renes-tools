@@ -2,8 +2,8 @@ package nl.rene.tools;
 
 import nl.rene.kern.Doorwerken;
 
-import android.content.Context;
 import android.Manifest;
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -231,5 +231,30 @@ public class VpnBridge extends BrugDeel {
         int n;
         while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > max) return null; }
         return bo.toByteArray();
+    }
+
+    @Override boolean resultaat(int req, int res, Intent data) {
+        if (req == REQ_VPN) {
+            if (res == Activity.RESULT_OK) {
+                String r = Vpn.start(ctx, a.vpnPending, "app");
+                a.js("onVpnChanged", r.isEmpty() ? "" : JSONObject.quote(r.equals(Vpn.NO_TUNNEL) ? "Stel eerst een tunnel in" : "Starten lukt niet"));
+            } else {
+                if (DnsWacht.ID.equals(a.vpnPending)) DnsWacht.zet(a, false, "geweigerd"); // Servercontrole: zonder toestemming blijft hij uit
+                a.js("onVpnChanged", JSONObject.quote("Zonder toestemming van Android kan de VPN niet aan"));
+            }
+            return true;
+        }
+        if (req == REQ_VPN_FILE || req == REQ_VPN_IMG) {
+            Uri u = gekozen(res, data);
+            if (u == null) return true;
+            if (req == REQ_VPN_FILE) onFile(a, u); else onImage(a, u);
+            return true;
+        }
+        return false;
+    }
+
+    @Override void toestemming(int req, boolean ja) {
+        if (req == REQ_CAM) camera("onVpnCamera", ja);
+        if (req == Rechten.REQ_ACHTERGROND) { Vpn.armAuto(a); a.js("onVpnChanged", ""); } // op een plek aanzetten vraagt de locatie
     }
 }

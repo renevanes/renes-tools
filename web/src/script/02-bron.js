@@ -10,7 +10,7 @@
  * Ook bij Stamgegevens (kaartfoto's, ID-bewijs uit een document), de handtekening en Vergelijken (wens van Rene: overal
  * dezelfde keuze). Niet hier: Bankzaken en back-ups terugzetten; die houden hun eigen kiezer.
  *
- * bronKies({ titel, soort: 'pdf'|'beeld'|'pdfbeeld'|'document'|'boek'|'tekst'|'alles', kiezer: (MainActivity.bronReq), bestand: () => …,
+ * bronKies({ titel, soort: 'pdf'|'beeld'|'pdfbeeld'|'document'|'boek'|'tekst'|'alles', kiezer: (BrugDeel.kiezer), bestand: () => …,
  *            zonder: ['kluis'|'gemaakt'|'factuur'],
  *            eigen: { kluis: doc => …, gemaakt: naam => … }, kluisOpen: true (de kluis niet meteen weer op slot),
  *            weg: () => … (het menu dicht zonder keuze), voor: [[tekst, fn, pictogram]] (een eigen plek bovenaan),

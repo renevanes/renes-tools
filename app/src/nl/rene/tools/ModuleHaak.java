@@ -74,6 +74,12 @@ abstract class ModuleHaak {
     /** De zender (JSON) die de radio nu speelt, of null. */
     String zenderNu() { return null; }
 
+    /** Een kluisdocument met een koppeling (soort, bijv. "factuur") is verwijderd. */
+    void kluisWeg(Context c, String soort, String id) throws Exception { }
+
+    /** Er wordt een ID-kopie gemaakt: wie hem wil gebruiken geeft hier wat er met de bestandsnaam moet gebeuren als hij klaar is, anders null. */
+    java.util.function.Consumer<String> idKopieKomt() { return null; }
+
     /** Het venster van de app gaat dicht (niet bij draaien, niet bij een losse app): wat zonder app niet door moet lopen. */
     void appDicht(Context c) { }
 
