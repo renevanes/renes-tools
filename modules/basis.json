@@ -120,9 +120,11 @@
     "Modules",
     "InlogTerug",
     "Planning",
+    "BrugDeel",
     "ModuleHaak",
     "GevoeligDoorgeven",
     "SiteVenster"
   ],
+  "brug": ["FeatureBridge", "MainActivity.Bridge"],
   "play": true
 }

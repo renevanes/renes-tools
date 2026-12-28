@@ -35,7 +35,7 @@ import javax.net.ssl.HttpsURLConnection;
  * alleen in het geheugen en zijn weg als de sessie stopt (zelf, verlopen, de andere kant, scherm verlaten).
  * Logsoort KLEMBORD alleen vaste woorden en aantallen. Niet in de Play-versie.
  */
-public class KlembordBridge extends FeatureBridge {
+public class KlembordBridge extends BrugDeel {
     KlembordBridge(MainActivity act) { super(act); }
 
     static final int[] MINUTEN = {5, 10, 15, 30, 60};
@@ -49,7 +49,7 @@ public class KlembordBridge extends FeatureBridge {
     static MainActivity doel() { return doelRef.get(); }
     private void zetDoel() { doelRef = new java.lang.ref.WeakReference<>(a); }
     private static Handler h;
-    /** Pas bij gebruik (niet bij het laden van de klasse: de JVM-tests laden de brugketen zonder Android). */
+    /** Pas bij gebruik (niet bij het laden van de klasse: de JVM-tests laden de brugdelen zonder Android). */
     private static synchronized Handler h() { if (h == null) h = new Handler(Looper.getMainLooper()); return h; }
     private static final Object WIS_TOKEN = new Object();
     private static long gekopieerd;

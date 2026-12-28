@@ -10,11 +10,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Brugfuncties voor de lokale AI (assistent en slim zoeken). Zit tussen SleepBridge en PodcastBridge, zodat de
- * interface ze als Android.aiXxx ziet. Het echte werk gebeurt op de AI-thread (LocalAi); antwoorden komen
+ * Brugfuncties voor de lokale AI (assistent en slim zoeken). De interface ziet ze
+ * als Android.aiXxx. Het echte werk gebeurt op de AI-thread (LocalAi); antwoorden komen
  * terug via js-functies (onAiToken, onAiDone, onAiError, onAiStatus, onAiSources, onAiSearch, onAiIndex, onAiModels).
  */
-public class AiBridge extends SleepBridge {
+public class AiBridge extends BrugDeel {
 
     AiBridge(MainActivity act) {
         super(act);

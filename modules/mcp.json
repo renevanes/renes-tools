@@ -14,5 +14,6 @@
   "java": [
     "Mcp*"
   ],
+  "brug": ["McpBridge"],
   "play": false
 }

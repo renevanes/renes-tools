@@ -22,8 +22,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.List;
 
-/** Brugfuncties voor Bankzaken. Zit tussen FacturenBridge en MainActivity.Bridge. Zie Bank voor de beveiliging. */
-public class BankBridge extends FacturenBridge {
+/** Brugfuncties voor Bankzaken. Zie Bank voor de beveiliging. */
+public class BankBridge extends BrugDeel {
 
     static final int REQ_BANK = 47;
 

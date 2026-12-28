@@ -17,5 +17,6 @@
     "CpapLog",
     "MyAirImport"
   ],
+  "brug": ["CpapBridge"],
   "play": false
 }

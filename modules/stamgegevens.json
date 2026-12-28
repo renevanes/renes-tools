@@ -21,5 +21,6 @@
   "java": [
     "Master*"
   ],
+  "brug": ["MasterBridge"],
   "play": true
 }

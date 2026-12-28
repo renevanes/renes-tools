@@ -18,7 +18,7 @@ import java.util.Set;
  * die hij zelf koos (de vaste lijst of een eigen adres). Een tool die iets kan veranderen alleen met bevestigd = true:
  * de interface vraagt dat per keer. Niet in de Play-versie.
  */
-public class McpBridge extends ReisBridge {
+public class McpBridge extends BrugDeel {
     McpBridge(MainActivity act) { super(act); }
 
     private boolean mag() { return PlayPolicy.allows(ctx, "mcp"); }

@@ -1,15 +1,16 @@
 package nl.rene.tools;
 
+import android.content.Context;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Brugfuncties voor Podcasts. Zit tussen AiBridge en MainActivity.Bridge, zodat de interface ze gewoon als
- * Android.podXxx ziet. Netwerkwerk gebeurt op een eigen thread; het antwoord komt terug via een js-functie.
+ * Brugfuncties voor Podcasts. De interface ziet ze als Android.podXxx.
+ * Netwerkwerk gebeurt op een eigen thread; het antwoord komt terug via een js-functie.
  */
-public class PodcastBridge extends AiBridge {
+public class PodcastBridge extends BrugDeel {
 
     PodcastBridge(MainActivity act) { super(act); }
 
@@ -186,7 +187,8 @@ public class PodcastBridge extends AiBridge {
     }
 
     /** Afspelen: {ep, pod, fromStart?, plek? (ms, vooraf gekozen), at?, nav?}. */
-    @JavascriptInterface public String podPlay(String json) {
+    @JavascriptInterface public String podPlay(String json) { return speel(ctx, json); }
+    static String speel(Context ctx, String json) {
         try {
             JSONObject o = new JSONObject(json), e = o.getJSONObject("ep");
             if (!Podcasts.httpUrl(e.optString("url"))) return "Deze aflevering heeft geen geldig adres";

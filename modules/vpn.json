@@ -17,5 +17,6 @@
     "Ovpn*"
   ],
   "haak": "VpnHaak",
+  "brug": ["VpnBridge"],
   "play": false
 }

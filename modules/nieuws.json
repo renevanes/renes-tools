@@ -16,5 +16,6 @@
     "Nieuws*"
   ],
   "haak": "NieuwsHaak",
+  "brug": ["NieuwsBridge"],
   "play": false
 }

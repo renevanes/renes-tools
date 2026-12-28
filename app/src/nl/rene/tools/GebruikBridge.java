@@ -13,11 +13,11 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 /**
- * Brugfuncties voor "Gebruik" (Android.gebruikXxx), bovenaan de brugketen. Het rekenwerk staat in Gebruik (puur,
+ * Brugfuncties voor "Gebruik" (Android.gebruikXxx). Het rekenwerk staat in Gebruik (puur,
  * getest), de opslag en samenstelling in GebruikStore, de foto in GebruikShot, apparaatbeheer in GebruikAdmin.
  * Alles blijft op de telefoon.
  */
-public class GebruikBridge extends LocBridge {
+public class GebruikBridge extends BrugDeel {
 
     GebruikBridge(MainActivity act) { super(act); }
 

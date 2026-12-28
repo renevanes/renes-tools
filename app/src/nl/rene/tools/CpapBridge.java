@@ -4,7 +4,7 @@ import android.content.Intent;
 import android.webkit.JavascriptInterface;
 import org.json.JSONObject;
 
-public class CpapBridge extends ReadAloudBridge {
+public class CpapBridge extends BrugDeel {
     CpapBridge(MainActivity a) { super(a); }
 
     static final int REQ_MYAIR = 82;

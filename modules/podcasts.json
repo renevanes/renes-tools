@@ -24,5 +24,6 @@
     "Podcast*"
   ],
   "haak": "PodcastHaak",
+  "brug": ["PodcastBridge"],
   "play": true
 }

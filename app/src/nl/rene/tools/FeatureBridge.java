@@ -24,14 +24,10 @@ import java.io.File;
 
 /**
  * Brugfuncties van de nieuwere onderdelen (Mijn auto, Kluis, spraaknotities, herinneringen, meldingen,
- * radiofragment). MainActivity.Bridge erft deze, zodat de interface ze gewoon als Android.xxx ziet.
- * Zo blijft MainActivity overzichtelijker; nieuwe onderdelen horen hier of in een eigen klasse zoals deze.
+ * radiofragment). Hier hoort alleen nog wat van de basis is; een toepassing heeft haar eigen brugdeel ({@link BrugDeel}).
  */
-public class FeatureBridge {
-    final MainActivity a;
-    final Context ctx;
-
-    FeatureBridge(MainActivity act) { a = act; ctx = act.getApplicationContext(); }
+public class FeatureBridge extends BrugDeel {
+    FeatureBridge(MainActivity act) { super(act); }
 
     // ----- Toepassingen (Instellingen → Toepassingen, Modules) -----
 
@@ -220,13 +216,6 @@ public class FeatureBridge {
             }
             if (store == a.idCopy && a.idScreen) a.js("onIdCopyHerkend", idAnswer(result, session, revision));
         }, "id-copy-herken").start();
-    }
-    /**
-     * Een ID-kopie of formulier met gegevens uit Stamgegevens alleen maken terwijl de app in beeld is (bij de aanroep en nu):
-     * tijdens het kiezen van een kaartfoto is de sessie nog even open, maar dan mag er niets met die gegevens gebeuren.
-     */
-    void masterVoor(boolean bijAanroep) throws MasterError {
-        if (!bijAanroep || !a.masterForeground) throw new MasterError(Taal.T("Ontgrendel de stamgegevens opnieuw"));
     }
     /** Eén pagina uit het werk weghalen (alleen de voorzijde mee); antwoord {revision, pages} of {error}. */
     @JavascriptInterface public String idCopyWeg(String revision, int page) {
@@ -508,9 +497,6 @@ public class FeatureBridge {
     }
     @JavascriptInterface public void pdfDelete(String name) { try { PdfTools.output(ctx, name).delete(); } catch (Exception ignored) { } }
 
-    static String errJson(Exception e) {
-        try { return new JSONObject().put("error", String.valueOf(e.getMessage())).toString(); } catch (Exception x) { return "{}"; }
-    }
 
         /** Interface-instellingen (localStorage) bewaren voor Alles back-uppen. */
         @JavascriptInterface public void webStoreSave(String json) {

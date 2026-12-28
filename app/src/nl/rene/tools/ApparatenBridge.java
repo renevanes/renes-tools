@@ -18,7 +18,7 @@ import org.json.JSONObject;
  * en ApparatenLan, de achtergrond en de trackerwaarschuwing in ApparatenJob, de opslag in ApparatenStore en de
  * rekenregels (getest) in Apparaten. Er gaat niets naar internet.
  */
-public class ApparatenBridge extends AgendaBridge {
+public class ApparatenBridge extends BrugDeel {
 
     static final int REQ_PERM = 4501;
 

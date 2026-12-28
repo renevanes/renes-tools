@@ -507,4 +507,17 @@ final class Vpn {
     static void refreshTile(Context c) {
         try { android.service.quicksettings.TileService.requestListeningState(c, new ComponentName(c, VpnTile.class)); } catch (Exception ignored) { }
     }
+
+    /** Android om toestemming voor een VPN vragen (daarna start hij vanzelf: MainActivity.vpnPending). */
+    static void askConsent(MainActivity a, String id) {
+        final Context ctx = a.getApplicationContext();
+        a.h.post(() -> {
+            try {
+                Intent i = android.net.VpnService.prepare(ctx);
+                if (i == null) { start(ctx, id, "app"); a.js("onVpnChanged", ""); return; }
+                a.vpnPending = id == null ? "" : id;
+                a.startActivityForResult(i, VpnBridge.REQ_VPN);
+            } catch (Exception e) { a.js("onVpnChanged", "\"Toestemming vragen lukt niet\""); }
+        });
+    }
 }

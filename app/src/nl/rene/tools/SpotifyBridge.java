@@ -9,8 +9,8 @@ import android.webkit.JavascriptInterface;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Brugfuncties voor de Spotify-backup. Zit tussen PlayerBridge en MainActivity.Bridge. */
-public class SpotifyBridge extends PlayerBridge {
+/** Brugfuncties voor de Spotify-backup. */
+public class SpotifyBridge extends BrugDeel {
 
     SpotifyBridge(MainActivity act) { super(act); }
 

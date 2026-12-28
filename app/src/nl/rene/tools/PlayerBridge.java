@@ -9,9 +9,9 @@ import org.json.JSONObject;
 
 /**
  * Brugfuncties voor de ene speler (radio en podcasts samen): wat er speelt, volgende/vorige, de kleur van de hoes
- * en Hierna. Zit tussen PodcastBridge en MainActivity.Bridge.
+ * en Hierna.
  */
-public class PlayerBridge extends PodcastBridge {
+public class PlayerBridge extends BrugDeel {
 
     PlayerBridge(MainActivity act) { super(act); }
 
@@ -144,7 +144,7 @@ public class PlayerBridge extends PodcastBridge {
         JSONArray q = Podcasts.queue(ctx);
         for (int i = 0; i < q.length(); i++) {
             JSONObject r = q.optJSONObject(i), e = r == null ? null : r.optJSONObject("ep");
-            if (e != null && e.optString("key").equals(key)) return podPlay(r.toString()); // haalt hem ook uit Hierna
+            if (e != null && e.optString("key").equals(key)) return PodcastBridge.speel(ctx, r.toString()); // haalt hem ook uit Hierna
         }
         return "Staat niet meer in Hierna";
     }
@@ -152,7 +152,7 @@ public class PlayerBridge extends PodcastBridge {
     // ---------- waar het speelt: telefoon, Bluetooth (via Android) of Chromecast ----------
 
     /** Afspelen/pauze van wat er nu in de speler staat (ook op een Chromecast). */
-    @JavascriptInterface public void playerPlayPause() { PodcastBridge.castBg(() -> Player.playPause(ctx)); }
+    @JavascriptInterface public void playerPlayPause() { if (Cast.active()) Cast.opdracht(Cast::playPause); else PodcastBridge.castBg(() -> Player.playPause(ctx)); }
 
     /** Chromecasts zoeken (ca. 4 s); antwoord via onCastDevices({devices:[{id,name,model}]}). */
     @JavascriptInterface public void castScan() {

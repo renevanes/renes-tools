@@ -13,7 +13,7 @@ import org.json.JSONObject;
  * Brug voor Signalen (Android.signalen…): bronnen en instellingen bewaren, nu nalopen, een proef, en wat Rene met een
  * item doet. Ophalen gebeurt alleen in Java (SignalenScan); de interface krijgt tekst van websites alleen als gegevens.
  */
-public class SignalenBridge extends BetalenBridge {
+public class SignalenBridge extends BrugDeel {
 
     SignalenBridge(MainActivity act) { super(act); }
 

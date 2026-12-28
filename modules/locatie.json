@@ -18,5 +18,6 @@
     "MockLocHaak"
   ],
   "haak": "MockLocHaak",
+  "brug": ["LocBridge"],
   "play": false
 }

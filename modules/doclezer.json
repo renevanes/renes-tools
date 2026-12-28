@@ -29,5 +29,6 @@
     "DocTekst",
     "DocXml"
   ],
+  "brug": ["DocLezerBridge"],
   "play": false
 }

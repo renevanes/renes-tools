@@ -15,5 +15,6 @@
   "java": [
     "Klembord*"
   ],
+  "brug": ["KlembordBridge"],
   "play": false
 }

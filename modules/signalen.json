@@ -16,5 +16,6 @@
     "Signalen*"
   ],
   "haak": "SignalenHaak",
+  "brug": ["SignalenBridge"],
   "play": false
 }

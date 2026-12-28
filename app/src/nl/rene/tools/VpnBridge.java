@@ -2,6 +2,7 @@ package nl.rene.tools;
 
 import nl.rene.kern.Doorwerken;
 
+import android.content.Context;
 import android.Manifest;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -19,8 +20,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Brugfuncties voor de VPN. Zit tussen SpotifyBridge en MainActivity.Bridge. */
-public class VpnBridge extends SpotifyBridge {
+/** Brugfuncties voor de VPN. */
+public class VpnBridge extends BrugDeel {
 
     static final int REQ_VPN = 70, REQ_VPN_FILE = 71, REQ_VPN_IMG = 72, REQ_CAM = 73;
 
@@ -81,21 +82,10 @@ public class VpnBridge extends SpotifyBridge {
     /** Aanzetten. Geeft "" (bezig), "consent" (Android vraagt nu toestemming), of een melding. */
     @JavascriptInterface public String vpnStart(String id) {
         String r = Vpn.start(ctx, id, "app");
-        if (r.equals(Vpn.NEED_CONSENT)) { askConsent(id); return "consent"; }
+        if (r.equals(Vpn.NEED_CONSENT)) { Vpn.askConsent(a, id); return "consent"; }
         if (r.equals(Vpn.NO_TUNNEL)) return "Stel eerst een tunnel in";
         if (r.equals(Vpn.BACKGROUND)) return "Android liet de VPN nu niet starten; probeer het nog eens";
         return r;
-    }
-
-    void askConsent(String id) {
-        a.h.post(() -> {
-            try {
-                Intent i = android.net.VpnService.prepare(ctx);
-                if (i == null) { Vpn.start(ctx, id, "app"); a.js("onVpnChanged", ""); return; }
-                a.vpnPending = id == null ? "" : id;
-                a.startActivityForResult(i, REQ_VPN);
-            } catch (Exception e) { a.js("onVpnChanged", "\"Toestemming vragen lukt niet\""); }
-        });
     }
 
     @JavascriptInterface public void vpnStop() { Vpn.stop(ctx, "app"); }

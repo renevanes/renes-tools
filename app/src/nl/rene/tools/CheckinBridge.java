@@ -8,7 +8,7 @@ import org.json.JSONObject;
  * Brugfuncties voor Check-in (Android.checkinXxx). Tussen ApparatenBridge en SleepBridge. Opslag en rekenwerk staan in
  * CheckinStore en Checkin, de meldingen in CheckinNotify. Alles blijft op de telefoon.
  */
-public class CheckinBridge extends ApparatenBridge {
+public class CheckinBridge extends BrugDeel {
 
     CheckinBridge(MainActivity act) { super(act); }
 

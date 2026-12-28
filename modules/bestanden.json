@@ -22,5 +22,6 @@
     "BestandenRuimte"
   ],
   "haak": "BestandenHaak",
+  "brug": ["BestandenBridge"],
   "play": false
 }

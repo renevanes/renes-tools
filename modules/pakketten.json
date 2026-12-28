@@ -16,5 +16,6 @@
     "Pakket*"
   ],
   "haak": "PakketHaak",
+  "brug": ["PakketBridge"],
   "play": false
 }

@@ -10,7 +10,7 @@ import org.json.JSONObject;
  * (LinkVolgen, op een draad, antwoord via onVeiligVolg) en de link openen in het afgeschermde venster (VeiligOpenenActivity,
  * een eigen proces zonder brug naar de app). Er wordt niets bewaard. Niet in de Play-versie.
  */
-public class VeiligOpenenBridge extends PakketBridge {
+public class VeiligOpenenBridge extends BrugDeel {
     VeiligOpenenBridge(MainActivity act) { super(act); }
 
     static final int REQ_VEILIG = 86;

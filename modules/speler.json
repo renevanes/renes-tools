@@ -36,5 +36,6 @@
     "SpelerHaak"
   ],
   "haak": "SpelerHaak",
+  "brug": ["PlayerBridge"],
   "play": true
 }

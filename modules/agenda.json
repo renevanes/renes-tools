@@ -18,5 +18,6 @@
     "Birthdays"
   ],
   "haak": "AgendaHaak",
+  "brug": ["AgendaBridge"],
   "play": false
 }

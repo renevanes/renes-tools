@@ -18,7 +18,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Native toegang tot centrale gegevens. Iedere vrijgave vereist een eigen ontgrendelde Activity-sessie. */
-public class MasterBridge extends BankBridge {
+public class MasterBridge extends BrugDeel {
     MasterBridge(MainActivity a){super(a);}
     interface Operation{JSONObject run(SecretKey key)throws Exception;}
     static String why(Throwable e){

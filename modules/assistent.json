@@ -32,5 +32,6 @@
     "AssistentHaak"
   ],
   "haak": "AssistentHaak",
+  "brug": ["AiBridge"],
   "play": false
 }

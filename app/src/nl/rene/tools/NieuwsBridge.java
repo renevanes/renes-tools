@@ -14,7 +14,7 @@ import org.json.JSONObject;
  * Nieuws (scherm s-nieuws): de brug naar {@link Nieuws}. Bijwerken en een bron toevoegen gaan over het netwerk en lopen
  * op een eigen thread; het antwoord komt via onNieuws en onNieuwsBron.
  */
-public class NieuwsBridge extends EreaderBridge {
+public class NieuwsBridge extends BrugDeel {
     NieuwsBridge(MainActivity a) { super(a); }
 
     private String fout(Throwable e, String standaard) {

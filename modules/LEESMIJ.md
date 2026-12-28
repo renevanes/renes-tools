@@ -20,6 +20,7 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
 | `web` | onderdelen uit `web/src/volgorde.txt` (scripts, schermen, CSS), patronen met `*` mogen |
 | `java` | klassen in `app/src/nl/rene/tools` (naam zonder `.java`), patronen met `*` mogen |
 | `play` | `true` als de module in de Play-versie zit |
+| `brug` | (niet verplicht) de klassen (`BrugDeel`) met de brugfuncties van deze module, samen `Android` in de interface |
 | `haak` | (niet verplicht) de klasse waarmee de module meedoet met wat de basis op vaste momenten doet (`ModuleHaak`) |
 
 ## Regels
@@ -72,6 +73,8 @@ Dit is fase 0: elk blad beschrijft wat bij een module hoort. Er verandert nog ni
   ontvanger in een toepassing = zo'n regel met het eigen id (`ModulesTest` bewaakt de taken en de id's). Wat een
   toepassing `nodig` heeft gaat mee aan, wie hem nodig heeft mee uit. Gegevens blijven altijd staan (weghalen bij
   uitzetten komt later). Niet in de Play-versie.
-- Fase 2: de brug als register, een brugdeel per module.
+- Fase 2 (nu): de brug als register. Elk brugdeel is een eigen klasse (`BrugDeel`) in plaats van een keten van 31 klassen die
+  elkaar uitbreidden; `tools/modules-brug.py` maakt er `ModuleBrug` van. Nog te doen: de functies in `MainActivity.Bridge` (en wat
+  in `FeatureBridge` van een toepassing is) naar het deel van hun module, en daarna `onActivityResult`.
 - Fase 3: de interface per module als ondertekend pakketje, meegeleverd en bij te werken via een release.
 - Fase 4: een proef met losse code (taalmodel). Fase 5: het modulesysteem naar de kern.

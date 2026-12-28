@@ -17,5 +17,6 @@
     "Sleep*"
   ],
   "haak": "SleepHaak",
+  "brug": ["SleepBridge"],
   "play": false
 }

@@ -16,7 +16,7 @@ import java.io.File;
  * Brugfuncties voor Slaappraat (Android.sleepXxx). Tussen CheckinBridge en AiBridge. Het luisteren zelf doet
  * SleepService; de nachten en stukjes staan in SleepTalk (alleen op de telefoon).
  */
-public class SleepBridge extends CheckinBridge {
+public class SleepBridge extends BrugDeel {
 
     SleepBridge(MainActivity act) { super(act); }
 

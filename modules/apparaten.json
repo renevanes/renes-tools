@@ -16,5 +16,6 @@
     "Apparaten*"
   ],
   "haak": "ApparatenHaak",
+  "brug": ["ApparatenBridge"],
   "play": false
 }

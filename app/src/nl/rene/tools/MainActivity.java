@@ -458,7 +458,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
         web.setWebChromeClient(new Chrome(this));
         // Reageert de weergave niet meer (vastgelopen), dan in het logboek, en na WeergaveBewaking.HERSTART_MS in beeld opnieuw starten
         WeergaveBewaking.zet(web, this, () -> schermNu + (LocalAi.busy() ? " taalmodel-bezig" : ""));
-        web.addJavascriptInterface(new Bridge(this), "Android");
+        web.addJavascriptInterface(new ModuleBrug(this), "Android");
         web.setBackgroundColor(bg0);
         opstart.stap("scherm");
 
@@ -1884,13 +1884,11 @@ public class MainActivity extends Activity implements Voortgang.Uit {
 
     // ---------- brug naar JavaScript ----------
 
-    /** Alle functies voor de interface. Nieuwere onderdelen staan in FeatureBridge (eigen bestand). */
-    static final class Bridge extends BeveiligingBridge {
-        private final MainActivity a;
-        private final Context ctx;
+    /** Brugfuncties die nog geen eigen brugdeel bij hun module hebben ({@link BrugDeel}); hier komt niets meer bij. */
+    static final class Bridge extends BrugDeel {
         static volatile boolean smsBusy = false;
         static volatile boolean callsBusy = false;
-        Bridge(MainActivity act) { super(act); a = act; ctx = act.getApplicationContext(); }
+        Bridge(MainActivity act) { super(act); }
 
         @JavascriptInterface public String version() {
             try {

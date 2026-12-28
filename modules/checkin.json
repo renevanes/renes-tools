@@ -17,5 +17,6 @@
     "Checkin*"
   ],
   "haak": "CheckinHaak",
+  "brug": ["CheckinBridge"],
   "play": false
 }

@@ -16,5 +16,6 @@
   "java": [
     "FotoBridge"
   ],
+  "brug": ["FotoBridge"],
   "play": false
 }

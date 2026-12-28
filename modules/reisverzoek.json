@@ -19,5 +19,6 @@
     "ReisConcept",
     "ReisVerzoek"
   ],
+  "brug": ["ReisBridge"],
   "play": false
 }

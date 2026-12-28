@@ -15,7 +15,7 @@ import java.util.Iterator;
 import java.util.List;
 
 /** Toiletten en douches: bronnen, zoeken dichtbij, de eigen laag en doorgeven aan OpenStreetMap. */
-public class ToilettenBridge extends MasterBridge {
+public class ToilettenBridge extends BrugDeel {
     ToilettenBridge(MainActivity act) { super(act); }
 
     /** De bewaarde fouten van een scan in de taal van de app (bewaard blijven ze Nederlands). */

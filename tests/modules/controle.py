@@ -13,12 +13,15 @@ Elke toepassing is een module met een moduleblad. Deze controle eist dat de blad
   een nieuwe verwijzing faalt, en een verwijzing die weg is moet ook uit de lijst.
 Nieuw script, scherm, klasse of tool = een regel in het moduleblad van die toepassing (of een nieuw blad).
 """
-import fnmatch, json, os, re, subprocess, sys
+import fnmatch, importlib.util, json, os, re, subprocess, sys
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_spec = importlib.util.spec_from_file_location('modules_brug', os.path.join(ROOT, 'tools', 'modules-brug.py'))
+modules_brug = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(modules_brug)
 SOORTEN = {'basis', 'bibliotheek', 'toepassing'}
-VELDEN = {'format', 'id', 'naam', 'soort', 'uitleg', 'tools', 'nodig', 'web', 'java', 'play', 'haak'}
+VELDEN = {'format', 'id', 'naam', 'soort', 'uitleg', 'tools', 'nodig', 'web', 'java', 'play', 'haak', 'brug'}
 
 
 def lees(p):
@@ -75,6 +78,8 @@ def controleer(mods, web, java, tools, play_tools, play_onderdelen=()):
             fout.append(f'modules/{i}.json: play moet true of false zijn')
         if 'haak' in m and not (isinstance(m['haak'], str) and re.fullmatch(r'[A-Z][A-Za-z0-9]*', m['haak'])):
             fout.append(f'modules/{i}.json: haak moet de naam van een Java-klasse zijn')
+        if not (isinstance(m.get('brug', []), list) and all(isinstance(k, str) and modules_brug.NAAM.fullmatch(k) for k in m.get('brug', []))):
+            fout.append(f'modules/{i}.json: brug moet een lijst namen van Java-klassen zijn')
     if fout:
         return fout
     if [m['id'] for m in mods if m['soort'] == 'basis'] != ['basis']:
@@ -222,6 +227,37 @@ def haken(mods, bronnen):
     return fout
 
 
+def bruggen(mods, bronnen):
+    """Elk brugdeel (veld "brug") is een klasse van die module die BrugDeel uitbreidt, elke uitbreiding staat in een blad, en een
+    functienaam komt maar één keer voor (tools/modules-brug.py maakt er samen ModuleBrug van)."""
+    fout, genoemd = [], {}
+    for m in mods:
+        for k in m.get('brug', []):
+            hoofd, los = k.split('.')[0], k.split('.')[-1]
+            if k in genoemd:
+                fout.append(f'brugdeel {k} staat in twee bladen: {genoemd[k]} en {m["id"]}')
+            genoemd[k] = m['id']
+            if not any(fnmatch.fnmatchcase(hoofd, p) for p in m['java']):
+                fout.append(f'modules/{m["id"]}.json: brugdeel {k} hoort niet bij deze module (zet hem bij java)')
+            if not re.search(r'\bclass\s+' + los + r'\s+extends\s+BrugDeel\b', zonder_commentaar_en_tekst(bronnen.get(hoofd, ''))):
+                fout.append(f'modules/{m["id"]}.json: brugdeel {k} bestaat niet of breidt BrugDeel niet uit')
+    for n, b in sorted(bronnen.items()):
+        for los in re.findall(r'\bclass\s+(\w+)\s+extends\s+BrugDeel\b', zonder_commentaar_en_tekst(b)):
+            if (n if los == n else f'{n}.{los}') not in genoemd:
+                fout.append(f'{n}: {los} breidt BrugDeel uit maar staat in geen moduleblad bij brug (dan ziet de interface hem niet)')
+    if not fout:
+        try:
+            namen = {}
+            for k in genoemd:
+                for _, f, _ in modules_brug.functies(bronnen[k.split('.')[0]], k):
+                    if f in namen:
+                        fout.append(f'brugfunctie {f} staat in {namen[f]} en in {k}')
+                    namen[f] = k
+        except modules_brug.Fout as e:
+            fout.append(str(e))
+    return fout
+
+
 def lees_app():
     mdir = os.path.join(ROOT, 'modules')
     mods = []
@@ -314,6 +350,21 @@ def zelftest():
     moet(any('geen moduleblad' in f for f in haken(goed, hb)), 'een haak die in geen blad staat valt niet op')
     moet(any('naam van een Java-klasse' in f for f in [fout([goed[0], {**goed[1], 'haak': 'x.y'}, goed[2]])]),
          'een ongeldige haaknaam valt niet op')
+    # brugdelen
+    deel = 'public class RadioBridge extends BrugDeel { @JavascriptInterface public String radioState(final String a, int b) { return ""; } }'
+    bk = [goed[0], {**goed[1], 'java': ['Radio*'], 'brug': ['RadioBridge']}, {**goed[2], 'java': ['Player*']}]
+    bb = {**bron, 'RadioBridge': deel}
+    moet(bruggen(bk, bb) == [], 'een goed brugdeel faalt')
+    moet(modules_brug.functies(deel) == [('String', 'radioState', [('String', 'a'), ('int', 'b')])], 'een brugfunctie wordt niet goed gelezen')
+    moet(any('in geen moduleblad' in f for f in bruggen(goed, bb)), 'een brugdeel dat in geen blad staat valt niet op')
+    moet(any('breidt BrugDeel niet uit' in f for f in bruggen(bk, {**bron, 'RadioBridge': 'class RadioBridge { }'})), 'een brugdeel zonder BrugDeel valt niet op')
+    moet(any('hoort niet bij deze module' in f for f in bruggen([bk[0], {**bk[1], 'java': ['Radio']}, bk[2]], bb)), 'een brugdeel van een andere module valt niet op')
+    moet(any('brugfunctie radioState staat in' in f for f in bruggen([bk[0], bk[1], {**bk[2], 'brug': ['PlayerBridge']}],
+                                                                     {**bb, 'PlayerBridge': deel.replace('RadioBridge', 'PlayerBridge')})),
+         'een dubbele brugfunctie valt niet op')
+    moet(any('kan niet over de brug' in f for f in bruggen(bk, {**bron, 'RadioBridge': deel.replace('int b', 'Object b')})), 'een soort die niet over de brug kan valt niet op')
+    moet(any('niet elke' in f for f in bruggen(bk, {**bron, 'RadioBridge': deel.replace('public String radioState', 'String radioState')})),
+         'een brugfunctie die niet public is valt niet op')
     print('✓ zelftest modulebladen')
 
 
@@ -324,7 +375,7 @@ if __name__ == '__main__':
     mods, web, bronnen, tools, play, onderdelen, bekend = lees_app()
     f = controleer(mods, web, sorted(bronnen), tools, play, onderdelen)
     if not f:
-        f = haken(mods, bronnen) + afhankelijkheden(mods, bronnen, bekend)
+        f = haken(mods, bronnen) + bruggen(mods, bronnen) + afhankelijkheden(mods, bronnen, bekend)
     # alleen krimpen: vergeleken met main, als die er is (lokaal of in CI na een fetch van main)
     r = subprocess.run(['git', 'show', 'origin/main:modules/bekend.json'], cwd=ROOT, capture_output=True, text=True)
     if r.returncode == 0:

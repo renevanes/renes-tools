@@ -19,5 +19,6 @@
     "Betal*",
     "BetaalLink*"
   ],
+  "brug": ["BetalenBridge"],
   "play": false
 }

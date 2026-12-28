@@ -18,5 +18,6 @@
     "VeiligDeelActivity",
     "VeiligOpenen*"
   ],
+  "brug": ["VeiligOpenenBridge"],
   "play": false
 }

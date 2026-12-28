@@ -20,5 +20,6 @@
     "Bonnetjes"
   ],
   "haak": "FacturenHaak",
+  "brug": ["FacturenBridge"],
   "play": false
 }

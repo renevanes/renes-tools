@@ -12,8 +12,8 @@ import org.json.JSONObject;
 import java.util.List;
 import java.util.Locale;
 
-/** Brugfuncties voor "Locatie kiezen". Zit tussen VpnBridge en MainActivity.Bridge. */
-public class LocBridge extends VpnBridge {
+/** Brugfuncties voor "Locatie kiezen". */
+public class LocBridge extends BrugDeel {
 
     LocBridge(MainActivity act) { super(act); }
 

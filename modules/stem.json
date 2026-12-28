@@ -32,5 +32,6 @@
     "Parakeet"
   ],
   "haak": "TranscribeHaak",
+  "brug": ["ReadAloudBridge"],
   "play": true
 }

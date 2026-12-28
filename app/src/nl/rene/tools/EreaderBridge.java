@@ -10,7 +10,7 @@ import android.net.Uri;
 import android.webkit.JavascriptInterface;
 import org.json.JSONObject;
 
-public class EreaderBridge extends ToilettenBridge {
+public class EreaderBridge extends BrugDeel {
     private final java.util.concurrent.atomic.AtomicInteger searchGeneration = new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicInteger imageGeneration = new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.ExecutorService IMAGE_THREADS = java.util.concurrent.Executors.newFixedThreadPool(2);

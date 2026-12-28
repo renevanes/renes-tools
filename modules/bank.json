@@ -25,5 +25,6 @@
     "BankLinkActivity"
   ],
   "haak": "BankHaak",
+  "brug": ["BankBridge"],
   "play": false
 }

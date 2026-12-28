@@ -21,8 +21,8 @@ import org.json.JSONObject;
 
 import java.io.File;
 
-/** Brugfuncties voor Facturen ophalen. Zit tussen GebruikBridge en MainActivity.Bridge. */
-public class FacturenBridge extends GebruikBridge {
+/** Brugfuncties voor Facturen ophalen. */
+public class FacturenBridge extends BrugDeel {
 
     FacturenBridge(MainActivity act) { super(act); }
 

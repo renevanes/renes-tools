@@ -20,7 +20,7 @@ import org.json.JSONObject;
  * lijst met bekende stalkerware bijwerken, dataverbruik per app en het juiste scherm van Android openen. De brug
  * verandert niets aan de telefoon en haalt geen apps weg: dat doet Rene zelf in de instellingen van Android.
  */
-public class BeveiligingBridge extends CpapBridge {
+public class BeveiligingBridge extends BrugDeel {
 
     BeveiligingBridge(MainActivity act) { super(act); }
 
@@ -302,7 +302,7 @@ public class BeveiligingBridge extends CpapBridge {
         }
         DnsWacht.zet(ctx, true, null);
         String r = Vpn.start(ctx, DnsWacht.ID, "app");
-        if (Vpn.NEED_CONSENT.equals(r)) { askConsent(DnsWacht.ID); return "consent"; }
+        if (Vpn.NEED_CONSENT.equals(r)) { Vpn.askConsent(a, DnsWacht.ID); return "consent"; }
         if (Vpn.BACKGROUND.equals(r)) return Taal.tx(ctx, "Android liet de VPN nu niet starten; probeer het nog eens");
         if (!r.isEmpty()) { DnsWacht.zet(ctx, false, "mislukt"); return Taal.tx(ctx, r); }
         return "";

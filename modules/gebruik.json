@@ -15,5 +15,6 @@
     "Gebruik*"
   ],
   "haak": "GebruikHaak",
+  "brug": ["GebruikBridge"],
   "play": false
 }

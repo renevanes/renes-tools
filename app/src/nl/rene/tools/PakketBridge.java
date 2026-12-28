@@ -13,7 +13,7 @@ import org.json.JSONObject;
  * Brug voor Pakketten (Android.pakket…). Toevoegen, wijzigen en weghalen gaan meteen; nakijken bij de vervoerder en Gmail
  * doorzoeken lopen op een draad en melden zich met onPakketten / onPakketMail. Niet in de Play-versie.
  */
-public class PakketBridge extends McpBridge {
+public class PakketBridge extends BrugDeel {
     PakketBridge(MainActivity act) { super(act); }
 
     /** Gedeelde tekst uit een andere app (PakketDeelActivity), voor de interface als die opent. */
