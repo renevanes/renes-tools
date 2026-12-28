@@ -41,8 +41,7 @@
   belang van Android zegt dat niet, want door de meldingenlezer telt Tools altijd als voorgronddienst. Liep er
   iets (behalve een VPN, die telt apart), of was Tools in beeld, dan een eigen regel. Nieuwe voorgronddienst = een regel in `LOOPT`, starten met `Fg.start` en
   `Afsluiting.loopt(this, false)` in `onDestroy` (`AfsluitingTest` bewaakt dat); ook een lange taak meldt zich zo (`AllBackupJob`, `WaBackupJob`, `FacturenJob`). De eerste keer kijkt hij `EERSTE_KEER_MS` terug; het ijkpunt en de telling staan in `statistiek`.
-  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern, Android 10+; een eigen klasse zodat
-  MainActivity op oudere Android niets laadt wat daar niet bestaat), dan een regel (met het scherm, `Android.schermNu`, en of de
+  **Weergave** (soort WEERGAVE): reageert de WebView niet meer (`WeergaveBewaking` in de kern), dan een regel (met het scherm, `Android.schermNu`, en of de
   brug bezig was, met de plek in de code), en blijft dat zo terwijl het venster de
   focus heeft, dan start hij na `HERSTART_MS` (30 s: een lange brugaanroep houdt de pagina ook even vast) opnieuw. Elk
   venster met een WebView vangt `onRenderProcessGone` (het weergaveproces is gedeeld). Na terugkomen (`onWindowFocusChanged`,

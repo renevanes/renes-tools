@@ -1,6 +1,6 @@
 # Privacybeleid van Rene's Tools
 
-*Laatst bijgewerkt: 21 december 2026*
+*Laatst bijgewerkt: 28 december 2026*
 
 Rene's Tools (in de app: "Tools") is een Android-app van Rene van Es (Rotterdam) met hulpmiddelen zoals notities,
 PDF's, radio, podcasts, routes, backups, VPN, facturen, bankzaken en een lokale assistent. De app is vrije software:
@@ -33,7 +33,7 @@ aangegeven.
   een afspraak, herinnering of notitie wordt pas gemaakt na je tik, en een afspraak gaat alleen naar de agenda die je
   kiest (een Google-agenda via de agenda van de telefoon).
 - **Schermafbeeldingen** (Instellingen → Schermafbeeldingen): ID-kopie afschermen, Stamgegevens en Bankzaken laten
-  standaard geen schermafbeelding of schermopname toe. Vanaf Android 13 kun je dat per onderdeel toestaan. Dan kan ook een
+  standaard geen schermafbeelding of schermopname toe. Je kunt dat per onderdeel toestaan. Dan kan ook een
   app die je scherm opneemt of deelt vastleggen wat daar staat, en komt een schermafbeelding in je galerij en eventueel in
   een backup van je foto's. Het voorbeeld in Recente apps blijft altijd afgeschermd. Die keuze gaat niet mee in de
   Google-backup van Android (wel in de versleutelde backup van alle appgegevens).
@@ -56,7 +56,7 @@ Alles in deze tabel blijft op de telefoon, behalve wat onder "Wanneer er iets de
 | Telefoon (status, bellen) | Bellen vanuit de app en herkennen of er een gesprek is (ook voor Doorspelen als er gebeld wordt: alleen of het overgaat of is opgenomen, geen nummer of naam; pauzeert de speler, dan zegt het foutlogboek waardoor en of er toen gebeld werd). In de GitHub-versie leest de Beveiligingscheck ook of je provider meldt dat oproepen worden doorgeschakeld, en een afgeleide code van je SIM en provider (geen nummer) om te zien of die sinds je vorige eigen scan veranderde; die code blijft op de telefoon en gaat in geen backup mee |
 | Apparaten in de buurt (Bluetooth, wifi) | Het overzicht van apparaten in de buurt |
 | Meldingen lezen (meldingstoegang) | Meldingsgeschiedenis: een overzicht van meldingen op je telefoon, dus ook berichten van anderen. Alleen voor jezelf, op de telefoon |
-| Alle bestanden (bestandstoegang) | WhatsApp-backup (met de inhoud van je chats, ook berichten van anderen, die je met je eigen sleutel leesbaar kunt maken) en gesprekken uitschrijven; Bestanden (alleen de GitHub-versie): bladeren, openen en beheren op je telefoon (alles blijft op de telefoon, niets gaat naar buiten) |
+| Alle bestanden (bestandstoegang) | WhatsApp-backup (met de inhoud van je chats, ook berichten van anderen, die je met je eigen sleutel leesbaar kunt maken) en gesprekken uitschrijven; Bestanden (alleen de GitHub-versie): bladeren, openen en beheren op je telefoon, en ruimte vrijmaken (grote, dubbele en oude bestanden, ook in Downloads en de mappen van je berichtenapps); alles blijft op de telefoon, niets gaat naar buiten |
 | Gebruikstoegang | Schermtijd en gebruik bij de tool Gebruik; in de GitHub-versie ook het dataverbruik per app in de Beveiligingscheck |
 | Boven andere apps | De zwevende speler |
 | Toegankelijkheid | Automatiseringen die in andere apps tikken, en herkennen hoe je ontgrendelt (Gebruik) |
@@ -188,7 +188,7 @@ omschrijving. De stand van dat issue leest Tools terug als je het scherm opent. 
   Google-account: onder andere je notities, waar je was in video's bij nieuwsartikelen, je muziekgeschiedenis, je parkeerplek en ritten, opgeslagen plekken
   (automatiseringen, Locatie kiezen, weer), inlognamen bij leveranciers en je instellingen. Wachtwoorden, sleutels,
   koppelingen, de kluis, je bankgegevens, je eigen afspraken in Agenda, je nieuwsbronnen en inlogcookies, je bronnen en berichten in Signalen, je betalingen in Betalen, je pakketten, je keuzes in de Beveiligingscheck en je MCP-koppelingen gaan daar
-  bewust niet mee (Agenda, Nieuws, Signalen, Betalen, Pakketten, de Beveiligingscheck en de MCP-instellingen wel in de versleutelde backup van alle appgegevens, de sleutel van een MCP-inlog nergens; de betalingen in Betalen staan, net als het facturendossier, in de afgeschermde opslag van de app en niet apart versleuteld). Je zet de Google-backup uit in de instellingen
+  bewust niet mee (de kluis, Agenda, Nieuws, Signalen, Betalen, Pakketten, de Beveiligingscheck en de MCP-instellingen wel in de versleutelde backup van alle appgegevens, de sleutel van een MCP-inlog nergens; de betalingen in Betalen staan, net als het facturendossier, in de afgeschermde opslag van de app en niet apart versleuteld). Je zet de Google-backup uit in de instellingen
   van Android.
 
 ## Bewaren en verwijderen
@@ -237,7 +237,7 @@ location to Open-Meteo), resuming model downloads and, in the GitHub version, a 
 statistics (counts, crash type and location in the code, app version, device make/model, Android version, random
 install id) and the error log (technical messages, at most hourly, cleaned up as well as possible first: email addresses, phone and account numbers, long numbers, keys, web addresses, paths, file names, IP addresses, postcodes and read content are removed; on by default once you set up the repository, can be turned off) go only to your own private GitHub repository; Diagnose (content such as text read from a bill) only when you copy or send it yourself or turn on automatic sending, and only to that repository when GitHub reports it as private. A report or suggestion (Report or suggest: a problem, idea, improvement or extension) goes there only when you send it, after you have seen the whole text, together with an issue in that same private repository; it contains your own description (cleaned up), the screen, the cleaned-up error log and, for Invoices, the structure of suppliers and invoices as short one-way markers, never names, addresses, numbers or amounts. A Security check report (counts and categories only, no app names) goes to the same private repository only when you send it or turn on daily reports. CPAP measurements you import stay encrypted on the phone. The assistant and transcription run on the device (only if you name an MCP connection, such as "Search AI Report for …", is your search sent to that service); Give a command (shortcut, tile, widget, Android assistant) only opens the assistant with the microphone on; an appointment, reminder or note is only made after your tap. Android's
 Google backup may include notes, positions in videos in news articles, music history, parking/trips, saved places and settings, but never passwords, keys or
-bank data, your own Agenda appointments, news sources, parcels, Security check choices or MCP connections. You can allow screenshots per section (ID copy, Master data, Banking; Android 13+); they then end up in your gallery. Uninstalling removes the app's data from the phone. Questions: contact@esape.nl or an issue on
+bank data, your own Agenda appointments, news sources, parcels, Security check choices or MCP connections. You can allow screenshots per section (ID copy, Master data, Banking); they then end up in your gallery. Uninstalling removes the app's data from the phone. Questions: contact@esape.nl or an issue on
 [GitHub](https://github.com/renevanes/renes-tools/issues).
 
 ## ID-kopie afschermen / Redacting ID copies
@@ -307,7 +307,9 @@ alleen op de telefoon, het camerabeeld wordt niet bewaard. Maak je **herstelcode
 herstelbestand in de backup-map die je zelf koos (bijvoorbeeld in je eigen Google Drive) en werkt het na elke wijziging bij.
 Daarin staan je 2FA-sleutels, de herstelcodes van websites die je bewaarde en de namen erbij, geen wachtwoorden. Het is alleen
 te openen met een van je herstelcodes; die bewaart Tools zelf niet. De aanbieder van die map ziet dus wel dat het bestand er
-is, niet wat erin staat. Uitzetten haalt het bestand weer uit de map.
+is, niet wat erin staat. Uitzetten haalt het bestand weer uit de map. Met **Naar de browser sturen** gaat één veld dat je
+kiest (gebruikersnaam, wachtwoord of 2FA-code) via Klembord delen versleuteld naar de browser die je zelf koppelde, pas
+nadat je de controlecode bevestigt; het gaat niet via het klembord van de telefoon en staat hooguit vijf minuten klaar.
 
 The Password vault (GitHub version only) is a password manager on the phone: your own passwords, notes and 2FA codes,
 encrypted and only opened after the screen lock. You can import passwords from Bitwarden or a KeePass file; nothing is
@@ -319,7 +321,9 @@ Bitwarden link and the KeePass file are only included in the encrypted backup of
 backup. The Authenticator shows the 2FA codes from the same vault; QR codes are scanned on the phone only and the camera image is
 not kept. If you create recovery codes, Tools writes an encrypted recovery file to the backup folder you chose (for example
 your own Google Drive) and updates it after every change. It holds your 2FA keys, the website recovery codes you saved and
-their names, no passwords, and only opens with one of your recovery codes, which Tools does not store.
+their names, no passwords, and only opens with one of your recovery codes, which Tools does not store. With **Send to the
+browser**, one field you pick (user name, password or 2FA code) goes encrypted via Clipboard sharing to the browser you linked
+yourself, only after you confirm the check code; it does not use the phone's clipboard and is ready for at most five minutes.
 
 ## Zoekmodel voor je andere apps / Search model for your other apps
 Het zoekmodel van Slim zoeken (alleen de GitHub-versie) kunnen ook je eigen andere apps gebruiken, zodat het maar één keer op je telefoon staat. Zo'n app geeft Tools een paar teksten en krijgt alleen getallen terug (vectoren om op betekenis te zoeken); Tools geeft daarbij nooit eigen gegevens mee (geen notities, berichten of de zoekindex) en bewaart de teksten niet. Alles gebeurt op de telefoon; er gaat niets naar internet. Alleen apps die Tools bij naam én aan hun ondertekeningssleutel herkent mogen het; elke andere app wordt geweigerd. Uit te zetten bij Assistent → Instellingen → Slim zoeken.
