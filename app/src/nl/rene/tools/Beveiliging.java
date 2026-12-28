@@ -158,8 +158,7 @@ final class Beveiliging {
         if (toestel.has("sim")) uit.put("sim", "gecontroleerd");
         if (toestel.optBoolean("servercontrole")) uit.put("server", "gecontroleerd");
         if (toestel.has("playProtect")) uit.put("playprotect", "gecontroleerd");
-        if (toestel.has("onbekendeBronnen")) uit.put("onbekend", "gecontroleerd");
-        else uit.put("onbekend", "zelf");
+        uit.put("onbekend", "zelf");
         if (patchDagen(toestel.optString("patch"), nu) >= 0) uit.put("patch", "gecontroleerd");
         for (int i = 0; i < bev.length(); i++) {
             JSONObject b = bev.optJSONObject(i);
@@ -401,7 +400,6 @@ final class Beveiliging {
             if (t.has("versleuteld") && !t.optBoolean("versleuteld")) uit.add(bev("versleuteld", "", HOOG, "", ""));
             if ("open".equals(t.optString("bootloader"))) uit.add(bev("bootloader", "", MIDDEN, "", ""));
             if (t.optInt("playProtect", 1) == 0) uit.add(bev("playprotect", "", MIDDEN, "", ""));
-            if (t.optBoolean("onbekendeBronnen")) uit.add(bev("onbekend", "", MIDDEN, "", ""));
             String wifi = t.optString("wifi");
             if ("open".equals(wifi) || "wep".equals(wifi)) uit.add(bev("wifi", wifi, MIDDEN, "", "").put("wifi", wifi));
             if (t.optBoolean("ontwikkelaar") && !t.optBoolean("adb") && !t.optBoolean("adbWifi"))
@@ -513,7 +511,6 @@ final class Beveiliging {
             case "versleuteld": return Taal.t(c, "De opslag van je telefoon is niet versleuteld");
             case "bootloader": return Taal.t(c, "De bootloader is ontgrendeld");
             case "playprotect": return Taal.t(c, "Play Protect lijkt uit te staan");
-            case "onbekend": return Taal.t(c, "Apps van onbekende bronnen installeren staat aan");
             case "patch": return Taal.t(c, "De beveiligingsupdate is oud");
             case "wifi": return Taal.t(c, "Je wifi-verbinding gebruikt zwakke of geen beveiliging");
             case "ontwikkelaar": return Taal.t(c, "Opties voor ontwikkelaars staan aan");

@@ -31,7 +31,7 @@ final class DnsWacht {
     /** Het "tunnel"-id van de Servercontrole in {@code VpnSvc} (geen echte tunnel). */
     static final String ID = "dnswacht";
     static final String PREFS = "dnswacht";
-    /** Eigen adres van de VPN en het nep-adres van de DNS-server: alleen dat ene adres gaat door de VPN. */
+    /** Eigen adres van de VPN en het verzonnen adres van de DNS-server: alleen dat ene adres gaat door de VPN. */
     static final byte[] TUN_ADRES = {10, 111, (byte) 222, 1}, DNS_ADRES = {10, 111, (byte) 222, 2};
     /** Alleen DNS gaat door de VPN: een ruime MTU, zodat ook grote antwoorden (DNSSEC, veel adressen) in één pakket passen. */
     static final int MTU = 4096, MAX_ANTWOORD = MTU - 28;

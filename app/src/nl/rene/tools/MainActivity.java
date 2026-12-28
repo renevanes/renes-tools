@@ -74,7 +74,6 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     private static final int REQ_PERMS = 11;
     private static final int REQ_CONTACT = 12;
     private static final int REQ_TREE = 13;
-    private static final int REQ_STORAGE = 14;
     private static final int REQ_CONTACTS = 15;
     private static final int REQ_LOCATION = 16;
     private static final int REQ_SMS = 17;
@@ -1474,7 +1473,7 @@ public class MainActivity extends Activity implements Voortgang.Uit {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         if (req == MasterContacts.PERMISSION) { masterPickReturned = masterPickUntil != 0 && "perm".equals(masterPickKind); masterContacts.permissionResult(res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED); return; }
-        if (req == REQ_STORAGE || req == REQ_CONTACTS) js("onWaChanged", "");
+        if (req == REQ_CONTACTS) js("onWaChanged", "");
         if (req == REQ_SMS) js("onSmsChanged", "");
         if (req == REQ_CALLS) js("onCallsChanged", "");
         if (req == REQ_CONTACTS_RW) js("onContactsChanged", "");

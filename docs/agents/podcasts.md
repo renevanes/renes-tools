@@ -179,7 +179,7 @@ Instellingen van Podcasts → Speler indelen (`#ps-r-indeling`, register `podcas
 ## Podcasts: herhalen
 Wens van Rene (14-12-2026, keuzes met kaarten; dezelfde dag uitgebreid). **Herhalen** (`#pl-herhaal` in de rij onder de knoppen
 van de grote speler, altijd te zien bij een podcast, ook klaargezet en losgelaten; `plHerhaal`/`plHerBij`/`plHerZet` in
-`39-speler.js`; brug `podHerhaalZet` (`podHerhaal(aan)` = steeds/uit voor een oudere interface), toestand `herhaal` (geldt voor
+`39-speler.js`; brug `podHerhaalZet`, toestand `herhaal` (geldt voor
 deze aflevering) en `herhaalKeuze`): een keuzemenu (`PL_HER`): deze aflevering steeds, nog 1 tot 3 keer, of de laatste 2 of 3
 beluisterde afleveringen in een lus (`PodcastHerhaal`, zuiver deel in `PodcastHerhaalTest`; de lus uit `Podcasts.recent`, oudste
 eerst, de gekozen als laatste). Is de aflevering af, dan `PodcastHerhaal.naAfloop` → PLAY met `plek: 0` en `doorVanzelf`, vóór

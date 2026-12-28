@@ -6,8 +6,6 @@ function fvInfo(){
   const i = Object.assign(d, o, { stappen: o.stappen > 0 ? o.stappen : 15 });
   return i;
 }
-/** Een grote stap (gemiddeld, vasthouden, snel drukken) in procenten van het hele volume. Zuiver. */
-function fvGrootPct(i, n){ return Math.max(1, Math.round(i.groot * (n || 1) / i.stappen * 100)); }
 /** Hoeveel hele stappen van Android overeenkomen met pct% (zoals FijnVolume.heleAndroidStap). Zuiver. */
 function fvHeleStap(stappen, pct){
   if (!(stappen > 0) || !(pct > 0)) return 0;

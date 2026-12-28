@@ -853,7 +853,7 @@ if (!window.Android) window.Android = (function(){
       const ai = ai0.map(m => Object.assign(m, { key: 'ai:' + m.id, kind: m.embed ? 'zoek' : 'ai', last: D.last['ai:' + m.id] || 0, inUse: m.state === 'ready' && (m.embed || m.id === chat), version: m.desc.split(' · ')[0] },
         (ai0.find(x => x.replaces === m.id) || {}).id ? { newer: ai0.find(x => x.replaces === m.id).id } : {}));
       const sp = [['base', 'Spraakmodel Snel', 59707625, 'Whisper base, OpenAI 2022'], ['small', 'Spraakmodel Nauwkeurig', 190085487, 'Whisper small, OpenAI 2022'],
-        ['parakeet', 'Spraakmodel Parakeet', 671607391, 'Parakeet TDT 0.6B v3, NVIDIA 2025 (CC BY 4.0)'], ['turbo', 'Spraakmodel Whisper Turbo', 574041195, 'Whisper large-v3-turbo, OpenAI 2024']].filter(x => !T.oud || !T._info[x[0]]).map(([id, label, size, version]) => {
+        ['parakeet', 'Spraakmodel Parakeet', 671607391, 'Parakeet TDT 0.6B v3, NVIDIA 2025 (CC BY 4.0)'], ['turbo', 'Spraakmodel Whisper Turbo', 574041195, 'Whisper large-v3-turbo, OpenAI 2024']].map(([id, label, size, version]) => {
         const ready = !!T.models[id], half = ready ? 0 : (T.half || {})[id] || 0, run = !ready && T.st.running && T.st.phase === 'download' && T.dl === id;
         return { id, key: 'spraak:' + id, kind: 'spraak', label, desc: 'Spraak naar tekst · ' + (id === 'parakeet' ? 'Parakeet' : 'whisper ' + id), version, info: t(T._info[id] || ''), ram: T._info[id] ? 5e9 : 0, size, last: D.last['spraak:' + id] || 0, state: ready ? 'ready' : run ? (T.wacht ? 'paused' : 'running') : half ? 'paused' : 'none', ...(run && T.wacht ? { reason: t(T.wacht), waiting: true } : {}), inUse: ready && T.model === id, bytes: run ? size * (T.st.pct || 0) / 100 : half, total: size }; });
       const all = ai.concat(sp), used = all.filter(m => m.state === 'ready').reduce((a, m) => a + m.size, 0);
@@ -1810,7 +1810,7 @@ if (!window.Android) window.Android = (function(){
       if (/^maak (?:een )?afspraak$/i.test(s)) return J({ type: 'agenda', title: 'Afspraak', need: 'datum' });
       return ''; },
     // ----- Opdracht geven: snel bereikbaar (Opdracht.java) -----
-    aiOpdrachtStaat(){ return JSON.stringify(Object.assign({ assistent: false, tegel: true, widget: true, pin: true }, this._opdr || {})); },
+    aiOpdrachtStaat(){ return JSON.stringify(Object.assign({ assistent: false }, this._opdr || {})); },
     aiOpdrachtPin(){ this._opdrPin = (this._opdrPin || 0) + 1; return ''; },
     aiOpdrachtTegel(){ this._opdrTegel = (this._opdrTegel || 0) + 1; setTimeout(() => onAiTegel('2'), 50); return ''; },
     aiOpdrachtWidget(){ this._opdrWidget = (this._opdrWidget || 0) + 1; return ''; },

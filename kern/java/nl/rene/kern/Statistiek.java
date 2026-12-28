@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  * bestandsnamen of adressen: die kunnen over anderen gaan (privacyregels in AGENTS.md).
  *
  * De sleutel (een fine-grained token die alleen in die ene repository mag schrijven) staat versleuteld met
- * de sleutel van de installatie (Kern.Omgeving.sleutel; Tools: Secure.deviceKey) en gaat niet mee in backups (AppData.PREFS_SKIP, backup_rules.xml).
+ * de sleutel van de installatie (Kern.Omgeving.sleutel; Tools: Secure.deviceKey) en gaat niet mee in backups (AppData.PREFS_SKIP, data_rules.xml).
  */
 public final class Statistiek {
 

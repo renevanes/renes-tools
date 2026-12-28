@@ -88,7 +88,7 @@ public final class BeveiligingTest {
         apps.put(app("com.gewoon", "Gewoon").put("rechten", rechten("mic", "camera", "locatie", "contacten")));
         JSONObject toestel = new JSONObject().put("patch", "2025-01-05").put("slot", false).put("adb", true).put("adbWifi", true)
                 .put("root", new JSONArray().put("su")).put("ca", new JSONArray().put(new JSONObject().put("id", "AAAA000011112222").put("naam", "CN=Proxy")).put(new JSONObject().put("id", "BBBB000011112222").put("naam", "CN=Tweede"))).put("proxy", "10.0.0.1:8080").put("vpn", true).put("vpnEigen", false)
-                .put("dns", "dns.voorbeeld.nl").put("versleuteld", false).put("bootloader", "open").put("playProtect", 0).put("onbekendeBronnen", true);
+                .put("dns", "dns.voorbeeld.nl").put("versleuteld", false).put("bootloader", "open").put("playProtect", 0);
         JSONObject stand = new JSONObject().put("apps", apps).put("toestel", toestel);
         JSONArray b = Beveiliging.bevindingen(stand, l, "nl.rene.tools", null, NU);
         JSONObject s = vind(b, "stalkerware:com.systemservice");
@@ -105,7 +105,7 @@ public final class BeveiligingTest {
         check("laag".equals(vind(b, "buiten:nl.eigen.app").optString("ernst")) && "midden".equals(vind(b, "buiten:nl.eigen.veel").optString("ernst"))
                 && vind(b, "buiten:org.fdroid.app") == null && vind(b, "buiten:com.overgezet") == null && vind(b, "buiten:com.uitgezet") != null && vind(b, "buiten:com.gewoon") == null && vind(b, "buiten:com.los.a11y") == null, "niet uit een winkel: ter info, met veel toegang let op; een winkel telt niet");
         for (String id : new String[]{"slot", "root", "ca:AAAA000011112222", "ca:BBBB000011112222", "proxy:10.0.0.1:8080", "adbwifi", "versleuteld"}) check("hoog".equals(vind(b, id).optString("ernst")), id + " is ernstig");
-        for (String id : new String[]{"adb", "vpn", "bootloader", "playprotect", "onbekend", "patch"}) check("midden".equals(vind(b, id).optString("ernst")), id + " is let op");
+        for (String id : new String[]{"adb", "vpn", "bootloader", "playprotect", "patch"}) check("midden".equals(vind(b, id).optString("ernst")), id + " is let op");
         check("laag".equals(vind(b, "dns:dns.voorbeeld.nl").optString("ernst")) && "CN=Tweede".equals(vind(b, "ca:BBBB000011112222").optString("certnaam")) && vind(b, "patch").optInt("dagen") > 600, "eigen DNS ter info; de patch is oud");
         // zwaarste eerst
         int vorige = 3;

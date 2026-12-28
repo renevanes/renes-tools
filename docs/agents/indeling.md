@@ -62,7 +62,7 @@
   van de app via de nachtstand van de app (`ThemaNacht` → `Nachtstand` in de kern, de keuze in `ThemaKeuze`: `UiModeManager.setApplicationNightMode`, Systeem = de telefoon
   volgen, anders donker of licht zoals `Thema.dark`; bij een automatische wissel zet een wekker zonder wekken via
   `AlarmReceiver` hem om, met de grenzen als wandklok in de app-zone via `Regio.nextAt`; `start_bg` in `values`/`values-night`,
-  `values-v31/styles.xml`). Een losse app (`SoloTheme`) toont
+  `values/styles.xml`). Een losse app (`SoloTheme`) toont
   daar geen pictogram van Tools; meteen daarna staat het pictogram van de tool (`Solo.taskIcon`) op de afdeklaag
   (`coverKleur`, `soloIcoon`) tot de tool getekend is. Dat opstartscherm gaat bij een losse app zonder uitfaden weg
   (`setOnExitAnimationListener` → `remove()`), anders ligt het nog over het pictogram heen. De afdeklaag van een losse app gaat bij

@@ -166,8 +166,6 @@ const BV_SOORT = {
     () => t('Heb je dat niet zelf gedaan, laat de telefoon dan nakijken of zet hem terug naar de fabrieksinstellingen.'), ''],
   playprotect: [() => t('Play Protect controleert apps op schadelijk gedrag, ook apps van buiten de Play Store.'),
     () => t('Zet het weer aan in de Play Store, bij Play Protect.'), 'playprotect'],
-  onbekend: [() => t('Elke app mag nu andere apps installeren. Zo kan er ongemerkt iets bij komen.'),
-    () => t('Zet Onbekende bronnen uit bij de beveiligingsinstellingen.'), 'beveiliging'],
   wifi: [b => b.wifi === 'wep' ? t('Deze wifi-verbinding gebruikt WEP. Die verouderde beveiliging is zwak.')
       : t('Deze wifi-verbinding heeft geen wifi-versleuteling. HTTPS blijft je verbinding met websites beschermen.'),
     () => t('Kies voor gevoelige taken een vertrouwd beveiligd wifinetwerk of mobiele data.'), 'wifi'],

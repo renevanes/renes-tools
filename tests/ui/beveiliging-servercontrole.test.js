@@ -89,7 +89,7 @@ const W = +process.env.UI_WACHT || 1;
     await page.evaluate(() => { goBack(); bvItemOpen('sim:abc'); }); await wacht(100);
     ok((await tekst('#bvi-uitleg')).includes('andere provider') && (await tekst('#bvi-advies')).includes('provider'), 'SIM: wat er veranderde en wat je dan doet');
 
-    // Beveiligingscheck uitgezet: geen rijen, en het scherm zegt dat het niet kan
+    // Play-versie (kan niet): geen rijen, en het scherm zegt dat het niet kan
     await page.evaluate(() => { Android._bvdUit = true; show('home'); show('veilig'); }); await wacht(120);
     ok(await page.isHidden('#bv-r-dns') && await page.isHidden('#bv-r-gebruik'), 'zonder Servercontrole: geen rijen');
     await page.evaluate(() => show('veiligdns')); await wacht(100);

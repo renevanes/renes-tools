@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+: cloudbackup en overzetten naar een nieuwe telefoon, zonder gevoelige gegevens (zie backup_rules.xml).
-     Alles terugzetten na herinstallatie (met geheimen) gaat alleen via het versleutelde archief van Alles back-uppen. -->
+<!-- Cloudbackup van Android en overzetten naar een nieuwe telefoon. Gevoelige gegevens blijven alleen op de telefoon:
+     meldingsgeschiedenis, Check-in, Apparaten, WhatsApp-database en -sleutel, opnames, transcripties, routes,
+     contactbackups, de AudD-sleutel en sleutelmateriaal. Die gaan alleen mee in Alles back-uppen (versleuteld als je dat
+     kiest). De cookies van de WebView (inlog bij leveranciers, cookiekeuze voor Nieuws) gaan nergens mee; de rest van
+     app_webview/ (de instellingen van de interface) wel. Oudere WebView-versies bewaren de cookies in app_webview/,
+     nieuwere in Default/ (of Default/Network/). "Alle appgegevens" (alles terugzetten na herinstallatie, ook VPN-sleutels
+     en wachtwoorden) gaat alleen in het versleutelde archief in je eigen backup-map, nooit hier: deze lijst blijft even
+     streng. Wat het terugzetten zelf bijhoudt staat in no_backup/ (nooit in een backup). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="notification-history.db" />

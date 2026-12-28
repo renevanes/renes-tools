@@ -17,8 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Snelkoppelingen op het startscherm (vastzetten) en snelle keuzes bij lang drukken op het app-icoon
- *. Wat de snelkoppeling opent, bepaalt de app met haar eigen Intent (een geheim van de installatie
+ * Snelkoppelingen op het startscherm (vastzetten) en snelle keuzes bij lang drukken op het app-icoon.
+ * Wat de snelkoppeling opent, bepaalt de app met haar eigen Intent (een geheim van de installatie
  * erin zetten mag; de kern kijkt er niet in). Antwoord van {@link #vastzetten}: "" of een foutcode.
  */
 public final class Snelkoppeling {

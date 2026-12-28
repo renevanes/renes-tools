@@ -272,7 +272,7 @@ public class ModelDownloadService extends Service {
         } catch (Throwable t) { return true; } // niet te zien: voorzichtig (geen databundel gebruiken)
     }
 
-    /** Zit de telefoon in het buitenland op een netwerk met roaming? (daarvoor niet te zien.) */
+    /** Zit de telefoon in het buitenland op een netwerk met roaming? */
     static boolean roaming(Context c) {
         try {
             ConnectivityManager cm = (ConnectivityManager) c.getSystemService(CONNECTIVITY_SERVICE);

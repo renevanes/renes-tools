@@ -5,7 +5,7 @@ Wens van Rene (14-12-2026: "Verbeter de Bitwarden-synchronisatie en de KeePass-i
 niets terug naar Bitwarden). De tegel opent meteen de wachtwoordmanager (`WachtwoordenActivity`, zie hieronder; wens van
 Rene, 14-12-2026: geen tussenscherm). Daarin opent Importeren twee native vensters (FLAG_SECURE): `BitwardenTestActivity`
 en `KeePassActivity`. Niets ervan in de WebView. Het scherm `s-wachtwoordkluis` (`25b-wachtwoordkluis.html`) is alleen nog
-terugval: een oudere app (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `02-kern.js`). **De losse apps Wachtwoordkluis en
+terugval als het venster niet opent (`wachtwoordenOpen` geeft geen `true`, `wkManager` in `02-kern.js`). **De losse apps Wachtwoordkluis en
 Authenticator** (wens van Rene, 27-12-2026: nooit eerst een ander scherm) laden de interface niet: `SoloActivity` opent meteen de
 manager (`ModuleHaak.losVenster` → `WachtwoordHaak` → `WachtwoordenActivity.openLos`) en sluit zichzelf, dus er ligt niets onder.
 De manager vraagt altijd zelf de schermvergrendeling (het slotscherm van Extra ontgrendelen is daar niet nodig), toont tot die tijd
@@ -90,7 +90,7 @@ bewerkt, een kiezer open), dan komt dat venster terug (`komtTerug`). Staat de to
   het venster open is (`geopend`/`isOpen`: dat voegt zelf samen bij openen). `login.totp` gaat nu (versleuteld) mee in de
   Bitwarden-kopie. Back-up: ontsleuteld in Alle appgegevens (`AppData.WACHTWOORDEN`, soort `wachtwoorden`), bij terugzetten
   opnieuw versleuteld; niet in de backup = de kluis van de telefoon houden. Buiten de Android-backup en het overzetten
-  (`backup_rules.xml`, `data_rules.xml`: de sleutel blijft op de telefoon). Een bewaarde Bitwarden-sleutel wordt alleen
+  (`data_rules.xml`: de sleutel blijft op de telefoon). Een bewaarde Bitwarden-sleutel wordt alleen
   vergeten als hij de eigen items echt niet meer opent (`BitwardenKluis.sleutelPast`). Logsoort `WACHTWOORDEN` alleen aantallen en
   vaste woorden.
 - **Vormgeving zoals andere wachtwoordmanagers** (wens van Rene, 14-12-2026: "heel simpel en niet gebruiksvriendelijk";

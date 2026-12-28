@@ -29,7 +29,7 @@ public final class Regio {
 
     private Regio() { }
 
-    /** Eigen bestand: een kopie van de keuze ("regio") en thuis/werk ("spots"). Zie AppData en backup_rules.xml. */
+    /** Eigen bestand: een kopie van de keuze ("regio") en thuis/werk ("spots"). Zie AppData en data_rules.xml. */
     public static final String PREFS = "regio";
     public static final String KEY = "regio";
     public static final String SPOTS = "spots";

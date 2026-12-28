@@ -34,7 +34,7 @@ public class App extends Application {
 
     /** Geheim van deze installatie in eigen intents (snelkoppelingen, meldingen, installatie-status): andere apps kennen het niet. */
     static synchronized String token(android.content.Context c) {
-        // Eigen bestand, buiten Android-backup en overzetten (zie backup_rules.xml): het geheim hoort bij deze installatie
+        // Eigen bestand, buiten Android-backup en overzetten (zie data_rules.xml): het geheim hoort bij deze installatie
         android.content.SharedPreferences p = c.getSharedPreferences("intent_token", android.content.Context.MODE_PRIVATE);
         String t = p.getString("intentToken", null);
         if (t == null) {

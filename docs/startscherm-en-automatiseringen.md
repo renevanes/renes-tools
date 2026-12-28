@@ -4,7 +4,7 @@
 
 ## Uiterlijk
 - **Android 16-stijl (Material 3)**: grote titel die bij scrollen omhoog schuift (de bovenste rij met terug en knoppen blijft staan), zachte vlakken, ronde knoppen, schakelaars en chips zoals in Android zelf; licht en donker volgen de telefoon.
-- **Kleuren uit je achtergrond** (Instellingen → Weergave, vanaf Android 12): de app neemt de Material You-kleuren van Android over (`system_accent*`/`system_neutral*`); uit = vaste blauwe kleuren.
+- **Kleuren uit je achtergrond** (Instellingen → Weergave): de app neemt de Material You-kleuren van Android over (`system_accent*`/`system_neutral*`); uit = vaste blauwe kleuren.
 - **Tabbalk onderin**: Start · Zoeken · Backup · Instellingen. Zoeken is een eigen scherm (overal zoeken in notities, contacten, berichten, oproepen, meldingen en de instellingen); op het startscherm staat bovenaan een zoekbalk die daarheen gaat.
 
 ## Toegankelijkheid
