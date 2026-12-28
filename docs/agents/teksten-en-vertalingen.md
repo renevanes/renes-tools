@@ -1,5 +1,5 @@
 # Teksten en vertalingen
-<!-- modules:  | paden: web/src/taal/* kern/web/script/taal.js kern/java/nl/rene/kern/Taal.java -->
+<!-- modules:  | paden: web/src/taal/* kern/web/script/taal.js kern/java/nl/rene/kern/Taal.java tools/taal* -->
 
 - **Teksten en vertalingen** (Engels): schrijf elke tekst in het Nederlands en
   - in JavaScript in `t('…')`, met plaatshouders `t('{n} berichten gewist', { n })` en meervoud

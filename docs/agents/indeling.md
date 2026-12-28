@@ -1,5 +1,5 @@
 # Indeling van de repository en vaste regels per nieuwe tool
-<!-- modules:  | paden: kern/* modules/* web/src/volgorde.txt web/src/script/00-tools.js app/src/nl/rene/tools/Solo*.java app/src/nl/rene/tools/ToolSlot.java app/src/nl/rene/tools/Module*.java app/src/nl/rene/tools/Thema*.java -->
+<!-- modules:  | paden: kern/* modules/* web/src/volgorde.txt web/src/script/00-tools.js app/src/nl/rene/tools/Solo*.java app/src/nl/rene/tools/ToolSlot.java app/src/nl/rene/tools/Module*.java app/src/nl/rene/tools/Thema*.java web/src/script/26b-extra-ontgrendelen.js web/src/script/45-losse-apps.js web/src/script/92-toepassingen.js tools/modules-haken.py -->
 
 - `kern/` — het gedeelde basisframework (keuze van Rene, 19-12-2026: een map in Tools, later eventueel een eigen
   repository, zodat Spelletjes en Eigen Cloud het kunnen hergebruiken). Eigen versie in `kern/VERSION` (semver, gelijk aan

@@ -1,5 +1,5 @@
 # Facturen en bonnetjes
-<!-- modules: facturen | paden:  -->
+<!-- modules: facturen | paden: web/facturen-* -->
 
 ## Facturen ophalen (algemeen raamwerk, leveranciers toevoegen)
 Facturen (scherm `s-facturen`, `Facturen*.java`) logt in bij websites van leveranciers en downloadt PDF-facturen, op de

@@ -1,5 +1,5 @@
 # Wachtwoordkluis (Bitwarden en KeePass, alleen lezen)
-<!-- modules: wachtwoordkluis | paden:  -->
+<!-- modules: wachtwoordkluis | paden: web/herstelbestand.html web/authenticator-scan.html -->
 
 Wens van Rene (14-12-2026: "Verbeter de Bitwarden-synchronisatie en de KeePass-import"; keuze: hele kluis lezen en zoeken,
 niets terug naar Bitwarden). De tegel opent meteen de wachtwoordmanager (`WachtwoordenActivity`, zie hieronder; wens van

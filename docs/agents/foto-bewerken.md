@@ -1,5 +1,5 @@
 # Foto bewerken (één bewerker voor de hele app)
-<!-- modules: foto | paden:  -->
+<!-- modules: foto | paden: web/src/script/02-fotobewerken.js app/src/nl/rene/tools/FotoOps.java app/src/nl/rene/tools/FotoBewerk.java -->
 
 Wens van Rene (26-11-2026): bijsnijden, draaien en meer, ook in andere tools (Stamgegevens, ID-kopie), met een voorstel dat
 de app zelf doet. **De bewerker** (`web/src/script/02-fotobewerken.js`, venster `#fbdlg` in `vensters.html`, in `TS_LAGEN`,

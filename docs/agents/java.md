@@ -1,5 +1,5 @@
 # Java: threads, doorwerken, plannen en de brug
-<!-- modules:  | paden: app/src/*.java kern/java/* -->
+<!-- modules:  | paden: app/src/nl/rene/tools/*.java kern/java/* web/src/script/01-testbrug.js tools/check-bridge.py -->
 
 - **Java 8-bron, minSdk 24, targetSdk 36.** API's die nieuwer zijn dan 24 altijd achter `Build.VERSION.SDK_INT >= …`
   (geen `ThreadLocal.withInitial`, `java.util.Base64`, `Long.compareUnsigned`; `registerNetworkCallback` met Handler pas vanaf 26).

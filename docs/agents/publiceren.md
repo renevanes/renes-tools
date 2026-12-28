@@ -1,5 +1,5 @@
 # Publiceren naast andere agents
-<!-- modules:  | paden: publish.sh bump.sh tools/publicatie-* .github/workflows/publiceren.yml keys/* -->
+<!-- modules:  | paden: publish.sh bump.sh tools/publicatie-* keys/* tools/check-publish-source.sh .github/workflows/* -->
 
 ## Tegelijk werken met andere agents
 **Hoe agents elkaar niet in de weg zitten (de publicatiewachtrij, sinds 26-11-2026).** Je zet je werk zelf op main; het

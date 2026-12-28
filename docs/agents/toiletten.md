@@ -1,5 +1,5 @@
 # Toiletten en douches (bronnen, scannen, eigen wijzigingen, gemeenschap)
-<!-- modules: toiletten | paden:  -->
+<!-- modules: toiletten | paden: web/toiletten-bronnen.json tools/toiletten/* .github/workflows/toiletten-gegevens.yml -->
 
 Toiletten en douches (scherm `s-wc`, `web/src/script/73-toiletten.js`, `Toiletten*.java`) zoekt openbare toiletten en douches
 in de buurt, ook plekken waar er meestal een is (tankstations, verzorgingsplaatsen, campings e.d., bit `MEESTAL`).

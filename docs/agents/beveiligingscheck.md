@@ -1,5 +1,5 @@
 # Beveiligingscheck (scan op stalkerware, meekijkers en zwakke plekken)
-<!-- modules: beveiliging | paden:  -->
+<!-- modules: beveiliging | paden: web/beveiliging-stalkerware.yaml -->
 
 Wens van Rene (30-11-2026). Schermen `s-veilig`, `s-veiligitem`, `s-veiligapps`, `s-veilignet`, `s-veiligzelf`, `s-veiligset`
 (`web/src/script/83-beveiliging.js`, prefix `bv`; `Beveiliging*.java`). **De scan en appgegevens blijven op de telefoon.**

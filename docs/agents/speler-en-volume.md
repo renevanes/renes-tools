@@ -1,5 +1,5 @@
 # Speler, volume, avond en bellen
-<!-- modules: speler podcasts radio | paden:  -->
+<!-- modules: speler podcasts radio | paden: web/src/script/25c-helderheid.js app/src/nl/rene/tools/Helderheid*.java -->
 
 ## Podcasts: volume gelijk houden
 Wens van Rene (04-12-2026): binnen één aflevering niet telkens het volume aanpassen (een reclameblok harder, een stem die

@@ -1,5 +1,5 @@
 # Veilig openen (een link nakijken en afgeschermd bekijken)
-<!-- modules: veiligopenen | paden:  -->
+<!-- modules: veiligopenen | paden: web/veilig-openen.json -->
 
 Wens van Rene (04-12-2026). Scherm `s-veiligopenen` (`86-veilig-openen.js`, prefix `vo`; `VeiligOpenenBridge`), ook als
 losse app, met een rij "Een link nakijken" in Beveiligingscheck (`#bv-r-link`, `jumpTo`). Niet in de Play-versie.

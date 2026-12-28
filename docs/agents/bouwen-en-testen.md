@@ -1,5 +1,5 @@
 # Bouwen en testen
-<!-- modules:  | paden: build.sh setup-tools.sh tests/run-*.sh tests/telefoon/* tests/cloudsessie/* .github/workflows/* -->
+<!-- modules:  | paden: build.sh setup-tools.sh tests/run-*.sh tests/telefoon/* tests/cloudsessie/* .github/workflows/* tools/*.sh -->
 
 Eenmalig: `./setup-tools.sh` (Android-gereedschap in `$TOOLS`, standaard `/home/claude/toolchain`; zet `TOOLS` als je
 het ergens anders wilt), Java 17+ (javac; CI gebruikt 25), Python 3, Node 22+ (CI gebruikt 26) met `npm ci && npx playwright install chromium`.

@@ -1,5 +1,5 @@
 # Betalen (een rekening wordt een betaling die Rene zelf ondertekent)
-<!-- modules: betalen | paden:  -->
+<!-- modules: betalen | paden: web/betaal-robot.js -->
 
 Betalen (schermen `s-betalen`, `s-betaling`, `s-betalenset`; `web/src/script/80-betalen.js`, `Betal*.java`, `BetaalLink*.java`) maakt
 van een foto, PDF of afbeelding van een rekening een betaling. **Tools betaalt nooit zelf**: het zet een voorstel klaar dat

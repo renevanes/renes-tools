@@ -1,5 +1,5 @@
 # ID-kopie en schermafbeeldingen
-<!-- modules: pdf stamgegevens | paden:  -->
+<!-- modules: pdf stamgegevens | paden: web/src/script/26c-schermafbeeldingen.js app/src/nl/rene/tools/Schermafdruk*.java tools/mrz/* -->
 
 - **ID-kopie: velden herkennen** (wens van Rene, 27-11-2026: duidelijk welke velden weg moeten of kunnen, en ze vanzelf
   goed afschermen): per pagina `p.velden` (`{veld, rect, bron: herkend|geschat, aan}`; `ID_VELD`: burgerservicenummer, strook

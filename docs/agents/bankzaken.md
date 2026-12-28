@@ -1,5 +1,5 @@
 # Bankzaken (afschriften analyseren, alles op de telefoon)
-<!-- modules: bank | paden:  -->
+<!-- modules: bank | paden: web/bank-* -->
 
 Bankzaken (scherm `s-bank`, `web/src/script/64-bankzaken.js` en `65-bankzaken-ai.js`, `Bank*.java`) maakt rapportages over
 Rene's inkomsten en uitgaven. **Niets mag de telefoon verlaten** (wens van Rene): houd dat bij elke wijziging vast.

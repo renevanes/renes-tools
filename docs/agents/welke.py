@@ -44,7 +44,8 @@ def modules_van(pad, mods):
 
 
 def raakt(pad, patroon):
-    return fnmatch.fnmatchcase(pad, patroon) or patroon.startswith(pad.rstrip('/') + '/')
+    """Past het bestand bij het patroon, of ligt een van beide in de andere map?"""
+    return fnmatch.fnmatchcase(pad, patroon) or patroon.startswith(pad + '/') or fnmatch.fnmatchcase(pad + '/', patroon)
 
 
 def zoek(paden, docs, mods):
@@ -62,7 +63,9 @@ def veranderd():
     def git(*a):
         r = subprocess.run(['git', '-C', WORTEL, *a], capture_output=True, text=True)
         return r.stdout.splitlines() if r.returncode == 0 else []
-    basis = git('merge-base', 'origin/main', 'HEAD') or ['HEAD']
+    basis = git('merge-base', 'origin/main', 'HEAD')
+    if not basis:
+        sys.exit('Geen gezamenlijk punt met origin/main (ondiepe kloon?): doe git fetch --depth=50 origin main, of noem de bestanden zelf.')
     return sorted(set(git('diff', '--name-only', basis[0]) + git('ls-files', '--others', '--exclude-standard')))
 
 
@@ -70,11 +73,15 @@ def main():
     paden = [os.path.relpath(os.path.abspath(p), WORTEL) for p in sys.argv[1:]] or veranderd()
     docs = uitleg()
     gevonden = zoek(paden, docs, bladen())
-    if not gevonden:
-        print('Geen eigen uitleg voor deze bestanden: AGENTS.md is genoeg.' if paden else 'Niets veranderd op deze branch.')
+    if not paden:
+        print('Niets veranderd op deze branch.')
     for naam in sorted(gevonden):
         b = gevonden[naam]
         print(f'docs/agents/{naam}.md  {docs[naam][0]}  ({", ".join(os.path.basename(x) for x in b[:3])}{" …" if len(b) > 3 else ""})')
+
+    los = [p for p in paden if not any(p in b for b in gevonden.values())]
+    if los:
+        print(f'Zonder eigen uitleg (kijk in de tabellen van AGENTS.md of er een onderwerp past): {", ".join(los[:10])}{" …" if len(los) > 10 else ""}')
 
 
 if __name__ == '__main__':

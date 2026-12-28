@@ -1,5 +1,5 @@
 # Backups: elke tool doet mee (eisen voor alle tools, nu en later)
-<!-- modules:  | paden: app/src/nl/rene/tools/*Backup*.java app/src/nl/rene/tools/AppData.java app/src/nl/rene/tools/ToolData.java app/src/nl/rene/tools/Blok*.java app/src/nl/rene/tools/Secure.java app/src/nl/rene/tools/Herstel.java -->
+<!-- modules:  | paden: app/src/nl/rene/tools/*Backup*.java app/src/nl/rene/tools/AppData.java app/src/nl/rene/tools/ToolData.java app/src/nl/rene/tools/Blok*.java app/src/nl/rene/tools/Secure.java app/src/nl/rene/tools/Herstel.java web/src/script/16*.js web/src/script/57-herstel.js web/src/script/17-*.js app/src/nl/rene/tools/Vault.java web/ontsleutelen.html -->
 
 Alles wat Rene in een tool invoert of opbouwt, moet na een nieuwe telefoon of herinstallatie terug te zetten zijn. Daarom
 gaat alles **standaard** mee; een uitzondering is een bewuste keuze met een reden. Dit regelt `AppData` (Java), samen met

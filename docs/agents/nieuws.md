@@ -1,5 +1,5 @@
 # Nieuws (feeds lezen)
-<!-- modules: nieuws | paden:  -->
+<!-- modules: nieuws | paden: web/src/script/78-opml.js app/src/nl/rene/tools/Opml*.java web/nieuws-video.js -->
 
 Nieuws (schermen `s-nieuws`, `s-nieuwsart`, `s-nieuwsset`, `s-nieuwsbron`; `web/src/script/75-nieuws.js`, `Nieuws*.java`) toont koppen en
 artikelen uit RSS-, Atom- en RDF-feeds.

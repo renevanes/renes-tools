@@ -123,7 +123,7 @@
   terug/vooruit, slaaptimer, de volumeknoppen (`FijnVolume.tel`, dus alleen met Fijner volume), de telefoon ontgrendelen (`ACTION_USER_PRESENT`, alleen
   zolang de speler loopt) en Tools openen (`MainActivity.onResume`). Loopt zonder slaaptimer een aflevering af en duurt de
   beurt al `langDrempel` minuten (standaard 120; 60–240; geteld vanaf het begin van de avond), binnen de avond (`PodcastZacht.avond`, zie
-  "De avond" hieronder) en is het laatste teken langer dan `WAKKER_MS` (een half uur) geleden, dan komt hij in
+  "De avond" in [speler-en-volume](speler-en-volume.md)) en is het laatste teken langer dan `WAKKER_MS` (een half uur) geleden, dan komt hij in
   dezelfde lijst met `soort: "lang"` en sessie = het begin van de beurt (een kort moment wakker 's nachts keurt dus niet de
   rest van de nacht goed). In de auto (`UI_MODE_TYPE_CAR`) telt het altijd als gehoord. Bij `vanzelf` zet zelf pauzeren,
   stoppen, het einde van de rij, de Chromecast of een andere app die het geluid overneemt die beurt terug (`langKlaar`). Instellingen in de prefs van Podcasts (`lang`, `langDrempel`;
