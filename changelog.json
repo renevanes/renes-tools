@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.468",
+    "date": "2026-12-28",
+    "changes": [
+      "Alles terugzetten: de documenten in je kluis komen nu ook terug op een nieuwe telefoon of na opnieuw installeren. De app sloeg ze bij het terugzetten over. Ze zaten wel in je backups, dus ook backups die je al hebt zijn nu goed terug te zetten. Zet je terug op een telefoon waar al documenten in de kluis staan, dan vervangt de backup ook die, tenzij er geen documenten in de backup zitten",
+      "Foutlogboek: lukt bewaren of plannen niet (bijvoorbeeld omdat de opslag vol is), dan staat dat nu in het logboek bij Podcasts, Agenda, Facturen, Signalen, Spotify, Toiletten, Reisverzoek en Pakketten"
+    ]
+  },
+  {
     "version": "1.467",
     "date": "2026-12-27",
     "changes": [

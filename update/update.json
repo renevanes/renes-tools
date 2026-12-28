@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.467",
-  "versionCode": 468,
-  "nativeLevel": 393,
+  "versionName": "1.468",
+  "versionCode": 469,
+  "nativeLevel": 394,
   "web": "index.html",
-  "webSha256": "4e28b87d81b256559b77e716094e38c246fa51904c3ec3a0672463f7ee58873c",
+  "webSha256": "3dcd3dd2ec740ce342c6a733327515c5700e29a37bfb65e999afaede5642d026",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "5db0e682ed2323f0f061e4869fca4230fd492c45b6a1c354f78de439c2687efe",
-  "apkBytes": 34755237,
+  "apkSha256": "819eaf2dff04c3ae77ddfdd323ffe590afe355a77ec2b1d2c20b4807fd74b5eb",
+  "apkBytes": 34759333,
   "changelog": [
+    {
+      "version": "1.468",
+      "date": "2026-12-28",
+      "changes": [
+        "Alles terugzetten: de documenten in je kluis komen nu ook terug op een nieuwe telefoon of na opnieuw installeren. De app sloeg ze bij het terugzetten over. Ze zaten wel in je backups, dus ook backups die je al hebt zijn nu goed terug te zetten. Zet je terug op een telefoon waar al documenten in de kluis staan, dan vervangt de backup ook die, tenzij er geen documenten in de backup zitten",
+        "Foutlogboek: lukt bewaren of plannen niet (bijvoorbeeld omdat de opslag vol is), dan staat dat nu in het logboek bij Podcasts, Agenda, Facturen, Signalen, Spotify, Toiletten, Reisverzoek en Pakketten"
+      ]
+    },
     {
       "version": "1.467",
       "date": "2026-12-27",
@@ -166,16 +174,8 @@
         "Spraak naar tekst: twee nieuwe spraakmodellen om uit te kiezen (met de nieuwe APK), Parakeet (672 MB, snel en met weinig fouten) en Whisper Turbo (574 MB, weinig fouten maar traag); te downloaden bij Instellingen → Modellen of Gesprekken uitschrijven",
         "Een onderbroken download van een spraakmodel gaat verder waar hij was (Verder bij Modellen); grote spraakmodellen volgen Alleen via wifi"
       ]
-    },
-    {
-      "version": "1.448",
-      "date": "2026-12-22",
-      "changes": [
-        "Assistent: zet een MCP-koppeling (zoals AI Report) aan met de knop boven het invoerveld. Elke vraag in dat gesprek gaat er dan naartoe, zonder dat je de naam noemt, tot je hem uitzet.",
-        "Assistent: opdrachten en vragen over je eigen gegevens blijven ook dan op je telefoon, en een nieuw of opnieuw geopend gesprek begint zonder koppeling."
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-468-5db0e682ed23.apk",
-  "webSig2": "qB+/rZXvziW7YUYRHY77heCKE/HfcQPbhljkCyTS+eekiXW8qWFbmwEnggkqfs+gjvbf92nz0yEn1p4qUAqj+OgaEJXG9szHdaW6UqXy1274CcUdP1Ql4bd3nzrKu5FF1zIGcgch1Thx4Q3tPefqFI2egEfTG9pESlLO1KnYURJ2BhzKr5ENEtGw6rN3ikOBgE420/DXCy4m1bEAbfMYQE/+HsV5gq9pJI1CcPioAaenlkyjWiMNmOB0+YmAlXgQ+BWnUe26NSlIO+aWLt/2RGF7YNPiuf1UyI+a1HaxDWwLsp8rQofP79ls0Dxk5ZFfv/tYh5K1q57k/4pTkS3cpjfY/O4rTPCwtLUAiDsqRX6M6zaLzC2y5uUsfTW4XQaIJ8Z0198bkJD2Ssls3smt79+DFOED8euCrZNErqWvyHepZVf5vU0DdFVl/aVuaSdm3gBhdbl8LIc61/bG+HJxSW0tIMBx+nDecmwYh5nPAsPWoNs3pNwLyWenkeVCgV8F"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-469-819eaf2dff04.apk",
+  "webSig2": "fNM+Ed1HZB9VrPSv2XKiiTuxpps8cqjrwMlyO8nGoT/ThKDBobxcLXO1ykp/voXmqnv+I/FyWI7fBPJKt3GlZXEClFq8KOxVeJetjJvRiW5mrCESTi+ZTQ+3ptiRLmyQnEgXfshloVKk6suSlNo5UCq0n11xegiAHDH3U14Sjj6px0RggmI3WtH2aASNoJOmb154YpVPp272O1vdiIuHkvkPPtkrz07ziWS6hLqiRQPvSR3fgw9OeXiHVrb80EYUz3QP7BAjMhf+Lv6NmY4HF5WdmKjKGtct6s0UgpP01icv5njalrZrCmuD8IWciHyILXlTOkaqS8c6ptM2cI5mRb98kVCEKtAOeBZS2UcRt24Xc+ak4A9OJ/KPH/WWqwr+V1PaenaD6XYH0trRFFZJ7uvyMxXtpzxmUwn8MFB3ASe8E2KVQRUqO6lnxZR9IFg6UbQ7c5n8MoA8GsH9iqk2t8dEstHRT9MpTvI+01Wpwofy5TmtnZOHpBw22HVnToIO"
 }
