@@ -34,7 +34,8 @@ LOCK=refs/heads/publiceren-slot
 # Vingerafdruk van het echte ondertekeningscertificaat (openbaar; staat ook in elke APK)
 CERT_SHA256="F7:8F:8F:09:83:20:FB:85:37:2E:4A:35:A4:5E:44:84:29:B3:CF:F3:33:E2:AD:30:E3:A7:1F:2D:75:AC:CC:C7"
 # Wat in de APK zit (en niet in update/): verandert dat, dan moet NATIVE_LEVEL omhoog
-APK_PATHS=(app kern/java web/vendor web/neutraal.html web/ontsleutelen.html web/facturen-robot.js web/facturen-leveranciers.json web/bank-robot.js web/betaal-robot.js web/bank-banken.json web/toiletten-bronnen.json web/nieuws-video.js web/src/script/00-tools.js tools/tool-register.js kern/ai-modellen.json tools/ai-lijst.py tools/modules-haken.py tools/modules-brug.py build.sh)
+APK_PATHS=(app kern/java web/vendor web/neutraal.html web/ontsleutelen.html web/herstelbestand.html web/authenticator-scan.html web/beveiliging-stalkerware.yaml web/veilig-openen.json web/facturen-robot.js web/facturen-leveranciers.json web/bank-robot.js web/betaal-robot.js web/bank-banken.json web/toiletten-bronnen.json web/nieuws-video.js web/src/script/00-tools.js tools/tool-register.js kern/ai-modellen.json kern/hulp/ai_modellen.py tools/ai-lijst.py tools/voorlezen/deps.json tools/voorlezen/deps.py tools/keepass/deps.py tools/modules-haken.py tools/modules-brug.py play/config.py play/basis.json build.sh)
+# Moduleblad: alleen "haak" en "brug" komen in de APK (tools/publicatie-modules.py). tests/apk/controle.py bewaakt deze lijst.
 EMPTY_TREE=$(git hash-object -t tree /dev/null)
 WHO=${AGENT:-$([ -n "${CLAUDE_SESSION_URL:-}" ] && echo Claude || echo "$(git config user.name 2>/dev/null || echo onbekend)")}
 TOKEN="$WHO $$@$(hostname 2>/dev/null || echo host)-$RANDOM"
@@ -182,7 +183,7 @@ for try in 1 2 3 4 5; do
   fi
   NEXT=$(python3 tools/publicatie-versie.py volgende "$BASE" "${MAJOR:-0}")
   read -r NAME CODE NAT <<< "$NEXT"
-  git diff --quiet "$LASTREL" HEAD -- "${APK_PATHS[@]}" || NAT=$((NAT+1))
+  if ! git diff --quiet "$LASTREL" HEAD -- "${APK_PATHS[@]}" || ! python3 tools/publicatie-modules.py "$LASTREL" HEAD; then NAT=$((NAT+1)); fi
   DIRTY=1
   sed -i "s/^VERSION_NAME=.*/VERSION_NAME=$NAME/; s/^VERSION_CODE=.*/VERSION_CODE=$CODE/; s/^NATIVE_LEVEL=.*/NATIVE_LEVEL=$NAT/" VERSION
   notes | python3 -c "

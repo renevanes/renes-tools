@@ -1,5 +1,5 @@
 # Publiceren naast andere agents
-<!-- modules:  | paden: publish.sh bump.sh tools/publicatie-* keys/* tools/check-publish-source.sh .github/workflows/* -->
+<!-- modules:  | paden: publish.sh bump.sh tools/publicatie-* tests/apk/* keys/* tools/check-publish-source.sh .github/workflows/* -->
 
 ## Tegelijk werken met andere agents
 **Hoe agents elkaar niet in de weg zitten (de publicatiewachtrij, sinds 26-11-2026).** Je zet je werk zelf op main; het
@@ -50,7 +50,9 @@ en push opnieuw. Alleen `allow_grow` (APK meer dan 10% groter) en `major` (hoofd
    mee) en een `gh` met schrijfrecht op releases (de APK gaat vóór de push in de release `app`; zonder stopt het veilig). De workflow gebruikt hetzelfde script. Het script:
    legt je werk vast, neemt het **publicatieslot** (branch `publiceren-slot` op GitHub; is iemand anders bezig, dan wacht
    het), voegt de nieuwste main samen (merge), bepaalt het versienummer vanaf main (`NATIVE_LEVEL` gaat vanzelf omhoog
-   als `app/` veranderde), schrijft het wijzigingslog, bouwt, draait alle tests en pusht "Versie X.Y" naar main.
+   als iets uit `APK_PATHS` veranderde: `app/`, `kern/java`, de meegeleverde pagina's en lijsten, de bibliotheken van
+   `tools/*/deps.*`, de scripts die Java maken; van een moduleblad alleen `haak` en `brug`, via `tools/publicatie-modules.py`.
+   Zet `build.sh` iets nieuws in de APK, dan faalt `tests/apk/controle.py` tot het in `APK_PATHS` staat of een reden heeft), schrijft het wijzigingslog, bouwt, draait alle tests en pusht "Versie X.Y" naar main.
    Botst je werk met main, dan stopt het: los de merge op, test en publiceer opnieuw.
    Versienummer en versiecode worden bij de publicatie samen met main atomair geregistreerd als tags
    `versie-<nummer>` en `versiecode-<code>`, met leasecontrole op het slot in dezelfde push. Verwijder of overschrijf
