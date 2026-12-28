@@ -1,15 +1,22 @@
 {
   "app": "Tools",
-  "versionName": "1.471",
-  "versionCode": 472,
-  "nativeLevel": 397,
+  "versionName": "1.472",
+  "versionCode": 473,
+  "nativeLevel": 398,
   "web": "index.html",
-  "webSha256": "07960b28a48abc2ebb97250187d458d8009b18704a3842f27d17e82cfd3ca40c",
+  "webSha256": "d03e6be1bed61ad7ab724fb12ef5c9388d80128c189ed86fdf13a00a8879daca",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "a1a619fc0b40a50105a41bcfb73e9afeaf9caad298a029cbd68a4cca9de32fa9",
-  "apkBytes": 25103356,
+  "apkSha256": "3803d5622f0c30a47c4baf518db2f6d4df125c3d90ae40c5e8e8336e7e2e2335",
+  "apkBytes": 25107452,
   "changelog": [
+    {
+      "version": "1.472",
+      "date": "2026-12-28",
+      "changes": [
+        "Onder de motorkap: gekozen bestanden, mappen en toestemmingen komen nu rechtstreeks bij de toepassing die erom vroeg; in de app verandert er niets"
+      ]
+    },
     {
       "version": "1.471",
       "date": "2026-12-28",
@@ -165,17 +172,8 @@
       "changes": [
         "Bestanden kan nu ruimte vrijmaken: zoek de grootste, dubbele en oude bestanden, kies wat weg mag en zie meteen hoeveel ruimte dat geeft. Van dubbele bestanden blijft er altijd één staan, en alles gaat eerst naar de prullenbak (als die aan staat)."
       ]
-    },
-    {
-      "version": "1.452",
-      "date": "2026-12-23",
-      "changes": [
-        "Nieuw: Authenticator. Al je eenmalige inlogcodes (2FA) bij elkaar: scan de QR-code van een website, kies een foto ervan of zet alles in één keer over uit Google Authenticator",
-        "Telefoon kwijt? Maak herstelcodes voor op papier: Tools houdt dan vanzelf een versleuteld herstelbestand bij in je backup-map, dat je op elke computer met één herstelcode opent",
-        "Wachtwoordkluis: bij elke login voeg je 2FA toe met de QR-code en bewaar je de herstelcodes van de website"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-472-a1a619fc0b40.apk",
-  "webSig2": "HJu/+bJ8GJoT5TTugAvng3HFHcku41Vw2Nbroxu2FckPyBaHJfz7698HceRgAa0zGrC/jNpqssCPsi0DbTnSB7l1cTBP9F8CJ3p5i2fif6wr6sjWMLI0Z5gMXrWM6mXvqTrNwXqsp9EehPmMKssBUqVpQr7PJXPawFpIKTEcVVMZtyLr7uOY6bkelZIqIXZY2nCu+zXT1zglFD1NxRbJsOE7TlXfiO1YRNOA8crfo27rF1wpKWOFHAlJkbLBHitQqX7Oya7qdJ1u/zJkT/FsWZjmY72AdqZjij1Bv2CrfgSN4dNTVD1ybqY++gALrHcOfv0VG+ke8Kna7fignNWyi77JCJzc2QDDZwuc40Axs9HJkK9n4jTGr7cWnAh6ZzMhapUocQB3VWcii5hX9kT+yCmQ99joiyiRhbZ70hsTO6MiNiMFqmCmQdfCXJyIopn+cy2eNnGuLKqW17mDOvz9QR5ar1/kRY1pAWJ7jB0ghJ8LSNsKa51P3Tq7lNac7clh"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-473-3803d5622f0c.apk",
+  "webSig2": "Sl8PQBfLQ0o6SLYGpLDCmDHMDPERQNjDMSaMsiqiLXsI1NTb2x0fwR9JAtuViKLWrhyDSwznqLW+SSB+XSp2uUjIqGvSxZlHvYFUXwjAm+7zLwKzR8kOk7cx3/KPFcFahsh1AdYzo77mjAdq5tQ10PhcLTIVgONxpqb5L/jdDoZi5OOssCgaHpg7kX6+5KjnikMcNG+zla2FrdYdla14UHc/ehIBDG3zrRy7fABASuK6uOsqSlXYh+dr+RbavLfK2Ocysl0E/ae70PwEamBzrSxkEwzDH4MFvyzOKUDYlCN1TcLIVCiGB3sMjg1ahEMyIyKtBtamQK8Cqqmg7eQdEblUVwM7wIo3s0px/E6Gc2BjWD56b3+63Dfop3ECsPxMm9djW1uFNdf7+we/cPAGRmpxuVYmsie2GC1w2Kw8nYcsBkVKcfbR16Iwu6navZpTh69q+8XaNw3kqnZIiGj5EH9bLcH7x10kTBrlgV8GfqLV+ihGEMJVi0QzR7RP3cQW"
 }
