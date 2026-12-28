@@ -2,12 +2,11 @@
 // Beginscherm (jij, Aandacht nodig, Persoon toevoegen, een rij per soort), lijsten per soort, een visitekaartje met blokken,
 // één blok bewerken met een vaste opslaanbalk; Activiteiten en Opnieuw beginnen onder ⋯.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const path=require('path');
-const W=+process.env.UI_WACHT||1;
 (async()=>{const browser=await chromium.launch(),errors=[];
 for(const [colorScheme,en] of [['light',false],['dark',false],['light',true]]){
  const tag=colorScheme+(en?' (Engels)':''),L=(nl,eng)=>en?eng:nl;
  const p=await browser.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
- await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300*W);const T=require('./_stamtabs')(p);
+ await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);
  if(en){await p.evaluate(()=>rgSave({lang:'en'}));await p.waitForFunction(()=>TAAL.on);}
  const past=async wat=>{const m=await p.evaluate(()=>({h:document.documentElement.scrollHeight,v:innerHeight}));assert.ok(m.h<=m.v+1,tag+': '+wat+' past zonder scrollen ('+m.h+' > '+m.v+')');};
  const inBeeld=s=>p.evaluate(s=>{const r=$(s).getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight;},s);
@@ -16,7 +15,7 @@ for(const [colorScheme,en] of [['light',false],['dark',false],['light',true]]){
  const opKaart=id=>p.waitForFunction(id=>current==='cmkaart'&&cmc.rec?.id===id&&!cm.pending.size&&!cm.mutating&&!cm.navigating,id);
 
  // Vergrendeld: eerst het centrale slotscherm (Stamgegevens heeft geen eigen slotkaart of ontgrendelknop)
- await p.evaluate(()=>show('masterdata'));await p.waitForTimeout(120*W);
+ await p.evaluate(()=>show('masterdata'));await p.rust();
  assert.equal(await p.evaluate(()=>tsZichtbaar()&&ts.tool==='masterdata'),true,tag+': het centrale slotscherm');
  assert.equal(await p.locator('#s-masterdata [onclick^="cmUnlock"]').count(),0,tag+': geen eigen ontgrendelknop');
  // Lukt openen daarna niet (de sleutel is weg): het kale beginscherm met de melding; Opnieuw beginnen kan dan nog (⋯),
@@ -73,7 +72,7 @@ for(const [colorScheme,en] of [['light',false],['dark',false],['light',true]]){
  await p.click('#cm-kaart [data-blok=persoon] .cmc-pen');await p.waitForFunction(()=>cm.tab==='persoon'&&!cm.pending.size);
  assert.equal(await p.isVisible('#cm-secret-row'),false,'geen BSN in dit blok');
  await p.fill('#cm-field-roepnaam','Reen');await p.evaluate(()=>goBack());await p.waitForSelector('#modal.on');assert.equal(await p.evaluate(()=>current),'cmedit','blijft staan tot je kiest');
- await p.evaluate(()=>closeModal(null));await p.waitForTimeout(60*W);assert.equal(await p.evaluate(()=>current+' '+cm.edit?.fields.roepnaam),'cmedit Reen','annuleren laat de wijziging staan');
+ await p.evaluate(()=>closeModal(null));await p.rust();assert.equal(await p.evaluate(()=>current+' '+cm.edit?.fields.roepnaam),'cmedit Reen','annuleren laat de wijziging staan');
  await p.evaluate(()=>{cm.dirty=false;goBack();});await opKaart(me);
  // Andere naam in het overzicht (⋯): een eigen blok met alleen die naam
  await p.click('#cm-kaart-menu');await p.waitForSelector('#sheet.on');
@@ -124,7 +123,7 @@ for(const [colorScheme,en] of [['light',false],['dark',false],['light',true]]){
  // Elk blok van elk soort past op het scherm, met de opslaanknop in beeld
  for(const id of [me,anna,pas,huis,gem]){
   const tabs=await p.evaluate(id=>{const r=cm.records.find(x=>x.id===id);return cmTabs({...r,fields:{}}).map(b=>b[0]).filter(b=>b!=='fotos');},id);
-  for(const b of tabs){await T.blok(id,b);await p.waitForTimeout(30*W);await past(id.slice(0,4)+' → '+b);assert.ok(await inBeeld('#cm-save'),tag+': opslaan in beeld bij '+b);}
+  for(const b of tabs){await T.blok(id,b);await p.rust();await past(id.slice(0,4)+' → '+b);assert.ok(await inBeeld('#cm-save'),tag+': opslaan in beeld bij '+b);}
   await p.evaluate(()=>cmCancelEdit());await p.waitForFunction(()=>current!=='cmedit'&&!cm.navigating);
  }
  await p.evaluate(()=>show('masterdata'));await p.waitForFunction(()=>current==='masterdata'&&cmOpen());

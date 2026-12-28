@@ -17,7 +17,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
   const b = await chromium.launch();
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto(URL); await pg.waitForTimeout(300);
+  await pg.goto(URL); await pg.rust();
   const r = await pg.evaluate(() => {
     localStorage.setItem('rt.homeRecent', '["notes"]');
     localStorage.setItem('rt.autoDraft', '{"a":1}');
@@ -34,7 +34,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
   ok(r.oud === null && r.nieuw === '2', 'de rest wordt vervangen: ' + JSON.stringify(r));
   ok(r.contract && r.scherm, 'kernApp gevuld door de app');
   // De versie van de kern staat bij Versie en updates
-  await pg.evaluate(() => { show('info'); renderInfo(); }); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { show('info'); renderInfo(); }); await pg.rust();
   ok(await pg.evaluate(() => $('#i-kern').textContent === KERN_VERSIE), 'versie van de kern op Versie en updates');
   await b.close();
   console.log('errors', errs);

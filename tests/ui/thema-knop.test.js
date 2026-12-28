@@ -11,9 +11,9 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(URL); await pg.waitForTimeout(300);
+    await pg.goto(URL); await pg.rust();
     const sheet = () => pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent.trim()));
-    const tap = async label => { await pg.click('#sheet-acts button:has-text("' + label + '")'); await pg.waitForTimeout(120); };
+    const tap = async label => { await pg.click('#sheet-acts button:has-text("' + label + '")'); await pg.rust(); };
     const dark = () => pg.evaluate(() => uiDark());
     const sys = scheme === 'dark';
 
@@ -31,7 +31,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
 
     // Op elk mediascherm staat de knop, met de juiste naam
     for (const [scr, id] of [['nieuws', '#nw-thema'], ['podcasts', '#pc-thema'], ['radio', '#rd-thema']]) {
-      await pg.evaluate(s => show(s), scr); await pg.waitForTimeout(150);
+      await pg.evaluate(s => show(s), scr); await pg.rust();
       ok(await pg.isVisible(id) && (await pg.getAttribute(id, 'aria-label')) === 'Licht en donker' && (await pg.getAttribute(id, 'aria-haspopup')) === 'dialog', 'knop op ' + scr);
     }
 
@@ -40,7 +40,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
       thSave({ mode: 'time', dark: f(h + 3), light: f(h - 3) }); store.set('themeTmp', null); thApply(true); show('podcasts'); return (h + 3 >= 24 ? 'morgen ' : '') + f(h + 3); });
     ok(!(await dark()), 'automatisch: nu licht');
     ok(await pg.evaluate(() => $('#pc-thema').dataset.icon === 'moon'), 'maan als het licht is');
-    await pg.click('#pc-thema'); await pg.waitForTimeout(150);
+    await pg.click('#pc-thema'); await pg.rust();
     let acts = await sheet();
     ok(acts.includes('Nu donker (tot ' + hm + ')') && acts.includes('Instellingen voor weergave') && !acts.includes('Weer automatisch'), 'menu: precies "Nu donker (tot ' + hm + ')" (' + acts + ')');
     await tap('Nu donker');
@@ -49,13 +49,13 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok(await pg.evaluate(h => thStatus() === 'Nu: donker tot ' + h + ', daarna weer automatisch', hm), 'stand: "tot ' + hm + '" (' + await pg.evaluate(() => thStatus()) + ')');
     ok(await pg.evaluate(() => { const o = JSON.parse(Android._themeCfg || '{}'); return Array.isArray(o.tmp) && o.tmp[0] === 1 && o.tmp[1] === thState.next; }), 'Java krijgt de tijdelijke stand (achtergrond bij het opstarten)');
     // Terwijl tijdelijk: alleen "Weer automatisch" (geen tweede knop die hetzelfde doet)
-    await pg.click('#pc-thema'); await pg.waitForTimeout(150);
+    await pg.click('#pc-thema'); await pg.rust();
     acts = await sheet();
     ok(acts.length === 2 && acts[0] === 'Weer automatisch', 'tijdelijk: weer automatisch en instellingen (' + acts + ')');
     await pg.evaluate(() => closeSheet());
 
     // Opnieuw starten terwijl tijdelijk: meteen donker, geen flits
-    await pg.reload(); await pg.waitForTimeout(400);
+    await pg.reload(); await pg.rust();
     ok(await pg.evaluate(() => window.thPre === true) && await dark(), 'herstart: meteen donker');
 
     // Na de wissel (tijd verstreken): vanzelf weer automatisch
@@ -70,8 +70,8 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok(await pg.evaluate(() => !thState.tmp), 'andere modus: tijdelijk weg');
 
     // Vast thema: de knop wisselt het thema zelf, met Ongedaan maken
-    await pg.evaluate(() => { thSave({ mode: 'light' }); show('radio'); }); await pg.waitForTimeout(100);
-    await pg.click('#rd-thema'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { thSave({ mode: 'light' }); show('radio'); }); await pg.rust();
+    await pg.click('#rd-thema'); await pg.rust();
     acts = await sheet();
     ok(acts[0] === 'Altijd donker', 'vast licht: Altijd donker (' + acts + ')');
     await tap('Altijd donker');
@@ -79,20 +79,20 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok(await pg.isVisible('#undo-b'), 'met Ongedaan maken');
 
     // Instellingen voor weergave, en terug
-    await pg.click('#rd-thema'); await pg.waitForTimeout(150); await tap('Instellingen voor weergave');
+    await pg.click('#rd-thema'); await pg.rust(); await tap('Instellingen voor weergave');
     ok(await pg.evaluate(() => current === 'setlook'), 'naar de instellingen voor weergave');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => goBack()); await pg.rust();
     ok(await pg.evaluate(() => current === 'radio'), 'terug naar Radio');
 
     // Systeem: tijdelijk andersom tot de telefoon zelf wisselt
     await pg.evaluate(() => { thSave({ mode: 'system' }); show('podcasts'); });
     ok((await dark()) === sys, 'systeem volgt de telefoon');
-    await pg.click('#pc-thema'); await pg.waitForTimeout(150);
+    await pg.click('#pc-thema'); await pg.rust();
     acts = await sheet();
     ok(acts.some(a => (sys ? /^Nu licht \(tot /.test(a) : /^Nu donker \(tot /.test(a))), 'systeem: nu andersom (' + acts + ')');
-    await pg.click('#sheet-acts button >> nth=0'); await pg.waitForTimeout(120);
+    await pg.click('#sheet-acts button >> nth=0'); await pg.rust();
     ok((await dark()) === !sys && await pg.evaluate(() => thState.tmp), 'systeem: tijdelijk andersom');
-    await pg.emulateMedia({ colorScheme: sys ? 'light' : 'dark' }); await pg.waitForTimeout(200);
+    await pg.emulateMedia({ colorScheme: sys ? 'light' : 'dark' }); await pg.rust();
     await pg.evaluate(() => thApply(true));
     ok((await dark()) === !sys && await pg.evaluate(() => !thState.tmp && store.get('themeTmp', null) === null), 'telefoon wisselt zelf: tijdelijk weg, de telefoon telt');
     await pg.emulateMedia({ colorScheme: scheme });
@@ -100,15 +100,15 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     // De grote speler (altijd donker): "Licht en donker" staat in het menu ⋯
     await pg.evaluate(() => { const f = Android._pcFeed('https://feeds.example.org/vandaag'); Android.podPlay(JSON.stringify({ ep: f.items[3], pod: f.pod })); pcPoll(true); });
     await pg.waitForFunction(() => pcSt.ep, null, { timeout: 5000 });
-    await pg.evaluate(() => { plOpen(); plMenu(); }); await pg.waitForTimeout(300);
+    await pg.evaluate(() => { plOpen(); plMenu(); }); await pg.rust();
     ok((await sheet()).includes('Licht en donker') && !(await pg.$('#pl-thema')), 'speler: in het menu, niet in de kop');
-    await tap('Licht en donker'); await pg.waitForTimeout(100);
+    await tap('Licht en donker'); await pg.rust();
     ok((await sheet()).includes('Instellingen voor weergave'), 'speler: menu licht en donker open');
     await pg.evaluate(() => { closeSheet(); plClose(); });
 
     // In het Engels
-    await pg.evaluate(() => { rgSave({ lang: 'en' }); thSave({ mode: 'light' }); show('nieuws'); }); await pg.waitForTimeout(200);
-    await pg.click('#nw-thema'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { rgSave({ lang: 'en' }); thSave({ mode: 'light' }); show('nieuws'); }); await pg.rust();
+    await pg.click('#nw-thema'); await pg.rust();
     acts = await sheet();
     ok(acts.includes('Always dark') && acts.includes('Display settings') && (await pg.getAttribute('#nw-thema', 'aria-label')) === 'Light and dark', 'Engels (' + acts + ')');
     await pg.evaluate(() => { closeSheet(); rgSave({ lang: 'nl' }); thSave({ mode: 'system' }); store.set('themeTmp', null); });
@@ -118,9 +118,9 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     const solo = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const sp = await solo.newPage(); sp.on('pageerror', e => errs.push(e.message));
     await sp.addInitScript(() => { window.__testSolo = 'podcasts'; });
-    await sp.goto(URL); await sp.waitForTimeout(400);
-    await sp.evaluate(() => show('podcasts')); await sp.waitForTimeout(150);
-    await sp.click('#pc-thema'); await sp.waitForTimeout(150);
+    await sp.goto(URL); await sp.rust();
+    await sp.evaluate(() => show('podcasts')); await sp.rust();
+    await sp.click('#pc-thema'); await sp.rust();
     const sa = await sp.$$eval('#sheet-acts button', x => x.map(e => e.textContent.trim()));
     ok(sa.length === 1 && /^Nu (donker|licht) \(tot /.test(sa[0]), 'losse app: geen Instellingen voor weergave (' + sa + ')');
     await solo.close();

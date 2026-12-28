@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);const T=require('./_stamtabs')(p);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);
   // Stamgegevens die er al zijn: kind, twee ouders, documenten, een relatie en een instelling.
   await p.evaluate(()=>{
     const id=n=>'00000000-0000-0000-0000-00000000000'+n,rec=(n,type,label,fields)=>({id:id(n),type,label,revision:1,fields});
@@ -99,7 +99,7 @@ for(const colorScheme of ['light','dark']){
   await p.click('#fmq-start');await p.click('#modal-ok');await p.waitForFunction(()=>fmq.open&&fmq.records.length===1);
   await p.evaluate(()=>{Android._cm.replyDelay=150;});await p.fill('#fmq-van','2027-09-01');await p.fill('#fmq-tot','2027-09-02');await p.selectOption('#fmq-land','Italië');await p.check('#fmq-id');await p.click('#fmq-ga');
   assert.equal(await p.evaluate(()=>goBack()),true,'terugknop sluit eerst het venster');assert.equal(await p.evaluate(()=>fmq.open||current!=='formulieren'),false);
-  await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>fm.values.land),'Behouden','laat antwoord vult niets in');await p.evaluate(()=>{Android._cm.replyDelay=10;});
+  await p.rust();assert.equal(await p.evaluate(()=>fm.values.land),'Behouden','laat antwoord vult niets in');await p.evaluate(()=>{Android._cm.replyDelay=10;});
   // Vergrendelen wist alles.
   await p.evaluate(()=>Android.masterLock());await p.waitForFunction(()=>!fm.masterSensitive&&!cm.token);
   assert.equal(await p.evaluate(()=>JSON.stringify(fm.values).includes('Jansen')),false);

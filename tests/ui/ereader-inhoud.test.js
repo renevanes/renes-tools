@@ -8,7 +8,7 @@ const fs=require('fs'),path=require('path');
  for(const scheme of ['light','dark']){
   const page=await browser.newPage({viewport:{width:390,height:844},colorScheme:scheme}),requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
   const ok=(value,message)=>{console.log((value?'✓ ':'✗ ')+scheme+': '+message);if(!value)errors.push(scheme+': '+message);};
-  await page.goto('file://'+path.join(__dirname,'ui/index.html'));await page.waitForTimeout(200);
+  await page.goto('file://'+path.join(__dirname,'ui/index.html'));await page.rust();
   await page.evaluate(f=>{
    window._erFixture=f;const original=Android.ereaderChapter;Android.ereaderChapter=(id,ch)=>id==='rich'?JSON.stringify(f.content[ch]):original.call(Android,id,ch);
    Android._erBooks=[{id:'rich',title:f.title,author:'De tekenaar',language:f.language,chapters:f.chapters,linear:f.linear,toc:f.toc,edition:3,format:'EPUB',chapter:0,offset:0,last:1}];
@@ -36,7 +36,7 @@ const fs=require('fs'),path=require('path');
   await page.evaluate(()=>{erChapter(1,0);erRestoreAnchor(erText.indexOf('De ochtendzon'));erSave();});const anchor=await page.evaluate(()=>erAnchor());
   await page.evaluate(()=>{show('erset');erPreference('size',32);erPreference('theme','night');show('erbook');});
   ok(await page.evaluate(a=>Math.abs(erAnchor()-a)<150&&erStyle().size===32,anchor),'leesplek blijft bij andere letters en nachtthema');
-  await page.evaluate(()=>{erPreference('size',22);erPreference('theme','paper');erChapter(1,0);});await page.waitForFunction(()=>[...document.querySelectorAll('#er-content img')].some(i=>i.naturalWidth));await page.waitForTimeout(550);await page.screenshot({path:path.join(__dirname,'shots','ereader-inhoud-'+scheme+'.png')});
+  await page.evaluate(()=>{erPreference('size',22);erPreference('theme','paper');erChapter(1,0);});await page.waitForFunction(()=>[...document.querySelectorAll('#er-content img')].some(i=>i.naturalWidth));await page.rust();await page.screenshot({path:path.join(__dirname,'shots','ereader-inhoud-'+scheme+'.png')});
   await page.evaluate(()=>{erChapter(2,0);});ok(await page.locator('#er-content math mfrac').count()===1,'MathML-inhoud blijft beschikbaar');await page.evaluate(()=>erTurn(1));ok(await page.evaluate(()=>erIndex===2),'normaal bladeren slaat losse noten en navigatiedocumenten over');
   await page.evaluate(()=>{erChapter(0);});await page.waitForFunction(()=>document.querySelector('#er-content img')?.naturalHeight>document.querySelector('#er-content img')?.naturalWidth);await page.evaluate(()=>{document.querySelector('#er-text').scrollTop=500;erPendingLocation=null;erSave();erBookmark();});const offset=await page.evaluate(()=>erOffset());
   await page.evaluate(()=>{show('erset');show('erbook');});ok(await page.evaluate(n=>Math.abs(erOffset()-n)<.02,offset),'beeldpagina bewaart scrollpositie zonder tekstanker');
@@ -49,7 +49,7 @@ const fs=require('fs'),path=require('path');
   await page.evaluate(()=>{
    const original=Android.ereaderPick;Android.ereaderPick=()=>setTimeout(()=>{const b=Android._erBooks[0];b.edition=3;b.chapter=1;b.anchor=15;window._erSavedAnchor=b.anchor;onEreaderImport({book:JSON.parse(JSON.stringify(b))});Android.ereaderPick=original;},80);erUpgrade();
   });await (async()=>{if(await page.isVisible('#sheet.on'))await page.click('#sheet-acts >> text=Bestand op de telefoon');})();await page.waitForFunction(()=>!erBusy);ok(await page.evaluate(()=>erBook.edition===3&&erIndex===1&&document.querySelector('#er-upgrade').hidden),'herimport opent nieuwe inhoud zonder oude hoofdstukpositie terug te schrijven');
-  await page.evaluate(()=>{show('setregio');rgSave({lang:'en'});show('ereader');erOpen('rich');});await page.waitForTimeout(150);
+  await page.evaluate(()=>{show('setregio');rgSave({lang:'en'});show('ereader');erOpen('rich');});await page.rust();
   ok(await page.evaluate(()=>document.querySelector('#er-content h1').textContent.includes('Een reis')&&document.querySelector('#er-title').textContent==='Een boek met beelden'),'boektekst blijft ongewijzigd bij Engelse bediening');
   await page.evaluate(()=>{erChapter(2);document.querySelector('#er-text').scrollTop=1800;erSave();});const tablePos=await page.evaluate(()=>document.querySelector('#er-text').scrollTop);
   await page.evaluate(()=>{show('erset');show('erbook');});ok(await page.evaluate(n=>Math.abs(document.querySelector('#er-text').scrollTop-n)<80,tablePos),'leesplek tussen ongelijke tabelkolommen blijft op dezelfde regel');

@@ -19,7 +19,7 @@ const path = require('path');
   // 1. De standaard is precies zoals de app het altijd schreef
   {
     const { ctx, pg } = await page('light');
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => {
       const L = 'nl-NL', ds = [new Date(2026, 10, 3, 14, 5, 7), new Date(2026, 0, 9, 7, 3, 0), new Date(2025, 11, 31, 23, 59, 59)], out = [];
       const os = [undefined, { day: 'numeric', month: 'short' }, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, { day: 'numeric', month: 'short', year: 'numeric' },
@@ -42,9 +42,9 @@ const path = require('path');
     ok(r.fdmin === '€ -12,50' && r.zero.join('|') === '€ 0,00|€ 0,00|€ 0', 'negatief bij Facturen zoals altijd (' + r.fdmin + '), afgerond nul zonder minteken (' + r.zero.join(' / ') + ')');
 
     // 2. Het scherm
-    await pg.evaluate(() => show('settings')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => show('settings')); await pg.rust();
     ok(/Nederlands · 24 uur · \d{1,2}-\d{1,2}-\d{4} · km · €/.test(await pg.textContent('#st-sum-regio')), 'samenvatting bij Instellingen: ' + await pg.textContent('#st-sum-regio'));
-    await pg.click('button.strow:has-text("Regio en taal")'); await pg.waitForTimeout(150);
+    await pg.click('button.strow:has-text("Regio en taal")'); await pg.rust();
     ok(await pg.evaluate(() => current) === 'setregio' && await pg.isVisible('#s-setregio .hdr.sm h1'), 'Regio en taal opent als eigen scherm (detailkop)');
     const prev0 = await pg.textContent('#rg-prev');
     ok(/^(maan|dins|woens|donder|vrij|zater|zon)dag \d{1,2}-\d{1,2}-\d{4} · \d{2}:\d{2} · € 1\.234,56 · 12,5 km · 18 °C$/.test(prev0), 'voorbeeld bovenaan: ' + prev0);
@@ -53,23 +53,23 @@ const path = require('path');
     await pg.evaluate(() => { window._rc = 0; addEventListener('regiochange', () => window._rc++); });
 
     // 3. Elke keuze
-    await pg.selectOption('#rg-clock', '12'); await pg.waitForTimeout(50);
+    await pg.selectOption('#rg-clock', '12'); await pg.rust();
     ok(/ \d{1,2}:\d{2} (a|p)\.m\. · /.test(await pg.textContent('#rg-prev')), '12-uurs: ' + await pg.textContent('#rg-prev'));
-    await pg.selectOption('#rg-date', 'iso'); await pg.waitForTimeout(50);
+    await pg.selectOption('#rg-date', 'iso'); await pg.rust();
     ok(/dag \d{4}-\d{2}-\d{2} · /.test(await pg.textContent('#rg-prev')), 'datumnotatie 2026-10-31: ' + await pg.textContent('#rg-prev'));
-    await pg.selectOption('#rg-date', 'dmon'); await pg.waitForTimeout(50);
+    await pg.selectOption('#rg-date', 'dmon'); await pg.rust();
     ok(/dag \d{1,2} [a-z]{3} \d{4} · /.test(await pg.textContent('#rg-prev')), 'datumnotatie 31 okt 2026: ' + await pg.textContent('#rg-prev'));
-    await pg.selectOption('#rg-week', '0'); await pg.waitForTimeout(50);
+    await pg.selectOption('#rg-week', '0'); await pg.rust();
     const hm = await pg.evaluate(() => [weekDays()[0], fmtHm('07:30'), fmtHm('00:05'), fmtHm('12:00'), fmtHm('13:45'), fmtHm('23:59'), fmtTime(new Date(2026, 10, 3, 13, 5))]);
     ok(hm.join('|') === '0|7:30 a.m.|12:05 a.m.|12:00 p.m.|1:45 p.m.|11:59 p.m.|1:05 p.m.', 'zondag als eerste dag; 12-uurs tijden uit de opslag rechtstreeks: ' + hm.join(' · '));
-    for (const [id, v] of [['#rg-dist', 'mi'], ['#rg-temp', 'f'], ['#rg-size', '1000'], ['#rg-speed', 'mph'], ['#rg-cur', 'USD']]) { await pg.selectOption(id, v); await pg.waitForTimeout(30); }
+    for (const [id, v] of [['#rg-dist', 'mi'], ['#rg-temp', 'f'], ['#rg-size', '1000'], ['#rg-speed', 'mph'], ['#rg-cur', 'USD']]) { await pg.selectOption(id, v); await pg.rust(); }
     const p2 = await pg.textContent('#rg-prev'), n2 = await pg.textContent('#rg-num-prev');
     ok(/ · \$ 1\.234,56 · 7,8 mi · 64 °F$/.test(p2), 'dollar, mijl en Fahrenheit: ' + p2);
     ok(/1,6 GB/.test(n2) && /62 mph/.test(n2), '1000 per stap en mph: ' + n2);
-    await pg.selectOption('#rg-dec', '.'); await pg.waitForTimeout(50);
+    await pg.selectOption('#rg-dec', '.'); await pg.rust();
     ok(await pg.evaluate(() => rgCfg().grp === ',' && $('#rg-grp').value === ',' && ![...$('#rg-grp').options].some(o => o.value === '.')), 'punt als decimaalteken: duizendtallen vanzelf een komma (en geen punt meer te kiezen)');
     ok(/\$ 1,234\.56/.test(await pg.textContent('#rg-prev')) && /1,234,567\.89/.test(await pg.textContent('#rg-num-prev')), 'voorbeeld met punt: ' + await pg.textContent('#rg-num-prev'));
-    await pg.selectOption('#rg-grp', ' '); await pg.waitForTimeout(50);
+    await pg.selectOption('#rg-grp', ' '); await pg.rust();
     ok(/1\u202f234\u202f567\.89/.test(await pg.textContent('#rg-num-prev')), 'spatie voor duizendtallen: ' + await pg.textContent('#rg-num-prev'));
     const st = await pg.evaluate(() => ({ ev: window._rc, java: JSON.parse(Android._regioCfg || '{}'), saved: store.get('regio', null) }));
     ok(st.ev >= 10, 'gebeurtenis regiochange bij elke wijziging (' + st.ev + ')');
@@ -93,20 +93,20 @@ const path = require('path');
     ok(s.unit === 'mi' && /^\d+\.\d\d$/.test(s.dist), 'Mijn routes: afstand in mijlen (' + s.dist + ' ' + s.unit + ')');
 
     // 5. Thuis en werk
-    await pg.click('#rg-home-btn'); await pg.waitForTimeout(100);
+    await pg.click('#rg-home-btn'); await pg.rust();
     ok(await pg.evaluate(() => current) === 'setregioplek' && await pg.textContent('#rgp-title') === 'Thuis', 'Thuis kiezen: eigen scherm');
-    await pg.fill('#rgp-q', '51,9225; 4,4792'); await pg.click('#rgp-search'); await pg.waitForTimeout(50);
+    await pg.fill('#rgp-q', '51,9225; 4,4792'); await pg.click('#rgp-search'); await pg.rust();
     ok(/Gekozen: 51\.9225/.test(await pg.textContent('#rgp-now')), 'coördinaten intikken: ' + await pg.textContent('#rgp-now'));
-    await pg.click('#rgp-save'); await pg.waitForTimeout(150);
+    await pg.click('#rgp-save'); await pg.rust();
     ok(await pg.evaluate(() => current) === 'setregio' && /51\.9225/.test(await pg.textContent('#rg-home-sub')) && await pg.textContent('#rg-home-btn') === 'Wijzigen', 'thuis bewaard: ' + await pg.textContent('#rg-home-sub'));
-    await pg.click('#rg-work-btn'); await pg.waitForTimeout(100);
-    await pg.fill('#rgp-q', 'Coolsingel 40'); await pg.click('#rgp-search'); await pg.waitForTimeout(300);
+    await pg.click('#rg-work-btn'); await pg.rust();
+    await pg.fill('#rgp-q', 'Coolsingel 40'); await pg.click('#rgp-search'); await pg.rust();
     ok(await pg.$$eval('#rgp-results .sbtn', x => x.length) > 0, 'adres zoeken (via Android): ' + await pg.$$eval('#rgp-results .sbtn', x => x.length) + ' gevonden');
-    await pg.click('#rgp-results .sbtn >> nth=0'); await pg.fill('#rgp-name', 'Kantoor'); await pg.click('#rgp-save'); await pg.waitForTimeout(150);
+    await pg.click('#rgp-results .sbtn >> nth=0'); await pg.fill('#rgp-name', 'Kantoor'); await pg.click('#rgp-save'); await pg.rust();
     ok(/Kantoor · Coolsingel 40/.test(await pg.textContent('#rg-work-sub')), 'werk bewaard met eigen naam: ' + await pg.textContent('#rg-work-sub'));
     const here = await pg.evaluate(async () => { Android._au.perms.loc = true; rgPlek('home'); rgpHere(); await new Promise(r => setTimeout(r, 400)); const t = $('#rgp-now').textContent; goBack(); return t; });
     ok(/Gekozen: 51\.9225/.test(here), 'Mijn huidige locatie: ' + here);
-    await pg.selectOption('#rg-place', 'home'); await pg.waitForTimeout(50);
+    await pg.selectOption('#rg-place', 'home'); await pg.rust();
     const loc = await pg.evaluate(() => {
       const near = rgNear({ lat: 51.9226, lon: 4.4793 }), far = rgNear({ lat: 52.37, lon: 4.9 });
       thSave({ mode: 'sun', place: 'home' }); const note = thSunNote(thCfg()); thSave({ mode: 'system', place: 'auto' });
@@ -124,10 +124,10 @@ const path = require('path');
       return { ls: ls.join(' ').includes('51.92') || ls.join(' ').includes('Coolsingel'), ws: String(Android._webStore || '').includes('Coolsingel') || String(Android._webStore || '').includes('51.92'), cfg: (() => { const j = JSON.parse(Android._regioCfg || '{}'); return 'home' in j || 'work' in j || /Coolsingel|51\.92/.test(Android._regioCfg || ''); })(), sp: !!(sp.home && sp.work && sp.work.name === 'Kantoor') }; });
     ok(!priv.ls && !priv.ws && !priv.cfg && priv.sp, 'thuis en werk alleen in Java, niet in localStorage of de interface-backup (' + JSON.stringify(priv) + ')');
     const keep = await pg.evaluate(() => Android._regioSpots);
-    await pg.reload(); await pg.waitForTimeout(300);
+    await pg.reload(); await pg.rust();
     ok(await pg.evaluate(k => { Android._regioSpots = k; rgReload(); return rgCfg().clock === '12' && rgCfg().dist === 'mi' && !!rgCfg().home && JSON.parse(Android._regioCfg || '{}').cur === 'USD'; }, keep), 'na opnieuw openen: keuze bewaard, thuis uit Java, en weer aan Java gegeven');
-    await pg.evaluate(() => show('setregio')); await pg.waitForTimeout(100);
-    await pg.click('#rg-reset'); await pg.waitForTimeout(100); await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('setregio')); await pg.rust();
+    await pg.click('#rg-reset'); await pg.rust(); await pg.click('#modal-ok'); await pg.rust();
     ok(await pg.evaluate(() => rgCfg().clock === '24' && rgCfg().dist === 'km' && rgCfg().cur === 'EUR' && rgCfg().dec === ',' && !!rgCfg().home && !!rgCfg().work), 'terug naar de standaard (thuis en werk blijven)');
     ok(await pg.textContent('#rg-prev') === prev0.replace(/\d{2}:\d{2}/, (await pg.textContent('#rg-prev')).match(/\d{2}:\d{2}/)[0]), 'voorbeeld weer als eerst: ' + await pg.textContent('#rg-prev'));
     await pg.screenshot({ path: path.join(__dirname, 'shots', 'regio-licht.png'), fullPage: true });
@@ -137,8 +137,8 @@ const path = require('path');
   // 7. Donker, en de opmaak (kleurrollen) in beide
   for (const scheme of ['light', 'dark']) {
     const { ctx, pg } = await page(scheme);
-    await pg.goto(url); await pg.waitForTimeout(300);
-    await pg.evaluate(() => show('setregio')); await pg.waitForTimeout(150);
+    await pg.goto(url); await pg.rust();
+    await pg.evaluate(() => show('setregio')); await pg.rust();
     const c = await pg.evaluate(() => { const cs = getComputedStyle(document.documentElement); return { ink: cs.getPropertyValue('--ink').trim(), bg: getComputedStyle(document.body).backgroundColor, prev: getComputedStyle($('#rg-prev')).color, w: document.documentElement.scrollWidth }; });
     ok(c.prev !== '' && c.w <= 390, scheme + ': scherm zonder horizontaal schuiven, voorbeeld in --ink (' + c.prev + ')');
     if (scheme === 'dark') await pg.screenshot({ path: path.join(__dirname, 'shots', 'regio-donker.png'), fullPage: true });
@@ -148,7 +148,7 @@ const path = require('path');
   // 8. Gecontroleerd, wat er ook in de opslag staat
   {
     const { ctx, pg } = await page('light');
-    await pg.goto(url); await pg.waitForTimeout(200);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => [rgClean({ clock: 'x', date: 'nee', tz: 'Mars/Olympus', dec: ',', grp: ',', cur: 'XXX', home: { lat: 51, lon: 4 }, place: 'maan', week: 3 }), rgClean('kapot')]);
     ok(r[0].clock === '24' && r[0].date === 'dmy' && r[0].tz === 'Mars/Olympus' && r[0].grp === '.' && r[0].cur === 'EUR' && !('home' in r[0]) && r[0].place === 'auto' && r[0].week === 1, 'onbekende waarden: de standaard (en geen thuis in de opslag); een onbekende tijdzone blijft bewaard (de app volgt dan de telefoon)');
     // Getallen uit invoervelden (Bankzaken-budget, Automatiseren, Check-in)
@@ -166,7 +166,7 @@ const path = require('path');
   // 9. De assistent: opdrachten met bevestiging, en geen valse treffers
   {
     const { ctx, pg } = await page('light');
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => {
       const one = q => { const h = setHandle(q), it = h && h.set && h.set.items && h.set.items[0]; return it ? it.id + '=' + it.to : h && /staat al op/.test(h.text || '') ? 'al ' + h.set.open[0] : h && h.set && h.set.choose ? 'kies ' + h.set.choose : h && h.set && h.set.pick ? 'welke ' + h.set.pick.map(p => p.id).join('/') : ''; };
       return {
@@ -194,7 +194,7 @@ const path = require('path');
   // 10. Telefoon-skin: klok, datum en weer volgen de keuze van de app
   {
     const { ctx, pg } = await page('light');
-    await pg.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await pg.waitForTimeout(500);
+    await pg.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await pg.rust();
     await pg.setViewportSize({ width: 360, height: 780 });
     const def = await pg.textContent('#time');
     const r = await pg.evaluate(() => {

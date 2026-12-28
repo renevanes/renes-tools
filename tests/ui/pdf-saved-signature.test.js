@@ -56,19 +56,19 @@ const assert=require('node:assert/strict');
     // daarna kan hij er via het menu alsnog in. Het leesbare bestand verdwijnt pas als hij in de kluis staat.
     const before=await p.evaluate(()=>Android._kl.docs.length);
     await p.evaluate(()=>{window.unlock=Android.kluisUnlock;Android.kluisUnlock=()=>setTimeout(()=>onKluis('Geannuleerd'),30);});
-    await p.click('#pdf-edit-save');await p.waitForFunction(()=>!pdfBusy&&!kc.bezig&&!kc.wacht);await p.waitForTimeout(80);
+    await p.click('#pdf-edit-save');await p.waitForFunction(()=>!pdfBusy&&!kc.bezig&&!kc.wacht);await p.rust();
     const name=await p.evaluate(()=>Android._pdf.outs[0].name);
     assert.equal(await p.evaluate(()=>Android._kl.docs.length),before,'niet ontgrendeld: niet in de kluis');
     assert.match(await p.textContent('#s-pdfedit .pdfkeep'),/Geannuleerd/);
     await p.evaluate(()=>Android.kluisUnlock=window.unlock);
     await p.evaluate(name=>pdfOutMenu(name),name);await p.locator('#sheet-acts').getByRole('button',{name:'Naar de documentenkluis',exact:true}).click();
     await p.waitForFunction(()=>tsZichtbaar()&&ts.tool==='kluis');await p.click('#ts-open');
-    await p.waitForFunction(()=>!kc.bezig&&!kc.wacht&&!kc.rij.length);await p.waitForTimeout(80);
+    await p.waitForFunction(()=>!kc.bezig&&!kc.wacht&&!kc.rij.length);await p.rust();
     assert.equal(await p.evaluate(()=>Android._kl.docs.length),before+1);
     const doc=await p.evaluate(()=>Android._kl.docs[Android._kl.docs.length-1]);assert.equal(doc.category,'PDF');assert.equal(doc.mime,'application/pdf');
     assert.ok(!await p.evaluate(name=>Android._pdf.outs.some(d=>d.name===name),name),'leesbare PDF weg zodra hij in de kluis staat');
     assert.match(await p.textContent('#s-pdfedit .pdfkeep'),/Bewaard in de documentenkluis/);
-    await p.evaluate(()=>{Android._kl.storeError='Kluis vol';pdfEditDate();});await p.click('#pdf-edit-save');await p.waitForFunction(()=>tsZichtbaar()&&ts.tool==='kluis'&&!$('#ts-open').disabled);await p.click('#ts-open');await p.waitForFunction(()=>!pdfBusy&&!kc.bezig&&!kc.wacht);await p.waitForTimeout(80);
+    await p.evaluate(()=>{Android._kl.storeError='Kluis vol';pdfEditDate();});await p.click('#pdf-edit-save');await p.waitForFunction(()=>tsZichtbaar()&&ts.tool==='kluis'&&!$('#ts-open').disabled);await p.click('#ts-open');await p.waitForFunction(()=>!pdfBusy&&!kc.bezig&&!kc.wacht);await p.rust();
     assert.equal(await p.evaluate(()=>Android._kl.docs.length),before+1);
     assert.match(await p.textContent('#s-pdfedit .pdfkeep'),/Kluis vol/);await p.evaluate(()=>Android._kl.storeError='');
     // Verwijderen kan mislukken of geannuleerd worden; geplaatste exemplaren blijven staan.

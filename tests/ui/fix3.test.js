@@ -57,13 +57,13 @@ const { chromium } = require('playwright');
       // Skin: notitie lang indrukken → van het startscherm halen
       const skin = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme });
       const e2 = []; skin.on('pageerror', e => e2.push(e.message));
-      await skin.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await skin.waitForTimeout(400);
+      await skin.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await skin.rust();
       const card = skin.locator('#snotes .nc').first();
       if (await card.count()) {
         await card.scrollIntoViewIfNeeded(); const b = await card.boundingBox();
-        await skin.mouse.move(b.x + 20, b.y + 20); await skin.mouse.down(); await skin.waitForTimeout(650); await skin.mouse.up();
+        await skin.mouse.move(b.x + 20, b.y + 20); await skin.mouse.down(); await skin.waitForTimeout(650); await skin.mouse.up();  // vast: zo lang ingedrukt
         await skin.click('#sacts button:has-text("Van het startscherm halen")');
-        await skin.waitForTimeout(100);
+        await skin.rust();
         assert.equal(await skin.locator('#snotes .nc').count(), 0);
       }
       assert.deepEqual(e2, []);

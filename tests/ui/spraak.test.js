@@ -7,15 +7,15 @@ const { chromium } = require('playwright');
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     const ok = (c, m) => { if (!c) errs.push('mislukt: ' + m); };
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     const until = (f, arg) => pg.waitForFunction(f, arg, { timeout: 5000 }).then(() => true, () => false);
     const txt = async sel => (await pg.textContent(sel)).replace(/\s+/g, ' ');
 
     // Via Instellingen: één rij Spraak met de stem in gebruik
-    await pg.evaluate(() => { Android._tx.models.base = true; Android._tx.model = 'base'; show('settings'); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { Android._tx.models.base = true; Android._tx.model = 'base'; show('settings'); }); await pg.rust();
     ok((await txt('#st-sum-spraak')).includes('Ronnie'), 'Instellingen toont de stem (' + await txt('#st-sum-spraak') + ')');
     ok(!(await pg.isVisible('#s-settings button.strow:has-text("Lokaal voorlezen")')), 'geen losse rij Lokaal voorlezen meer');
-    await pg.click('#s-settings button.strow:has-text("Spraak")'); await pg.waitForTimeout(200);
+    await pg.click('#s-settings button.strow:has-text("Spraak")'); await pg.rust();
     ok(await pg.evaluate(() => current === 'spraak' && !sp.settings), 'Spraak is een eigen scherm (geen venster)');
 
     // Stem, snelheid, achtergrond en proberen
@@ -32,9 +32,9 @@ const { chromium } = require('playwright');
     // Een betere stem downloaden: verschijnt in de keuze en kan in gebruik
     await pg.click('#sv-cats [data-voice="tts-nl-miro"] button:has-text("Downloaden")');
     ok(await until(() => Android._speech.voices.find(v => v.id === 'tts-nl-miro').state === 'ready'), 'Miro gedownload');
-    await pg.evaluate(() => onAiModels('')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => onAiModels('')); await pg.rust();
     ok(await pg.evaluate(() => [...$('#sv-voice').options].map(o => o.value).join()) === 'tts-nl-miro,tts-nl-ronnie', 'beste kwaliteit eerst in de keuze');
-    await pg.selectOption('#sv-voice', 'tts-nl-miro'); await pg.waitForTimeout(100);
+    await pg.selectOption('#sv-voice', 'tts-nl-miro'); await pg.rust();
     ok(await pg.evaluate(() => Android._speech.voice === 'tts-nl-miro') && (await txt('#sv-cats [data-voice="tts-nl-miro"]')).includes('In gebruik'), 'Miro in gebruik, ook in de regel');
 
     // Stem per taal: de laatst gekozen Engelse stem voor een Engels boek, de Nederlandse blijft voor de rest
@@ -45,15 +45,15 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => { const s = SET_REG.find(x => x.id === 'voorlezen.stem'); return s && s.scr === 'spraak' && s.set('tts-nl-ronnie') === '' && Android._speech.voice === 'tts-nl-ronnie' && s.set('tts-nl-dii') !== ''; }), 'register: stem kiezen (alleen een gedownloade)');
 
     // Het stemmenvenster (in een tool) gebruikt dezelfde regels en verwijst naar Spraak
-    await pg.evaluate(() => { show('notes'); spSettings(); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('notes'); spSettings(); }); await pg.rust();
     ok(await pg.locator('#speech-voices [data-voice="tts-nl-dii"]').count() === 1, 'zelfde stemregels in het venster');
-    await pg.click('#speech-settings button:has-text("Alle spraakinstellingen")'); await pg.waitForTimeout(150);
+    await pg.click('#speech-settings button:has-text("Alle spraakinstellingen")'); await pg.rust();
     ok(await pg.evaluate(() => current === 'spraak' && !sp.settings), 'venster → Spraak');
     await pg.evaluate(() => goBack()); ok(await pg.evaluate(() => current === 'notes'), 'terug naar waar je was');
 
     // Tijdens een download blijft de focus (TalkBack, toetsenbord) op dezelfde knop als de regels opnieuw getekend worden
-    await pg.evaluate(() => { show('spraak'); Android._speech.downloadMs = 8000; }); await pg.waitForTimeout(100);
-    await pg.click('#sv-cats [data-voice="tts-nl-pim"] button:has-text("Downloaden")'); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('spraak'); Android._speech.downloadMs = 8000; }); await pg.rust();
+    await pg.click('#sv-cats [data-voice="tts-nl-pim"] button:has-text("Downloaden")'); await pg.rust();
     await pg.locator('#sv-cats [data-voice="tts-nl-pim"] button:has-text("Stoppen")').focus();
     await pg.evaluate(() => { mdRefresh(); mdRefresh(); });
     ok(await pg.evaluate(() => document.activeElement.closest('[data-voice]')?.dataset.voice === 'tts-nl-pim' && document.activeElement.textContent === 'Stoppen'), 'focus blijft bij verversen');
@@ -62,8 +62,8 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => { let n = 0; const o = Android.modelsState; Android.modelsState = function(){ n++; return o.apply(this, arguments); }; const e = $('#sv-speed'); for (const v of ['1.1', '1.2', '1.3']) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } Android.modelsState = o; return n === 0 && Android._speech.speed === 1.3; }), 'snelheid zonder modellen op te halen');
 
     // Verwijderen vraagt eerst
-    await pg.evaluate(() => show('spraak')); await pg.waitForTimeout(100);
-    await pg.click('#sv-cats [data-voice="tts-nl-miro"] button:has-text("Verwijderen")'); await pg.waitForTimeout(100);
+    await pg.evaluate(() => show('spraak')); await pg.rust();
+    await pg.click('#sv-cats [data-voice="tts-nl-miro"] button:has-text("Verwijderen")'); await pg.rust();
     ok(await pg.evaluate(() => Android._speech.voices.find(v => v.id === 'tts-nl-miro').state === 'ready'), 'nog niet weg zonder bevestigen');
 
     console.log(scheme, 'errors', errs);

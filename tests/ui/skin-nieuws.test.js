@@ -1,6 +1,5 @@
 // Telefoon-skin: Nieuws staat bij de snelkoppelingen naar tools (met het krantenicoon), is te zoeken en opent de tool.
 const { chromium } = require('playwright');
-const W = +process.env.UI_WACHT || 1;
 (async () => {
   const b = await chromium.launch(), errs = [];
   const ok = (c, m) => { if (!c) errs.push(m); };
@@ -8,13 +7,13 @@ const W = +process.env.UI_WACHT || 1;
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, hasTouch: true, isMobile: true });
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(scheme + ': ' + e.message));
-    await pg.goto('file://' + require('path').join(__dirname, '..', '..', 'web', 'start.html')); await pg.waitForTimeout(500 * W);
+    await pg.goto('file://' + require('path').join(__dirname, '..', '..', 'web', 'start.html')); await pg.rust();
     ok(!(await pg.evaluate(() => cfg.tools.includes('nieuws'))), scheme + ': Nieuws staat niet vanzelf tussen de snelkoppelingen');
-    await pg.evaluate(() => openLook()); await pg.waitForTimeout(100 * W);
+    await pg.evaluate(() => openLook()); await pg.rust();
     const kies = pg.locator('#l-tools button[data-t="nieuws"]');
     ok(await kies.count() === 1, scheme + ': Nieuws is te kiezen bij Snelkoppelingen naar tools');
     ok(await kies.locator('.ui-icon[data-icon="news"]').count() === 1, scheme + ': met het krantenicoon');
-    await kies.click(); await pg.waitForTimeout(100 * W);
+    await kies.click(); await pg.rust();
     ok(await pg.evaluate(() => cfg.tools.includes('nieuws') && JSON.parse(Android._cfg).tools.includes('nieuws')), scheme + ': keuze bewaard');
     const chip = pg.locator('#tools .tchip[data-t="nieuws"]');
     ok(await chip.count() === 1, scheme + ': Nieuws staat op het startscherm');

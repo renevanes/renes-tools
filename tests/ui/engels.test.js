@@ -39,7 +39,7 @@ const toegestaan = s => TOEGESTAAN.some(([x]) => s.includes(x));
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(scheme + ': ' + e.message));
     pg.on('console', m => { if (m.type() === 'error' && !/ERR_TUNNEL|ERR_NAME|ERR_FILE|ERR_INTERNET|tile\.openstreetmap|\/icon\//.test(m.text() + JSON.stringify(m.location()))) errs.push(m.text()); });
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     return { ctx, pg };
   };
   // De zichtbare tekst van het scherm (en wat erboven open staat), zonder gegevens met translate="no"
@@ -60,7 +60,7 @@ const toegestaan = s => TOEGESTAAN.some(([x]) => s.includes(x));
     return out;
   }, id);
   const tekstVan = (pg, id) => pg.evaluate(id => { const s = document.getElementById('s-' + id); return s ? s.innerText.replace(/\d/g, '#').replace(/\s+/g, ' ').trim() : ''; }, id);
-  const naar = async (pg, id) => { await pg.evaluate(id => { try { show(id); } catch (e) { } }, id); await pg.waitForTimeout(110); };
+  const naar = async (pg, id) => { await pg.evaluate(id => { try { show(id); } catch (e) { } }, id); await pg.rust(); };
 
   // ---------- 1. Licht: alles ----------
   {
@@ -86,9 +86,9 @@ const toegestaan = s => TOEGESTAAN.some(([x]) => s.includes(x));
 
     // Omschakelen zoals Rene het doet: Instellingen → Regio en taal → Taal
     await naar(pg, 'settings');
-    await pg.click('button.strow:has-text("Regio en taal")'); await pg.waitForTimeout(150);
+    await pg.click('button.strow:has-text("Regio en taal")'); await pg.rust();
     const t0 = Date.now();
-    await pg.selectOption('#rg-lang', 'en'); await pg.waitForTimeout(150);
+    await pg.selectOption('#rg-lang', 'en'); await pg.rust();
     const st = await pg.evaluate(() => ({ lang: document.documentElement.lang, on: TAAL.on, java: JSON.parse(Android._regioCfg || '{}').lang, h1: $('#s-setregio h1').textContent, opt: $('#rg-lang').selectedOptions[0].text, loc: regioLocale() }));
     ok(st.lang === 'en' && st.on && st.java === 'en', 'Engels aan: <html lang="en">, en Java weet het (' + JSON.stringify(st) + ')');
     ok(st.h1 === 'Region and language' && st.opt === 'English', 'het scherm zelf is meteen Engels: ' + st.h1);
@@ -125,13 +125,13 @@ const toegestaan = s => TOEGESTAAN.some(([x]) => s.includes(x));
 
     // De wachters zijn Nederlands gebleven
     const wacht = {};
-    await naar(pg, 'contacts'); await pg.waitForTimeout(150);
+    await naar(pg, 'contacts'); await pg.rust();
     wacht.contact = await pg.evaluate(() => [...document.querySelectorAll('#s-contacts b')].some(b => b.textContent.trim() === 'Instellingen'));
-    await naar(pg, 'sms'); await pg.waitForTimeout(150);
+    await naar(pg, 'sms'); await pg.rust();
     wacht.sms = await pg.evaluate(() => [...document.querySelectorAll('#sms-list b')].some(b => b.textContent.trim() === 'Opslaan') && ![...document.querySelectorAll('#sms-list b')].some(b => b.textContent.trim() === 'Save'));
-    await pg.evaluate(() => openSms(99, 'Opslaan')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => openSms(99, 'Opslaan')); await pg.rust();
     wacht.smstitel = await pg.evaluate(() => $('#sms-title').textContent === 'Opslaan' && [...document.querySelectorAll('#s-smschat .bub')].some(b => /Opslaan/.test(b.textContent)));
-    await naar(pg, 'notes'); await pg.waitForTimeout(150);
+    await naar(pg, 'notes'); await pg.rust();
     wacht.notitie = await pg.evaluate(() => [...document.querySelectorAll('#s-notes b')].some(b => /Instellingen/.test(b.textContent)) && ![...document.querySelectorAll('#s-notes b')].some(b => /^Settings$/.test(b.textContent.trim())));
     ok(wacht.contact && wacht.sms && wacht.smstitel && wacht.notitie, 'gegevens worden niet vertaald: contact "Instellingen", sms "Opslaan", notitie "Instellingen" blijven zo (' + JSON.stringify(wacht) + ')');
 
@@ -139,20 +139,20 @@ const toegestaan = s => TOEGESTAAN.some(([x]) => s.includes(x));
     await naar(pg, 'settings');
     const ui = await pg.evaluate(() => ({ h1: $('#s-settings h1').textContent.trim(), tabs: [...document.querySelectorAll('#tabs button')].map(x => x.textContent.trim()).join('|'), nav: $('#tabs').getAttribute('aria-label') }));
     ok(ui.h1 === 'Settings' && /Settings/.test(ui.tabs) && /Search/.test(ui.tabs) && !/Instellingen|Zoeken/.test(ui.tabs) && ui.nav === 'Main menu', 'kop en tabbalk Engels: ' + ui.h1 + ' · ' + ui.tabs + ' · ' + ui.nav);
-    await pg.evaluate(() => toast(t('Opgeslagen'))); await pg.waitForTimeout(80);
+    await pg.evaluate(() => toast(t('Opgeslagen'))); await pg.rust();
     ok(await pg.textContent('#toast') === 'Saved', 'melding: ' + await pg.textContent('#toast'));
-    await pg.evaluate(() => askConfirm(t('Alles vergeten?'), tn(3, 'De assistent vergeet alles wat hier staat ({n} ding). Je gesprekken blijven.', 'De assistent vergeet alles wat hier staat ({n} dingen). Je gesprekken blijven.'), t('Alles vergeten'), () => {})); await pg.waitForTimeout(120);
+    await pg.evaluate(() => askConfirm(t('Alles vergeten?'), tn(3, 'De assistent vergeet alles wat hier staat ({n} ding). Je gesprekken blijven.', 'De assistent vergeet alles wat hier staat ({n} dingen). Je gesprekken blijven.'), t('Alles vergeten'), () => {})); await pg.rust();
     const dlg = await pg.evaluate(() => [...document.querySelectorAll('dialog[open], .modal.on, #modal')].map(x => x.innerText).join(' ').replace(/\s+/g, ' '));
     ok(/Forget everything\?/.test(dlg) && /\(3 things\)/.test(dlg) && !NL_TEST(dlg), 'venster Engels, met meervoud: ' + dlg.slice(0, 120));
     function NL_TEST(s){ return NL.test(s); }
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(80);
+    await pg.keyboard.press('Escape'); await pg.rust();
     ok(await pg.evaluate(() => tn(1, '{n} bericht', '{n} berichten') === '1 message' && tn(2, '{n} bericht', '{n} berichten') === '2 messages' && t('{n} keer iets gehoord', { n: 1 }) === 'Heard something once' && t('{n} keer iets gehoord', { n: 4 }) === 'Heard something 4 times' && t('Iets dat niet bestaat {x}', { x: 1 }) === 'Iets dat niet bestaat 1'), 'meervoud en plaatshouders (ook ["één", "meer"] in het woordenboek), zonder vertaling de brontekst');
     ok(await pg.evaluate(() => { const d = document.createElement('p'); d.innerHTML = 'Tik op <b>Opslaan</b>.'; document.body.append(d); return new Promise(r => setTimeout(() => { const x = d.textContent; d.remove(); r(x); }, 50)); }) !== 'Tik op Opslaan.', 'tekst die later met innerHTML verschijnt, wordt ook vertaald');
     ok(await pg.evaluate(() => { const d = document.createElement('p'); d.setAttribute('translate', 'no'); d.textContent = 'Opgeslagen'; document.body.append(d); return new Promise(r => setTimeout(() => { const x = d.textContent; d.remove(); r(x); }, 50)); }) === 'Opgeslagen', 'gegevens met translate="no" blijven zoals ze zijn');
     // Hetzelfde woord, per plek een andere vertaling: tc('status', 'Klaar') en data-taal="plek" ("Opslaan" = Storage)
     ok(await pg.evaluate(() => tc('status', 'Klaar') === 'Ready' && t('Klaar') === 'Done' && tc('nergens', 'Klaar') === 'Done' && $('#s-facopslag h1').textContent === 'Storage' && t('Opslaan') === 'Save'), 'woord per plek: Klaar → Ready/Done, Opslaan → Storage/Save');
     // Wat is er nieuw: in het Nederlands, met de melding erbij
-    await pg.evaluate(() => show('info')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('info')); await pg.rust();
     ok(await pg.evaluate(() => /\(in Dutch\)/.test($('#log').textContent) && !!$('#log ul[translate="no"]')), 'Versie en updates: wijzigingen blijven Nederlands, met "(in Dutch)"');
     await pg.screenshot({ path: path.join(__dirname, 'shots', 'engels-licht.png') });
 
@@ -160,7 +160,7 @@ const toegestaan = s => TOEGESTAAN.some(([x]) => s.includes(x));
     await naar(pg, 'aiset'); await naar(pg, 'models');
     const engelsVerborgen = await pg.evaluate(() => [$('#ai-sum-priv').textContent, $('#ai-sum-mem').textContent]);
     await naar(pg, 'setregio');
-    await pg.selectOption('#rg-lang', 'nl'); await pg.waitForTimeout(150);
+    await pg.selectOption('#rg-lang', 'nl'); await pg.rust();
     const verborgen = await pg.evaluate(() => [$('#ai-sum-priv').textContent, $('#ai-sum-mem').textContent, [...document.querySelectorAll('#s-models [aria-label]')].map(x => x.getAttribute('aria-label')).filter(x => /\b(Download|Delete|Use|Progress)\b/.test(x))]);
     ok(engelsVerborgen[0] === 'Everything stays on your phone' && verborgen[0] === 'Alles blijft op je telefoon' && /^Nog niets · vraagt eerst$|ding/.test(verborgen[1]) && !verborgen[2].length, 'verborgen schermen (nog niet opnieuw getekend) ook terug in het Nederlands: ' + JSON.stringify(verborgen));
     ok(await pg.evaluate(() => document.documentElement.lang === 'nl' && !TAAL.on && !TAAL.obs && JSON.parse(Android._regioCfg || '{}').lang === 'nl'), 'terug naar Nederlands: lang="nl", observer weg, Java weet het');
@@ -176,7 +176,7 @@ const toegestaan = s => TOEGESTAAN.some(([x]) => s.includes(x));
   {
     const { ctx, pg } = await page('dark');
     await pg.evaluate(() => rgSave({ lang: 'en' }));
-    await pg.reload(); await pg.waitForTimeout(400);
+    await pg.reload(); await pg.rust();
     const r = await pg.evaluate(() => ({ lang: document.documentElement.lang, on: TAAL.on, dark: document.documentElement.classList.contains('dark') || matchMedia('(prefers-color-scheme: dark)').matches }));
     ok(r.lang === 'en' && r.on && r.dark, 'opnieuw starten in het Engels, donker: ' + JSON.stringify(r));
     const nl = {};

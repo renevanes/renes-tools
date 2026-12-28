@@ -26,7 +26,7 @@ const path = require('path');
   {
     const { ctx, pg } = await page();
     await pg.clock.install({ time: new Date(NOW) });
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => {
       const phone = [rgToday(), fmtTime(Date.now()), rgTzOwn(), rgZone()];
       rgSave({ tz: 'America/New_York' });
@@ -69,17 +69,17 @@ const path = require('path');
 
     // 3. Radiowekker: het veld en "Gaat af" zeggen hetzelfde
     await pg.evaluate(() => { Android._al.station = { name: 'Testzender', url: 'http://radio.invalid/stream' }; show('ralarm'); });
-    await pg.waitForTimeout(100);
+    await pg.rust();
     await pg.fill('#al-time', '07:00'); await pg.check('#al-on');
-    await pg.evaluate(() => alSave()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => alSave()); await pg.rust();
     const al = await pg.evaluate(() => ({ v: $('#al-time').value, next: $('#al-next').textContent, at: Android._al.nextAt }));
     ok(al.v === '07:00' && /Gaat af: woensdag 4 november (om )?07:00/.test(al.next) && al.at === Date.parse('2026-11-04T07:00-05:00'), 'radiowekker 07:00: ' + al.next + ' (niet 01:00)');
 
     // 4. Slaaptimer: "Stopt om" is de tijd uit het veld
-    await pg.evaluate(() => { show('radio'); sleepOpen('radio'); $('#sl-eigen').open = true; }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('radio'); sleepOpen('radio'); $('#sl-eigen').open = true; }); await pg.rust();
     const pre = await pg.inputValue('#sl-time');
     await pg.fill('#sl-time', '23:00');
-    await pg.evaluate(() => sleepAt()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => sleepAt()); await pg.rust();
     const sl = await pg.evaluate(() => ({ toast: $('#toast').textContent, at: Android._rd.st.sleepAt }));
     ok(pre === '22:30', 'slaaptimer: vooraf ingevuld met over een uur in de app-zone (' + pre + ')');
     ok(sl.toast === 'Slaaptimer: stopt om 23:00' && Math.abs(sl.at - Date.parse('2026-11-03T23:00-05:00')) < 6e4, 'slaaptimer: ' + sl.toast + ' (niet 17:00)');
@@ -93,27 +93,27 @@ const path = require('path');
     ok(ci.keys === '2026-11-03' && ci.today === 'vandaag' && ci.yday === 'gisteren' && ci.tomorrow === 'woensdag 4 november' && ci.cal === '2026-11-03' && ci.slot === 'vandaag 21:00', 'check-in: dag in de app-zone (' + JSON.stringify(ci) + ')');
 
     // 6. Het scherm: de rij, zoeken, kiezen en weer terug naar de telefoon
-    await pg.evaluate(() => { rgSave({ tz: '' }); show('setregio'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { rgSave({ tz: '' }); show('setregio'); }); await pg.rust();
     ok(await pg.textContent('#rg-tz') === 'Volg de telefoon (Europe/Amsterdam)' && await pg.isHidden('#rg-tz-bad'), 'rij Tijdzone: ' + await pg.textContent('#rg-tz'));
-    await pg.click('#rg-tz-btn'); await pg.waitForTimeout(150);
+    await pg.click('#rg-tz-btn'); await pg.rust();
     ok(await pg.evaluate(() => current) === 'setregiotz' && await pg.isVisible('#s-setregiotz .hdr.sm h1'), 'Tijdzone: eigen scherm (detailkop)');
     const n = await pg.$$eval('#rgz-list .sbtn', x => x.length);
     ok(n > 60, 'lijst met tijdzones (' + n + ')');
     ok(/^Volg de telefoon \(Europe\/Amsterdam\) ✓$/.test(await pg.textContent('#rgz-list .sbtn >> nth=0 >> b')), 'bovenaan: Volg de telefoon, gekozen');
-    await pg.fill('#rgz-q', 'new york'); await pg.waitForTimeout(100);
+    await pg.fill('#rgz-q', 'new york'); await pg.rust();
     const rows = await pg.$$eval('#rgz-list .sbtn', x => x.map(e => e.textContent));
     ok(rows.length === 1 && /^New York \(UTC−5\)Nu 21:30 · America\/New York$/.test(rows[0]), 'zoeken op "new york": ' + rows.join(' / '));
-    await pg.fill('#rgz-q', 'japan'); await pg.waitForTimeout(50);
+    await pg.fill('#rgz-q', 'japan'); await pg.rust();
     ok(/^Tokio \(UTC\+9\)Nu 11:30/.test(await pg.textContent('#rgz-list .sbtn')), 'zoeken op een land (japan): ' + await pg.textContent('#rgz-list .sbtn'));
-    await pg.fill('#rgz-q', 'new york'); await pg.waitForTimeout(50);
-    await pg.click('#rgz-list .sbtn'); await pg.waitForTimeout(150);
+    await pg.fill('#rgz-q', 'new york'); await pg.rust();
+    await pg.click('#rgz-list .sbtn'); await pg.rust();
     ok(await pg.evaluate(() => current) === 'setregio' && await pg.evaluate(() => rgCfg().tz) === 'America/New_York' && await pg.textContent('#rg-tz') === 'New York (UTC−5) · nu 21:30' && await pg.textContent('#rg-tz-btn') === 'Wijzigen',
       'gekozen: ' + await pg.textContent('#rg-tz'));
     ok(/ · New York · /.test(await pg.evaluate(() => rgSummary())), 'samenvatting bij Instellingen noemt de zone: ' + await pg.evaluate(() => rgSummary()));
     ok(/^(dinsdag) 3-11-2026 · 21:30 · /.test(await pg.textContent('#rg-prev')), 'voorbeeld in de app-zone: ' + await pg.textContent('#rg-prev'));
     await pg.screenshot({ path: path.join(__dirname, 'shots', 'tijdzone-licht.png'), fullPage: true });
-    await pg.click('#rg-tz-btn'); await pg.waitForTimeout(150);
-    await pg.click('#rgz-list .sbtn >> nth=0'); await pg.waitForTimeout(150);
+    await pg.click('#rg-tz-btn'); await pg.rust();
+    await pg.click('#rgz-list .sbtn >> nth=0'); await pg.rust();
     const back = await pg.evaluate(() => ({ tz: rgCfg().tz, java: JSON.parse(Android._regioCfg || '{}').tz, today: rgToday(), time: fmtTime(Date.now()), own: rgTzOwn(), row: $('#rg-tz').textContent,
       wa: fmtD(Date.parse('2026-11-03T20:00-05:00')), al: (() => { alSave(); return $('#al-next').textContent; })(), ci: ciKeyLabel('2026-11-04'), bank: bkVandaag() }));
     ok(back.tz === '' && back.java === '' && back.today === '2026-11-04' && back.time === '03:30' && !back.own && back.row === 'Volg de telefoon (Europe/Amsterdam)', 'terug naar Volg de telefoon: weer 4 november 03:30');
@@ -125,7 +125,7 @@ const path = require('path');
   {
     const { ctx, pg } = await page();
     await pg.clock.install({ time: new Date('2026-11-03T12:30:00+01:00') }); // 11:30 UTC
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => {
       const ev = Date.parse('2026-11-03T13:00+01:00'), early = Date.parse('2026-11-03T08:00+01:00'), out = {};
       rgSave({ tz: 'Pacific/Kiritimati' });
@@ -140,7 +140,7 @@ const path = require('path');
     // De Telefoon-skin: klok en datum in de app-zone
     const s2 = await page();
     await s2.pg.clock.install({ time: new Date('2026-11-03T12:30:00+01:00') });
-    await s2.pg.goto(skin); await s2.pg.waitForTimeout(500);
+    await s2.pg.goto(skin); await s2.pg.rust();
     const k = await s2.pg.evaluate(() => {
       const out = [], at = z => { Android.regio = () => JSON.stringify({ tz: z }); skRgC = null; tickClock(); return [$('#time').textContent, $('#date').textContent, fmtD(Date.parse('2026-11-03T13:00+01:00')), fmtDate('2026-11-05T12:00', { weekday: 'short' })].join('|'); };
       out.push(at(''), at('America/New_York'), at('Pacific/Kiritimati'), at('Pacific/Pago_Pago'), at('Mars/Olympus'));
@@ -158,7 +158,7 @@ const path = require('path');
   for (const phone of ['Europe/Amsterdam', 'America/New_York']) {
     const { ctx, pg } = await page('light', phone);
     await pg.clock.install({ time: new Date('2026-10-20T12:00:00Z') });
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => {
       const P = s => Date.parse(s), out = {};
       rgSave({ tz: 'America/New_York' });
@@ -190,16 +190,16 @@ const path = require('path');
   {
     const { ctx, pg } = await page();
     await pg.clock.install({ time: new Date('2026-11-04T01:57:30+01:00') }); // 19:57:30 in New York
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     await pg.evaluate(() => { rgSave({ tz: 'America/New_York' }); show('setlook'); });
-    await pg.selectOption('#st-theme', 'time'); await pg.waitForTimeout(100);
+    await pg.selectOption('#st-theme', 'time'); await pg.rust();
     const before = await pg.evaluate(() => ({ dark: uiDark(), now: $('#st-th-now').textContent, until: JSON.parse(localStorage.getItem('rt.themeNow')).until }));
     ok(!before.dark && /wordt donker om 20:00/.test(before.now) && before.until === Date.parse('2026-11-03T20:00-05:00'), 'om 19:57 in New York (01:57 in Amsterdam) licht: ' + before.now);
-    await pg.clock.runFor(3 * 60000); await pg.waitForTimeout(100);
+    await pg.clock.runFor(3 * 60000); await pg.rust();
     const after = await pg.evaluate(() => ({ dark: uiDark(), now: $('#st-th-now').textContent }));
     ok(after.dark && /wordt licht morgen om 07:00/.test(after.now), 'om 20:00 in New York donker: ' + after.now);
     // Terug naar de telefoon: 02:00 in Amsterdam, dus nog steeds donker (tot 07:00)
-    await pg.evaluate(() => rgSave({ tz: '' })); await pg.waitForTimeout(100);
+    await pg.evaluate(() => rgSave({ tz: '' })); await pg.rust();
     ok(await pg.evaluate(() => uiDark() && thState.next === Date.parse('2026-11-04T07:00+01:00')), 'terug naar de telefoon: donker tot 07:00 Amsterdam');
     await ctx.close();
   }
@@ -208,7 +208,7 @@ const path = require('path');
   {
     const { ctx, pg } = await page();
     await pg.clock.install({ time: new Date(NOW) });
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => {
       store.set('regio', Object.assign({}, rgCfg(), { tz: 'Mars/Olympus' })); rgReload(); show('setregio');
       const a = { zone: rgZone(), own: rgTzOwn(), tz: rgCfg().tz, bad: $('#rg-tz-bad').hidden ? '' : $('#rg-tz-bad').textContent, row: $('#rg-tz').textContent };
@@ -237,7 +237,7 @@ const path = require('path');
   {
     const { ctx, pg } = await page();
     await pg.clock.install({ time: new Date(NOW) });
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => {
       const one = q => { const h = setHandle(q), it = h && h.set && h.set.items && h.set.items[0]; return it ? it.id + '=' + it.to : h && /staat al op/.test(h.text || '') ? 'al ' + h.set.open[0] : h && h.local ? 'tekst' : ''; };
       const ja = ['zet de tijdzone op New York', 'zet de tijdzone op new york', 'gebruik Londense tijd', 'gebruik de tijd van Tokio', 'stel de tijdzone in op Kiritimati', 'zet de tijdzone op America/Los_Angeles',
@@ -270,8 +270,8 @@ const path = require('path');
     const { ctx, pg } = await page('light', 'America/Argentina/Buenos_Aires');
     await pg.setViewportSize({ width: 360, height: 780 });
     await pg.clock.install({ time: new Date(NOW) });
-    await pg.goto(url); await pg.waitForTimeout(300);
-    await pg.evaluate(() => rgTzOpen()); await pg.waitForTimeout(150);
+    await pg.goto(url); await pg.rust();
+    await pg.evaluate(() => rgTzOpen()); await pg.rust();
     const l = await pg.evaluate(() => { const z = [...document.querySelectorAll('#rgz-list .sbtn')].map(b => b.dataset.z), oc = [...document.querySelectorAll('#rgz-list details[data-k="oceanie"] .sbtn')].map(b => b.dataset.z); return { n: z.length, auck: z.includes('Pacific/Auckland'), kiri: z.includes('Pacific/Kiritimati'), fiji: z.includes('Pacific/Fiji'), last: oc[oc.length - 1], dicht: [...document.querySelectorAll('#rgz-list details.tg-groep')].every(d => !d.open), delen: document.querySelectorAll('#rgz-list details.tg-groep').length, zichtbaar: [...document.querySelectorAll('#rgz-list .sbtn')].filter(b => b.checkVisibility()).map(b => b.dataset.z) }; });
     ok(l.auck && l.kiri && l.fiji && l.last === 'Pacific/Kiritimati', 'ongefilterde lijst: ook Auckland, Fiji en Kiritimati (UTC+14) onderaan bij de Stille Oceaan (' + l.n + ' zones)');
     ok(l.dicht && l.delen === 6 && l.zichtbaar.length === 1 && l.zichtbaar[0] === '', 'zonder zoeken geen lange lijst: alleen Volg de telefoon, de rest per werelddeel ingeklapt (' + l.zichtbaar.join() + ')');
@@ -309,8 +309,8 @@ const path = require('path');
   for (const scheme of ['light', 'dark']) {
     const { ctx, pg } = await page(scheme);
     await pg.clock.install({ time: new Date(NOW) });
-    await pg.goto(url); await pg.waitForTimeout(300);
-    await pg.evaluate(() => { rgSave({ tz: 'America/New_York' }); rgTzOpen(); }); await pg.waitForTimeout(150);
+    await pg.goto(url); await pg.rust();
+    await pg.evaluate(() => { rgSave({ tz: 'America/New_York' }); rgTzOpen(); }); await pg.rust();
     const c = await pg.evaluate(() => ({ w: document.documentElement.scrollWidth, on: getComputedStyle(document.querySelector('#rgz-list .sbtn[aria-pressed=true]') || document.body).color, n: document.querySelectorAll('#rgz-list .sbtn[aria-pressed=true]').length }));
     ok(c.w <= 390 && c.n === 1, scheme + ': lijst zonder horizontaal schuiven, één zone gekozen');
     if (scheme === 'dark') await pg.screenshot({ path: path.join(__dirname, 'shots', 'tijdzone-donker.png'), fullPage: false });

@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   const ok = (c, m) => { if (!c) errs.push('mislukt: ' + m); else console.log('✓ ' + m); };
-  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
   const groups = () => pg.$$eval('#home-groups .hgroup', x => x.map(g => (g.dataset.g || (g.querySelector('h3') || {}).textContent) + ':' + [...g.querySelectorAll('.tile')].map(e => e.id.replace('tile-', '')).join('/')));
   const g = await groups();
   ok(!g.some(x => x.startsWith('Telefoon:')), 'geen losse groep Telefoon meer');

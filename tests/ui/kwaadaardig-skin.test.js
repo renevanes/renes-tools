@@ -21,7 +21,7 @@ const { kwaadInit, kwaadControle, kwaadZelftest } = require('./_kwaadaardig');
     const pg = await ctx.newPage();
     pg.on('dialog', d => { errs.push(naam + ': venster ' + d.type() + ': ' + d.message().slice(0, 80)); d.dismiss().catch(() => {}); });
     pg.on('pageerror', e => info.push(e.message.slice(0, 120)));
-    await pg.goto(url + (stand ? '#' + stand : '')); await pg.waitForTimeout(600);
+    await pg.goto(url + (stand ? '#' + stand : '')); await pg.rust();
     ok(await pg.evaluate(() => window.__testKwaadaardig === true && Android.__kwaad === true), naam + ': testbrug met kwaadaardige tekst');
     if (!stand && taal === 'nl') {
       const zt = await kwaadZelftest(pg);
@@ -30,7 +30,7 @@ const { kwaadInit, kwaadControle, kwaadZelftest } = require('./_kwaadaardig');
     const mis = [];
     const stap = async (wat, f, arg) => {
       await pg.evaluate(([w, f, arg]) => { window.__xssScherm = w; try { const r = window[f] && window[f](arg); return r; } catch (e) { } }, [naam + ' ' + wat, f, arg]);
-      await pg.waitForTimeout(150);
+      await pg.rust();
       mis.push(...await kwaadControle(pg, naam + ' ' + wat));
     };
     mis.push(...await kwaadControle(pg, naam + ' start'));
@@ -40,7 +40,7 @@ const { kwaadInit, kwaadControle, kwaadZelftest } = require('./_kwaadaardig');
     // Zoeken: apps, notities, contacten (de testbrug geeft die bij "melk" en "ki")
     for (const q of ['melk', 'ki', 'a']) {
       await pg.evaluate(q => { const i = document.querySelector('#q'); if (i) { i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); } }, q);
-      await pg.waitForTimeout(350);
+      await pg.rust();
       mis.push(...await kwaadControle(pg, naam + ' zoeken ' + q));
     }
     const k = await pg.evaluate(() => { const a = document.querySelector('.app[data-k]'); return a ? a.dataset.k : ''; });
@@ -48,17 +48,17 @@ const { kwaadInit, kwaadControle, kwaadZelftest } = require('./_kwaadaardig');
     await pg.evaluate(() => { try { closeSheet(); } catch (e) { } });
     await stap('notitie', 'noteSheet', 'n1'); await pg.evaluate(() => { try { closeSheet(); } catch (e) { } });
     await stap('apps kiezen', 'pickApps', 'pinned'); await stap('uiterlijk', 'openLook');
-    await pg.evaluate(() => { try { Android.widgetPicker(); } catch (e) { } }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { try { Android.widgetPicker(); } catch (e) { } }); await pg.rust();
     mis.push(...await kwaadControle(pg, naam + ' widgets'));
-    await pg.evaluate(() => { try { Android.cities('Rot'); } catch (e) { } }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { try { Android.cities('Rot'); } catch (e) { } }); await pg.rust();
     // Wat alleen Java aanroept: het menu van een app (titel = de naam van de app) en een map een naam geven
     await pg.evaluate(() => { window.__xssScherm = 'nativeSheet'; try { if (typeof nativeSheet === 'function') nativeSheet({ title: 'App van buiten', key: 'com.x/.Main', acts: [['Info', 'info']] }); } catch (e) { } });
-    await pg.waitForTimeout(150); mis.push(...await kwaadControle(pg, naam + ' menu van Android'));
+    await pg.rust(); mis.push(...await kwaadControle(pg, naam + ' menu van Android'));
     await pg.evaluate(() => { try { closeSheet(); } catch (e) { } try { if (typeof askFolderName === 'function') askFolderName({ name: 'Map van buiten' }); } catch (e) { } });
-    await pg.waitForTimeout(150); mis.push(...await kwaadControle(pg, naam + ' mapnaam'));
+    await pg.rust(); mis.push(...await kwaadControle(pg, naam + ' mapnaam'));
     await stap('plaats kiezen', 'askPlace');
     // De kaarten na een tik op de tegels nog eens (radio speelt: titel van het nummer)
-    await pg.evaluate(() => { try { Android.radio('play'); refreshCards(); } catch (e) { } }); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { try { Android.radio('play'); refreshCards(); } catch (e) { } }); await pg.rust();
     mis.push(...await kwaadControle(pg, naam + ' radio'));
     const gezien = await pg.evaluate(() => document.body.textContent.split('class="xss-merk"').length - 1);
     ok(gezien > 3, naam + ': de kwaadaardige tekst staat als gewone tekst in de skin (' + gezien + '×)');

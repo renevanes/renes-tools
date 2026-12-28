@@ -38,7 +38,7 @@ const UIT = {
   const b = await chromium.launch();
   const pg = await b.newPage({ viewport: { width: 390, height: HOOG } });
   pg.on('pageerror', e => errors.push(e.message));
-  await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(500);
+  await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.rust();
 
   // 2. Pagina's: nooit meer rijen dan de gekozen paginagrootte, met de balk eronder
   const p = await pg.evaluate(() => {

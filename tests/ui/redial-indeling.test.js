@@ -8,18 +8,18 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 360, height: 640 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    await pg.evaluate(() => show('redial')); await pg.waitForTimeout(200);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
+    await pg.evaluate(() => show('redial')); await pg.rust();
     const start = await pg.evaluate(() => { const r = $('#rd-start').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight, sy: scrollY }; });
     ok(start.sy === 0 && start.bottom <= start.h, scheme + ': Start zonder scrollen in beeld op 360×640 (onderkant ' + Math.round(start.bottom) + ')');
     ok(await pg.evaluate(() => { const s = $('#rd-start'), c = $('#c-att'); return !!(s.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }), scheme + ': Start vóór de instellingen');
     const sum = () => pg.textContent('#rd-sum');
     ok(await sum() === '10 pogingen · 10 s ertussen · stopt bij opnemen', scheme + ': samenvatting: ' + await sum());
-    await pg.click('#c-att button:has-text("25")'); await pg.click('#c-int button:has-text("1 min")'); await pg.waitForTimeout(50);
+    await pg.click('#c-att button:has-text("25")'); await pg.click('#c-int button:has-text("1 min")'); await pg.rust();
     ok(await sum() === '25 pogingen · 1 min ertussen · stopt bij opnemen', scheme + ': samenvatting volgt de keuzes: ' + await sum());
-    await pg.click('#t-stop'); await pg.click('#c-att button[aria-label="Onbeperkt"]'); await pg.click('#c-int button:has-text("Willekeurig")'); await pg.waitForTimeout(50);
+    await pg.click('#t-stop'); await pg.click('#c-att button[aria-label="Onbeperkt"]'); await pg.click('#c-int button:has-text("Willekeurig")'); await pg.rust();
     ok(await sum() === 'Onbeperkt aantal pogingen · willekeurig 10 s tot 1 min ertussen · belt alle pogingen af', scheme + ': onbeperkt, willekeurig, niet stoppen: ' + await sum());
-    await pg.selectOption('#r-max', '120'); await pg.waitForTimeout(50);
+    await pg.selectOption('#r-max', '120'); await pg.rust();
     ok((await sum()).includes('tot 2 min'), scheme + ': ander maximum in de samenvatting');
     ok(await pg.evaluate(() => store.get('attempts') === 0 && store.get('interval') === -1 && store.get('t-stop') === false), scheme + ': keuzes bewaard zoals voorheen');
     // Uitleg ingeklapt, de tekst staat er wel in
@@ -32,12 +32,12 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => $('#t-stop').getAttribute('aria-checked') === 'false'), scheme + ': schakelaar meldt zijn stand');
     // Leeg naamvak en lege lijst met recente nummers nemen geen ruimte in
     ok(await pg.evaluate(() => getComputedStyle($('#pname')).display === 'none' && getComputedStyle($('#recent')).display === 'none'), scheme + ': lege naam en lege lijst verborgen');
-    await pg.evaluate(() => remember('0612345678', 'Huisarts')); await pg.waitForTimeout(50);
+    await pg.evaluate(() => remember('0612345678', 'Huisarts')); await pg.rust();
     ok(await pg.isVisible('#recent button'), scheme + ': recent nummer wel zichtbaar');
     await pg.screenshot({ path: __dirname + '/shots/redial-indeling-' + scheme + '.png' });
     // Engels
-    await pg.evaluate(() => { store.set('attempts', 10); store.set('interval', 10); store.set('t-stop', true); rgSave({ lang: 'en' }); }); await pg.waitForTimeout(150);
-    await pg.evaluate(() => { show('home'); show('redial'); }); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { store.set('attempts', 10); store.set('interval', 10); store.set('t-stop', true); rgSave({ lang: 'en' }); }); await pg.rust();
+    await pg.evaluate(() => { show('home'); show('redial'); }); await pg.rust();
     ok(await sum() === '10 attempts · 10 s apart · stops when answered', scheme + ': Engels: ' + await sum());
     await pg.close();
   }

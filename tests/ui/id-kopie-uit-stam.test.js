@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   const foto=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=80;c.height=50;c.getContext('2d').fillRect(0,0,10,10);return c.toDataURL('image/jpeg');});
   await p.evaluate(foto=>{
     const id=n=>'00000000-0000-0000-0000-00000000000'+n;
@@ -46,7 +46,7 @@ for(const colorScheme of ['light','dark']){
 {
   const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{window.__testEigenUit=['masterdata'];});
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   await p.evaluate(()=>{Android._cm.records=[{id:'00000000-0000-0000-0000-000000000001',type:'persoon',label:'Rene',revision:1,fields:{naam:'Van Es'}}];
     window.__toasts=[];const tt=toast;window.toast=(m,...r)=>{__toasts.push(m);return tt(m,...r);};show('idcopy');});
   await p.click('#id-pick');await p.click('#sheet-acts >> text=Uit Stamgegevens');

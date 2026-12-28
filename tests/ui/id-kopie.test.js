@@ -6,7 +6,7 @@ const path=require('path');
  for(const colorScheme of ['light','dark'])for(const play of [false,true]){
   const p=await browser.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(play=>window.__testPlay=play,play);
-  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.rust();
   await p.evaluate(()=>show('pdf'));await p.getByRole('button',{name:'ID-kopie afschermen',exact:true}).click();
   assert.equal(await p.evaluate(()=>current),'idcopy');assert.equal(await p.evaluate(()=>Android._idc.secure),true);
   await p.click('#id-pick');await (async()=>{if(await p.isVisible('#sheet.on'))await p.click('#sheet-acts >> text=Bestand op de telefoon');})();await p.waitForFunction(()=>idc.pages.length===2&&!idc.loading);

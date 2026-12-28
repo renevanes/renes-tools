@@ -16,17 +16,17 @@ const VORM=/^dekking \d{1,3}%, infaden (hing|klaar), pagina (zichtbaar|verborgen
  const browser=await chromium.launch();const errors=[];
  for(const colorScheme of ['light','dark']){
   const p=await browser.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.rust();
   const tekst=()=>p.evaluate(js);
   // Startscherm en Podcasts: er staat tekst, dus een effen scherm is fout
   assert.equal(await tekst(),true,'startscherm heeft tekst');
-  await p.evaluate(()=>show('podcasts'));await p.waitForTimeout(150);
+  await p.evaluate(()=>show('podcasts'));await p.rust();
   assert.equal(await tekst(),true,'Podcasts heeft tekst');
   // De grote speler (eigen laag over alles): telt mee
-  await p.evaluate(()=>{const A=Android._pc;A.subs=[Object.assign({fresh:2},A.top[0])];show('podcasts');});await p.waitForTimeout(400);
-  await p.evaluate(()=>{const r=pcNew[0];pcPlayEp(r.ep,r.pod);Android.podResume();pcPoll(false);});await p.waitForTimeout(300);
+  await p.evaluate(()=>{const A=Android._pc;A.subs=[Object.assign({fresh:2},A.top[0])];show('podcasts');});await p.rust();
+  await p.evaluate(()=>{const r=pcNew[0];pcPlayEp(r.ep,r.pod);Android.podResume();pcPoll(false);});await p.rust();
   const open=await p.evaluate(()=>{plOpen();return document.getElementById('player').classList.contains('on');});
-  assert.equal(open,true,'grote speler gaat open');await p.waitForTimeout(500);
+  assert.equal(open,true,'grote speler gaat open');await p.rust();
   assert.equal(await tekst(),true,'grote speler heeft tekst');await p.evaluate(()=>plClose());
   // Een zichtbare video (camera, uitzending): niet ingrijpen
   await p.evaluate(()=>{const v=document.createElement('video');v.id='t-vid';v.style.cssText='width:100px;height:100px;display:block';document.querySelector('.screen.on').appendChild(v);});
@@ -47,7 +47,7 @@ const VORM=/^dekking \d{1,3}%, infaden (hing|klaar), pagina (zichtbaar|verborgen
   // De WebView tekent na het eerste beeld van een schermwissel niets meer (nagebootst: de klok van animaties staat stil):
   // het scherm is dan nooit leeg, en na SCHERM_KLAAR_MS of als Android opnieuw laat tekenen helemaal zichtbaar.
   const q=await browser.newPage({viewport:{width:390,height:844},colorScheme});q.on('pageerror',e=>errors.push(e.message));
-  await q.goto('file://'+path.join(__dirname,'ui','index.html'));await q.waitForTimeout(700);
+  await q.goto('file://'+path.join(__dirname,'ui','index.html'));await q.rust();
   assert.match(await q.evaluate(standJs),/^dekking 100%, infaden klaar, pagina zichtbaar$/,'gewoon opgestart: niets bleef hangen');
   const cdp=await q.context().newCDPSession(q);await cdp.send('Animation.enable');await cdp.send('Animation.setPlaybackRate',{playbackRate:0});
   const dekking=()=>q.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('.screen.on')).opacity));
@@ -55,15 +55,15 @@ const VORM=/^dekking \d{1,3}%, infaden (hing|klaar), pagina (zichtbaar|verborgen
    const begin=await q.evaluate(s=>{show(s);return new Promise(r=>requestAnimationFrame(()=>r(parseFloat(getComputedStyle(document.querySelector('.screen.on')).opacity))));},scherm);
    assert.ok(begin>=.3&&begin<1,scherm+': het eerste beeld is te zien ('+begin+')');
    const stand=await q.evaluate(standJs);assert.match(stand,VORM);
-   if(scherm==='podcasts'){await q.waitForTimeout(700);assert.match(await q.evaluate(standJs),/infaden klaar/,'er kwamen beelden: niet blijven hangen');assert.equal(await dekking(),1,'na een halve tel sowieso helemaal zichtbaar');}
+   if(scherm==='podcasts'){await q.rust();assert.match(await q.evaluate(standJs),/infaden klaar/,'er kwamen beelden: niet blijven hangen');assert.equal(await dekking(),1,'na een halve tel sowieso helemaal zichtbaar');}
    else{await q.evaluate(()=>onWeergaveTerug(''));assert.equal(await dekking(),1,'opnieuw tekenen maakt het infaden af');}
    assert.match(await q.evaluate(standJs),/^dekking 100%/);
   }
   // De pagina was alleen even druk (langer dan de wachttijd): er komt daarna gewoon beeld, dus niet blijven hangen
-  await q.evaluate(()=>{show('home');const t=Date.now();while(Date.now()-t<600);});await q.waitForTimeout(700);
+  await q.evaluate(()=>{show('home');const t=Date.now();while(Date.now()-t<600);});await q.rust();
   assert.match(await q.evaluate(standJs),/infaden klaar/);
   // Helemaal geen beelden meer (requestAnimationFrame komt niet terug): dat staat in de stand voor het logboek
-  await q.evaluate(()=>{window.requestAnimationFrame=()=>0;show('podcasts');});await q.waitForTimeout(700);
+  await q.evaluate(()=>{window.requestAnimationFrame=()=>0;show('podcasts');});await q.rust();
   assert.match(await q.evaluate(standJs),/^dekking 100%, infaden hing, pagina zichtbaar$/);
   await q.close();
  }

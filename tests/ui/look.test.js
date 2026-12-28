@@ -17,11 +17,11 @@ function ratio(a, b){ const x = lum(a), y = lum(b); return (Math.max(x, y) + .05
   for (const scheme of ['light', 'dark']) for (const dyn of [false, true]) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error' && !m.text().includes('ERR_TUNNEL') && !m.text().includes('ERR_NAME')) errs.push(m.text()); });
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     if (dyn) await pg.evaluate(d => { Android._theme = d; store.set('dynColor',true); applyTheme(); }, DYN);
     const tag = scheme + (dyn ? '-dyn' : '');
     for (const s of SCREENS) {
-      await pg.evaluate(n => show(n), s); await pg.waitForTimeout(120);
+      await pg.evaluate(n => show(n), s); await pg.rust();
       if (['home', 'settings', 'calls', 'spotify', 'radio', 'notes', 'search'].includes(s) || !dyn) await pg.screenshot({ path: __dirname + '/shots/look-' + s + '-' + tag + '.png' });
       // titel en tekst goed leesbaar op de achtergrond
       const c = await pg.evaluate(() => { const h = document.querySelector('.screen.on .hdr .hrow'), t = document.querySelector('.screen.on .hdr h1'); const cs = getComputedStyle(h), ct = getComputedStyle(t);
@@ -36,19 +36,19 @@ function ratio(a, b){ const x = lum(a), y = lum(b); return (Math.max(x, y) + .05
     const bt = await pg.evaluate(() => [...document.querySelectorAll('.screen.on .big')].slice(0, 6).map(e => { const cs = getComputedStyle(e); return [cs.backgroundColor, cs.color, e.textContent.trim().slice(0, 20)]; }));
     for (const [bg, fg, t] of bt) if (ratio(bg, fg) < 4.5) fails.push(tag + ' knop "' + t + '": ' + ratio(bg, fg).toFixed(1));
     // kop schuift: grote titel weg, kleine titel zichtbaar
-    await pg.evaluate(() => show('settings')); await pg.evaluate(() => { document.querySelector('#s-settings main').insertAdjacentHTML('beforeend', '<div id="__hoog" style="height:1500px"></div>'); scrollTo(0, 400); }); await pg.waitForTimeout(250); // Instellingen is kort (tabbladen): even hoger maken om te schuiven
+    await pg.evaluate(() => show('settings')); await pg.evaluate(() => { document.querySelector('#s-settings main').insertAdjacentHTML('beforeend', '<div id="__hoog" style="height:1500px"></div>'); scrollTo(0, 400); }); await pg.rust(); // Instellingen is kort (tabbladen): even hoger maken om te schuiven
     const k = await pg.evaluate(() => { const h = document.querySelector('.screen.on .hdr'), r = h.querySelector('.hrow').getBoundingClientRect(); return { compact: h.classList.contains('compact'), hs: h.querySelector('.hs').textContent, top: r.top, h1: h.querySelector('h1').getBoundingClientRect().bottom, bars: Android._bars }; });
     if (!k.compact || k.hs !== 'Instellingen' || k.top !== 0 || k.h1 > 0) fails.push(tag + ' kop schuift niet: ' + JSON.stringify(k));
     await pg.evaluate(() => { const x = document.getElementById('__hoog'); if (x) x.remove(); });
     await pg.screenshot({ path: __dirname + '/shots/look-scrolled-' + tag + '.png' });
     // tab wisselen
-    await pg.evaluate(() => scrollTo(0, 0)); await pg.click('#tabs button[data-t=search]'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => scrollTo(0, 0)); await pg.click('#tabs button[data-t=search]'); await pg.rust();
     const ss = await pg.evaluate(() => ({ cur: current, focus: document.activeElement && document.activeElement.id }));
     if (ss.cur !== 'search' || ss.focus === 'gs-q') fails.push(tag + ' zoektab (geen vanzelf-focus): ' + JSON.stringify(ss));
-    await pg.fill('#gs-q', 'melding'); await pg.waitForTimeout(500);
+    await pg.fill('#gs-q', 'melding'); await pg.rust();
     await pg.screenshot({ path: __dirname + '/shots/look-searchres-' + tag + '.png' });
     // detailscherm met kleine kop
-    await pg.evaluate(() => { show('notes'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('notes'); }); await pg.rust();
     await pg.close();
   }
   await b.close();

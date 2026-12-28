@@ -98,7 +98,7 @@ const assert=require('node:assert/strict');
     await reset();await p.evaluate(()=>{noteById('plaats-a').parentNoteId='plaats-b';noteById('plaats-b').parentNoteId='plaats-a';noteById('plaats-c').parentNoteId='verwijderd';noteById('plaats-d').title='<img src=x onerror=alert(1)>';notesSaveNow();show('notes');});
     await p.fill('#notes-search','');assert.equal(await p.locator('#notes-list [data-note-id^="plaats-"]').count(),4);assert.equal(await p.locator('#notes-list img').count(),0);
     await reset();await p.evaluate(()=>{noteById('plaats-b').parentNoteId='plaats-a';notesSaveNow();renderItems();});
-    await p.evaluate(()=>{$('#undo').classList.remove('on');$('#toast').classList.remove('on');});await p.waitForTimeout(250);await p.screenshot({path:__dirname+'/shots/notes-place-'+scheme+'.png',fullPage:true});
+    await p.evaluate(()=>{$('#undo').classList.remove('on');$('#toast').classList.remove('on');});await p.rust();await p.screenshot({path:__dirname+'/shots/notes-place-'+scheme+'.png',fullPage:true});
     await p.setViewportSize({width:320,height:740});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     await noteChildren(p);await p.click('#note-list-move');await choose('plaats-c');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     await p.screenshot({path:__dirname+'/shots/notes-place-picker-'+scheme+'.png'});await cancel();

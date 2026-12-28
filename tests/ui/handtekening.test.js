@@ -11,7 +11,7 @@ for(const f of bronnen){
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);const T=require('./_stamtabs')(p);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);
   const me='00000000-0000-0000-0000-000000000001';
   await p.evaluate(()=>{
     const id=n=>'00000000-0000-0000-0000-00000000000'+n,rec=(n,type,label,fields)=>({id:id(n),type,label,revision:1,fields});
@@ -81,11 +81,11 @@ for(const colorScheme of ['light','dark']){
   assert.ok(pad.height>=100&&box.x>=0&&box.x+box.width<=320,'venster past op 320 px');
   await p.screenshot({path:__dirname+'/shots/handtekening-venster-'+colorScheme+'.png'});await p.evaluate(()=>goBack());assert.equal(await p.evaluate(()=>sigOpen()||current),'cmkaart');
   // Liggend: het venster past (schuift zelf), Bewaren is bereikbaar
-  await p.setViewportSize({width:844,height:390});await p.click('#cmc-sig-teken');await p.waitForSelector('#sigdlg.on');await p.waitForTimeout(250);
+  await p.setViewportSize({width:844,height:390});await p.click('#cmc-sig-teken');await p.waitForSelector('#sigdlg.on');await p.rust();
   const lig=await p.locator('.sig-box').boundingBox();assert.ok(lig.y>=0&&lig.y+lig.height<=390+1,'venster binnen het scherm: '+JSON.stringify(lig));
   await p.locator('#sig-ok').scrollIntoViewIfNeeded();const ok=await p.locator('#sig-ok').boundingBox();assert.ok(ok.y>=0&&ok.y+ok.height<=391,'Bewaren bereikbaar');
   await p.click('#sig-cancel');await p.setViewportSize({width:320,height:740});
-  await p.evaluate(()=>rgSave({lang:'en'}));await p.waitForTimeout(150);await T.kaart(me);
+  await p.evaluate(()=>rgSave({lang:'en'}));await p.rust();await T.kaart(me);
   assert.equal(await p.textContent('#cmc-sig h2'),'Signature');assert.equal(await p.textContent('#cmc-sig-teken'),'Draw signature');
   await p.click('#cmc-sig-teken');await p.waitForSelector('#sigdlg.on');
   assert.equal(await p.textContent('#sig-title'),'Draw signature');assert.equal(await p.textContent('#sig-ok'),'Save');assert.equal(await p.textContent('#sig-cancel'),'Cancel');

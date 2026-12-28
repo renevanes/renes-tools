@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     await pg.evaluate(maakFoto);
 
     if (scheme === 'light') {
@@ -62,19 +62,19 @@ const { chromium } = require('playwright');
 
     // ---------- het scherm ----------
     await pg.evaluate(() => { Android._kl.open = true; Android._kl.docs = [{ id: 'k1abcdef', name: 'Paspoort.pdf', mime: 'application/pdf', size: 8200, t: Date.now() - 864e5, category: 'Wonen' }]; window.__testCamera = true; show('kluis'); });
-    await pg.waitForTimeout(150);
+    await pg.rust();
     if (await pg.evaluate(() => typeof tsZichtbaar === 'function' && tsZichtbaar())) { await pg.click('#ts-open'); await pg.waitForFunction(() => $('#kl-open').style.display === 'block'); }
     ok(await pg.isVisible('#kl-scanknop'), scheme + ': knop Brief scannen in de kluis');
     await pg.click('#kl-scanknop');
     await pg.waitForFunction(() => ksCamOpen());
-    await pg.waitForTimeout(100);
+    await pg.rust();
     ok(await pg.evaluate(() => $('#s-kluis').inert === true || $('#s-kluis').hasAttribute('inert')), scheme + ': de camera ligt over de kluis (de kluis eronder is niet te bedienen)');
     ok(await pg.evaluate(() => tsLagen().includes('kl-cam')), scheme + ': de camera sluit bij het slotscherm (TS_LAGEN)');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(50);
+    await pg.evaluate(() => goBack()); await pg.rust();
     ok(await pg.evaluate(() => !ksCamOpen() && current === 'kluis' && Android._kl.camDicht >= 1 && !ks.stream), scheme + ': terug sluit de camera (en geeft hem vrij), je blijft in de kluis');
     // in de map Wonen een brief scannen
     await pg.evaluate(() => { klKies('map:Wonen'); ksNaFoto(__maakFoto(800, 600, [[120, 60], [620, 90], [600, 560], [140, 540]])); });
-    await pg.waitForTimeout(100);
+    await pg.rust();
     ok(await pg.evaluate(() => !$('#kl-scan').hidden && $('#kl-lijstkaart').hidden && !$('#ks-hoekstap').hidden && $('#ks-paginastap').hidden), scheme + ': na de foto: de hoeken bijstellen, in plaats van de lijst');
     ok(await pg.evaluate(() => document.querySelectorAll('#ks-vlak .ks-hoek').length === 4 && /Klopt het vlak/.test($('#ks-uitleg').textContent)), scheme + ': vier hoeken op het gevonden vlak');
     const raak = await pg.evaluate(() => { const r = $('#ks-vlak .ks-raak').getBoundingClientRect(); return [r.width, r.height]; });
@@ -112,34 +112,34 @@ const { chromium } = require('playwright');
     await pg.click('[aria-label="Pagina 2 eerder"]');
     ok(await pg.evaluate(p2 => ks.paginas[0].jpeg.length === p2 && $('[aria-label="Pagina 1 eerder"]').disabled, p2), scheme + ': pagina eerder zetten');
     // terug met pagina's: eerst vragen
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(80);
+    await pg.evaluate(() => goBack()); await pg.rust();
     ok(await pg.evaluate(() => $('#modal').classList.contains('on') && ks.paginas.length === 2), scheme + ': terug vraagt eerst of de scan weg mag');
-    await pg.evaluate(() => closeModal(null)); await pg.waitForTimeout(50);
+    await pg.evaluate(() => closeModal(null)); await pg.rust();
     // bewaren
     await pg.fill('#ks-naam', 'Brief <b>gemeente</b>');
     await pg.click('#ks-bewaar');
-    await pg.waitForFunction(() => Android._kl.gescand, null, { timeout: 5000 }); await pg.waitForTimeout(100);
+    await pg.waitForFunction(() => Android._kl.gescand, null, { timeout: 5000 }); await pg.rust();
     const g = await pg.evaluate(() => Android._kl.gescand);
     ok(g.paginas === 2 && g.map === 'Wonen' && g.naam === 'Brief <b>gemeente</b>', scheme + ': twee pagina\'s naar de kluis, in de map Wonen: ' + JSON.stringify(g));
     ok(await pg.evaluate(() => !ks.paginas.length && $('#kl-scan').hidden && !!klEditId && /gemeente/.test($('#kl-edit-title').textContent) && !$('#kl-edit-title b')), scheme + ': daarna de documentkaart van de nieuwe brief (naam als tekst)');
     ok(await pg.evaluate(() => !($('#ks-paginas').children.length) && $('#ks-foto').width === 1), scheme + ': geen pagina\'s meer in de pagina');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(50);
+    await pg.evaluate(() => goBack()); await pg.rust();
 
     // op slot terwijl je scant: de scan is weg
     await pg.evaluate(() => { ksNaFoto(__maakFoto(400, 300, [[40, 30], [360, 30], [360, 270], [40, 270]])); });
     await pg.click('#ks-goed'); await pg.waitForFunction(() => ks.paginas.length === 1, null, { timeout: 20000 });
-    await pg.evaluate(() => { const v = window.klVanzelf; window.klVanzelf = () => false; Android.kluisClose(); klRender(); window.klVanzelf = v; }); await pg.waitForTimeout(50);
+    await pg.evaluate(() => { const v = window.klVanzelf; window.klVanzelf = () => false; Android.kluisClose(); klRender(); window.klVanzelf = v; }); await pg.rust();
     ok(await pg.evaluate(() => !ks.paginas.length && $('#kl-scan').hidden && !$('#ks-paginas').children.length), scheme + ': kluis vanzelf op slot: de scan is weg');
-    await pg.evaluate(() => { Android._kl.open = true; klRender(); ksNaFoto(__maakFoto(400, 300, [[40, 30], [360, 30], [360, 270], [40, 270]])); klLock(); }); await pg.waitForTimeout(50);
+    await pg.evaluate(() => { Android._kl.open = true; klRender(); ksNaFoto(__maakFoto(400, 300, [[40, 30], [360, 30], [360, 270], [40, 270]])); klLock(); }); await pg.rust();
     ok(await pg.evaluate(() => !ks.foto && $('#kl-scan').hidden), scheme + ': op slot doen met de hand: de scan is weg');
     // weg van de kluis: ook weg
     await pg.evaluate(() => { Android._kl.open = true; klRender(); ksNaFoto(__maakFoto(400, 300, [[40, 30], [360, 30], [360, 270], [40, 270]])); show('home'); });
-    await pg.waitForTimeout(50);
+    await pg.rust();
     ok(await pg.evaluate(() => !ks.foto && $('#kl-scan').hidden), scheme + ': weg van het kluisscherm: de foto is weg');
     // geen toestemming voor de camera
     await pg.evaluate(() => { window.__testCamera = false; show('kluis'); });
-    await pg.waitForTimeout(100);
-    await pg.evaluate(() => ksStart()); await pg.waitForTimeout(120);
+    await pg.rust();
+    await pg.evaluate(() => ksStart()); await pg.rust();
     ok(await pg.evaluate(() => !ksCamOpen()), scheme + ': zonder toestemming gaat de camera niet open');
     await pg.close();
   }

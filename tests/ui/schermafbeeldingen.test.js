@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.rust();
   // Overzicht: standaard overal afgeschermd
   await p.evaluate(()=>show('settings'));assert.equal(await p.textContent('#st-sum-scherm'),'Overal afgeschermd');
   await p.click('#st-scherm');assert.equal(await p.evaluate(()=>current),'setscherm');
@@ -28,8 +28,8 @@ for(const colorScheme of ['light','dark']){
   await p.click('#id-pick');if(await p.isVisible('#sheet.on'))await p.click('#sheet-acts >> text=Bestand op de telefoon');
   await p.waitForFunction(()=>idc.pages.length===2&&!idc.loading);
   const fit=()=>p.evaluate(()=>parseInt($('#id-scroll').style.getPropertyValue('--id-fit')));
-  await p.evaluate(()=>uiTab('#id-stappen','watermerk'));await p.waitForTimeout(100);const voor=await fit();
-  await p.setViewportSize({width:390,height:420});await p.waitForTimeout(200);
+  await p.evaluate(()=>uiTab('#id-stappen','watermerk'));await p.rust();const voor=await fit();
+  await p.setViewportSize({width:390,height:420});await p.rust();
   assert.equal(await fit(),voor,'toetsenbord open: het voorbeeld blijft even groot');
   await p.setViewportSize({width:390,height:844});
   await p.evaluate(()=>{idc.meta={...idc.meta,w:300,h:1200};idCopyFit();});

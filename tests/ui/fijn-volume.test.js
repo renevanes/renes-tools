@@ -10,25 +10,25 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(URL); await pg.waitForTimeout(300);
+    await pg.goto(URL); await pg.rust();
     const txt = async sel => (await pg.textContent(sel)).replace(/\s+/g, ' ').trim();
     // De schuif: plek 0..6 = 1,25 / 1,5 / 1,75 / 2 / 2,5 / 3 / 4 keer zo fijn
-    const schuif = async (sel, plek) => { await pg.$eval(sel, (r, v) => { r.value = String(v); r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); }, plek); await pg.waitForTimeout(80); };
+    const schuif = async (sel, plek) => { await pg.$eval(sel, (r, v) => { r.value = String(v); r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); }, plek); await pg.rust(); };
 
     // Podcasts → Instellingen → Geluid: Volume in de speler + Volumeknoppen
-    await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(150);
-    await pg.click('#pc-set-btn'); await pg.waitForTimeout(150);
-    await pg.click('#ps-r-volume'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('podcasts')); await pg.rust();
+    await pg.click('#pc-set-btn'); await pg.rust();
+    await pg.click('#ps-r-volume'); await pg.rust();
     ok(await pg.isVisible('#ps-plvol'), 'kaart Volume in de speler zichtbaar');
     ok((await txt('#ps-plvol-nu')) === 'Nu: 67% (30 van 45)', 'huidige stand in Geluid (' + await txt('#ps-plvol-nu') + ')');
-    await pg.selectOption('#ps-plvol-toon', 'beide'); await pg.waitForTimeout(60);
+    await pg.selectOption('#ps-plvol-toon', 'beide'); await pg.rust();
     ok(await pg.evaluate(() => plVolToonGet() === 'beide'), 'weergave beide bewaard');
-    await pg.selectOption('#ps-plvol-sp', 'eigen'); await pg.waitForTimeout(60);
+    await pg.selectOption('#ps-plvol-sp', 'eigen'); await pg.rust();
     ok(await pg.isVisible('#ps-plvol-speigen'), 'eigen spelerstap zichtbaar');
     await schuif('#ps-plvol-sppct', 10);
     ok(await pg.evaluate(() => Android._fv.spelerPct === 10), 'spelerstap 10% bewaard');
-    await pg.selectOption('#ps-plvol-sp', 'zelfde'); await pg.waitForTimeout(60);
-    await pg.selectOption('#ps-plvol-toon', 'pct'); await pg.waitForTimeout(60);
+    await pg.selectOption('#ps-plvol-sp', 'zelfde'); await pg.rust();
+    await pg.selectOption('#ps-plvol-toon', 'pct'); await pg.rust();
 
     ok(await pg.opScherm('#ps-fvk'), 'kaart Volumeknoppen bij Podcasts');
     ok(await pg.getAttribute('#ps-fv', 'aria-checked') === 'true', 'standaard aan');
@@ -58,7 +58,7 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok(await pg.evaluate(() => Android._fv.stapPct === 5) && (await txt('#ps-fvstappct-t')) === '5% (3 fijne stapjes)', 'stap 5% op 15 stappen (' + await txt('#ps-fvstappct-t') + ')');
     await schuif('#ps-fvsnelpct', 12);
     ok(await pg.evaluate(() => Android._fv.snelPct === 12) && (await txt('#ps-fvu')).includes('Vasthouden of snel drukken: 12%.'), 'snelle stap 12%');
-    await pg.selectOption('#ps-fvsnelna', '1'); await pg.waitForTimeout(80);
+    await pg.selectOption('#ps-fvsnelna', '1'); await pg.rust();
     ok(await pg.evaluate(() => Android._fv.snelNa === 1), 'snelNa = 1 (vanaf 2e druk)');
     await schuif('#ps-fvmax', 80);
     ok(await pg.evaluate(() => Android._fv.maxPct === 80) && (await txt('#ps-fvmax-t')) === 'Hooguit 80% van het hoogste volume' && (await txt('#ps-fvu')).includes('Maximum: 80%.'), 'maximumvolume 80% (' + await txt('#ps-fvmax-t') + ')');
@@ -73,14 +73,14 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
 
 
     // Uit: knoppen-keuzes grijs, maximumvolume blijft instelbaar voor de schuif, uitleg zegt Uit
-    await pg.click('#ps-fv'); await pg.waitForTimeout(80);
+    await pg.click('#ps-fv'); await pg.rust();
     ok(await pg.evaluate(() => Android._fv.aan === false && Android._fv.fijn === 4), 'uit bewaard, keuze blijft');
     ok(await pg.isDisabled('#ps-fvstap') && await pg.isDisabled('#ps-fvstappct') && !(await pg.isDisabled('#ps-fvmax')) && (await txt('#ps-fvu')).startsWith('Uit'), 'uit: knoppen-keuzes grijs, uitleg');
 
     // Spraak toont dezelfde instelling
-    await pg.evaluate(() => show('spraak')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('spraak')); await pg.rust();
     ok(await pg.opScherm('#sv-fvk') && await pg.getAttribute('#sv-fv', 'aria-checked') === 'false' && await pg.inputValue('#sv-fvstap') === '6' && await pg.isVisible('#sv-fvopties'), 'Spraak: dezelfde stand');
-    await pg.click('#sv-fv'); await pg.waitForTimeout(80);
+    await pg.click('#sv-fv'); await pg.rust();
     ok(await pg.evaluate(() => Android._fv.aan === true) && !(await pg.isDisabled('#sv-fvstap')), 'Spraak: weer aan');
 
     // Via het register (zoeken in Instellingen / de assistent)
@@ -96,13 +96,13 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok(await pg.evaluate(() => { const r = setHandle('zet het volume uit'); return !(r && /volumeknoppen/i.test(r.text || '')) && Android._fv.aan === true; }), 'volume uit raakt de volumeknoppen niet');
 
     // Een volumeknop terwijl Tools speelt: korte melding met het volume; stil=1 geeft geen melding
-    await pg.evaluate(() => onFijnVolume(23, 45)); await pg.waitForTimeout(100);
+    await pg.evaluate(() => onFijnVolume(23, 45)); await pg.rust();
     ok((await txt('#toast')) === 'Volume 51%', 'melding bij de knop (' + await txt('#toast') + ')');
-    await pg.evaluate(() => { document.getElementById('toast').textContent = ''; onFijnVolume(25, 45, 1); }); await pg.waitForTimeout(80);
+    await pg.evaluate(() => { document.getElementById('toast').textContent = ''; onFijnVolume(25, 45, 1); }); await pg.rust();
     ok((await txt('#toast')) === '', 'stil=1 geeft geen melding');
 
     // Engels
-    await pg.evaluate(() => { rgSave({ lang: 'en' }); show('podsetvolume'); }); await pg.waitForTimeout(250);
+    await pg.evaluate(() => { rgSave({ lang: 'en' }); show('podsetvolume'); }); await pg.rust();
     ok((await txt('#ps-fvst')) === '30 steps (2 times as fine); normal is 15', 'Engels: schuif (' + await txt('#ps-fvst') + ')');
     ok((await txt('#ps-fvu')) === 'Each press changes the volume by about 1 dB, so you can hear it (the slider in the player has 30 steps instead of 15). Holding or pressing quickly: 7%.', 'Engels: uitleg (' + await txt('#ps-fvu') + ')');
     await pg.evaluate(() => rgSave({ lang: 'nl' }));

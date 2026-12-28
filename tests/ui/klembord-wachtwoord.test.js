@@ -12,12 +12,12 @@ const path = require('path');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.rust();
     const zet = (soort, tekst, titel) => pg.evaluate(([s, x, ti]) => { Android._kbInit().klaar = { soort: s, titel: ti, tekst: x, tot: Date.now() + 300000 }; }, [soort, tekst, titel]);
 
     // Vanuit de manager: openTool('klembord-ww'), nog geen sessie
     await zet('wachtwoord', 'Geheim-123!', '<b>Mijn bank</b>');
-    await pg.evaluate(() => openTool('klembord-ww')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => openTool('klembord-ww')); await pg.rust();
     ok(await pg.evaluate(() => current === 'klembord'), 'opent Klembord delen');
     ok(await pg.isVisible('#kb-klaar') && await pg.isVisible('#kb-start'), 'kaart staat er, met het koppelen eronder');
     const wat = await pg.textContent('#kb-klaar-wat');
@@ -30,7 +30,7 @@ const path = require('path');
 
     // Koppelen (via internet, de pagina nagebootst), nog niet verbonden
     const sleutel = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
-    await pg.evaluate(s => kbKoppel('https://renevanes.github.io/renes-tools/klembord/#1n~' + s), sleutel); await pg.waitForTimeout(80);
+    await pg.evaluate(s => kbKoppel('https://renevanes.github.io/renes-tools/klembord/#1n~' + s), sleutel); await pg.rust();
     ok(await pg.isVisible('#kb-sessie') && await pg.isVisible('#kb-klaar'), 'sessie: kaart blijft staan');
     ok(!(await pg.isVisible('#kb-klaar-stuur')) && /Wacht tot de pagina verbonden/.test(await pg.textContent('#kb-klaar-hint')), 'niet verbonden: nog niet versturen');
     ok(await pg.evaluate(() => JSON.parse(Android.klembordKlaarStuur()).fout === 'niet-verbonden' && !!Android._kb.klaar), 'Java weigert zonder verbinding en houdt het veld');
@@ -46,18 +46,18 @@ const path = require('path');
       const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
       await Android._kbIn('rk1.h1.0.1.' + bb(all));
     }, sleutel);
-    await pg.waitForTimeout(80);
+    await pg.rust();
     ok(await pg.isVisible('#kb-klaar-stuur'), 'verbonden: Versturen');
 
     // Annuleren in de vraag: er gaat niets
     const posts0 = await pg.evaluate(() => Android._kb.posts.length);
-    await pg.click('#kb-klaar-stuur'); await pg.waitForTimeout(60);
+    await pg.click('#kb-klaar-stuur'); await pg.rust();
     ok(/Controlecode|controlecode/.test(await pg.textContent('#modal-text')) && /2823/.test(await pg.textContent('#modal-text')), 'de vraag noemt de controlecode');
-    await pg.click('#modal-cancel'); await pg.waitForTimeout(60);
+    await pg.click('#modal-cancel'); await pg.rust();
     ok(await pg.evaluate(p => Android._kb.posts.length === p && !!Android._kb.klaar, posts0), 'annuleren: niets verstuurd, veld blijft klaar');
     // Versturen
-    await pg.click('#kb-klaar-stuur'); await pg.waitForTimeout(60);
-    await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+    await pg.click('#kb-klaar-stuur'); await pg.rust();
+    await pg.click('#modal-ok'); await pg.rust();
     ok(/Verstuurd naar de browser/.test(await pg.textContent('#toast')), 'melding: verstuurd');
     ok(!(await pg.isVisible('#kb-klaar')) && !(await pg.evaluate(() => Android._kb.klaar)), 'daarna staat er niets meer klaar');
     const verstuurd = await pg.evaluate(() => Android._kb.s.verstuurd[0]);
@@ -76,19 +76,19 @@ const path = require('path');
     await zet('code', '123456', 'Mail');
     await pg.evaluate(() => kbRender());
     ok(/2FA-code/.test(await pg.textContent('#kb-klaar-wat')), '2FA-code klaar');
-    await pg.click('#kb-klaar button.mini'); await pg.waitForTimeout(60);
+    await pg.click('#kb-klaar button.mini'); await pg.rust();
     ok(!(await pg.isVisible('#kb-klaar')) && await pg.evaluate(() => !Android._kb.klaar && Android._kb.calls.some(c => c[0] === 'klaarWis')), 'Niet versturen: weg');
 
     // Verlopen: een melding, niets verstuurd
     await pg.evaluate(() => { Android._kbInit().klaar = { soort: 'gebruiker', titel: 'x', tekst: 'rene', tot: Date.now() - 1 }; });
-    await pg.evaluate(() => openTool('klembord-ww')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => openTool('klembord-ww')); await pg.rust();
     ok(/niets meer klaar/.test(await pg.textContent('#toast')) && !(await pg.isVisible('#kb-klaar')), 'verlopen: melding');
 
     // Weg van het scherm = het veld is weg (en de sessie stopt zoals altijd)
     await zet('gebruiker', 'rene', 'x');
     await pg.evaluate(() => kbRender());
     ok(await pg.isVisible('#kb-klaar'), 'weer klaar');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => goBack()); await pg.rust();
     ok(await pg.evaluate(() => current !== 'klembord' && !Android._kb.klaar), 'scherm verlaten: veld weg');
     await pg.close();
   }

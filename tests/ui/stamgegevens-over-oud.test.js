@@ -2,12 +2,11 @@
 // anders bij Aandacht nodig en op je kaartje met Naar Over mij en Weghalen. De Play-versie heeft geen assistent: daar blijft
 // de tekst staan en kun je hem alleen weghalen.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const path=require('path');
-const W=+process.env.UI_WACHT||1;
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark'])for(const play of [false,true]){
   const tag=colorScheme+(play?' (Play)':''),p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(v=>window.__testPlay=v,play);
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300*W);const T=require('./_stamtabs')(p);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);
   const me='00000000-0000-0000-0000-000000000001';
   const zet=delen=>p.evaluate(([me,delen])=>{
     Android._cm.records=[{id:me,type:'persoon',label:'Rene van Es',revision:1,fields:{voornamen:'Rene',naam:'van Es',context:'Ik ben vegetarisch'}},

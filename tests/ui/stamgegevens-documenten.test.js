@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);const T=require('./_stamtabs')(p);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);
   // Een kind met een paspoort dat over 40 dagen verloopt en een ouder met een ruim geldige ID-kaart.
   const soon=await p.evaluate(()=>{const d=new Date(Date.now()+40*864e5);return d.toISOString().slice(0,10);});
   await p.evaluate(soon=>{

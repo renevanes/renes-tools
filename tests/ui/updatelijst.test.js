@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
   const r = await pg.evaluate(() => {
     const eigen = [{ version: '1.5', changes: ['e'] }, { version: '1.4', changes: ['d'] }, { version: '1.3', changes: ['c'] }];
     const v = l => l.map(e => e.version).join(' ');

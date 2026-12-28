@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);const T=require('./_stamtabs')(p);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);
   const id=n=>'00000000-0000-0000-0000-00000000000'+n,me=id(1),anna=id(2),ria=id(3),kees=id(4);
   await p.evaluate(()=>{
     const id=n=>'00000000-0000-0000-0000-00000000000'+n,rec=(n,type,label,fields)=>({id:id(n),type,label,revision:1,fields});
@@ -77,7 +77,7 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.evaluate(()=>goBack()&&current),'aisetpers','terug naar de assistent');
 
   // 6. "bel mijn dochter": wie de assistent kent, met het nummer uit het gekoppelde contact; bellen doe je zelf
-  await p.evaluate(()=>show('ai'));await p.waitForTimeout(150);
+  await p.evaluate(()=>show('ai'));await p.rust();
   const last='#ai-msgs .aimsg:last-child',card=last+' .cmdcard';
   const ask=async q=>{await p.fill('#ai-in',q);await p.click('#ai-send');await p.waitForSelector(card);};
   const done=()=>p.evaluate(()=>(Android._aiDone||[]).slice());

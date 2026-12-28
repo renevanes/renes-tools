@@ -7,7 +7,7 @@ const path=require('path');
  const browser=await chromium.launch();const errors=[];
  for(const colorScheme of ['light','dark']){
   const p=await browser.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.rust();
   await p.evaluate(()=>show('idcopy'));
   assert.equal(await p.isVisible('#id-pick'),true,'eerst kiezen');assert.equal(await p.isVisible('#id-pagmeer'),false);
   await p.click('#id-pick');await (async()=>{if(await p.isVisible('#sheet.on'))await p.click('#sheet-acts >> text=Bestand op de telefoon');})();

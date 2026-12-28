@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
       const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
       pg.on('pageerror', e => errs.push(e.message));
       await pg.addInitScript(s => { window.__testHerstel = s; }, state);
-      await pg.goto(page); await pg.waitForTimeout(400);
+      await pg.goto(page); await pg.rust();
       if (init) await pg.evaluate(init);
       return pg;
     };
@@ -20,9 +20,9 @@ const { chromium } = require('playwright');
 
     // ---------- vanuit Alles back-uppen → Terugzetten ----------
     let pg = await open('bestaand', () => { Android._wa.info.dest = true; });
-    await pg.evaluate(() => { show('backup'); show('bkrestore'); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { show('backup'); show('bkrestore'); }); await pg.rust();
     ok(await vis(pg, '#bklos') && await vis(pg, '#bklos-scan') && !(await vis(pg, '#bklos-go')), 'kaart met alleen Doorzoeken');
-    await pg.click('#bklos-scan'); await pg.waitForTimeout(300);
+    await pg.click('#bklos-scan'); await pg.rust();
     const res = await pg.textContent('#bklos-res');
     ok(/USB-stick Rene/.test(res), 'map genoemd: ' + res);
     ok(/23 nieuw/.test(res) && /12 nieuw/.test(res) && /14 nieuw/.test(res), 'nieuw per onderdeel: ' + res);
@@ -33,15 +33,15 @@ const { chromium } = require('playwright');
     ok((await pg.textContent('#bklos-scan')) === 'Opnieuw doorzoeken', 'daarna: opnieuw doorzoeken');
     await pg.screenshot({ path: __dirname + '/shots/herstel-los-scan-' + scheme + '.png', fullPage: true });
     // Toestemming geven: na terugkomen in de app opnieuw doorzoeken
-    await pg.click('#bklos-perm'); await pg.waitForTimeout(100);
+    await pg.click('#bklos-perm'); await pg.rust();
     ok((await pg.evaluate(() => Android._hs.fixed || [])).includes('contacts'), 'toestemming voor contacten gevraagd');
     const scans = await pg.evaluate(() => Android._los.scans);
-    await pg.evaluate(() => onResumeApp()); await pg.waitForTimeout(250);
+    await pg.evaluate(() => onResumeApp()); await pg.rust();
     ok(await pg.evaluate(() => Android._los.scans) === scans + 1, 'terug in de app: opnieuw doorzocht');
     // Alles terugzetten: eerst bevestigen
-    await pg.click('#bklos-go'); await pg.waitForTimeout(150);
+    await pg.click('#bklos-go'); await pg.rust();
     ok((await pg.textContent('#modal-title')) === 'Alles terugzetten?' && !(await pg.evaluate(() => Android._los.applied)), 'eerst bevestigen');
-    await pg.click('#modal-ok'); await pg.waitForTimeout(400);
+    await pg.click('#modal-ok'); await pg.rust();
     ok(await pg.evaluate(() => Android._los.applied) === 1, 'teruggezet');
     const done = await pg.textContent('#bklos-res');
     ok(/23 toegevoegd/.test(done) && /Stond er al/.test(done) && /toestemming voor contacten/.test(done), 'uitkomst per onderdeel: ' + done);
@@ -51,17 +51,17 @@ const { chromium } = require('playwright');
 
     // ---------- fout bij doorzoeken ----------
     pg = await open('bestaand', () => { Android._wa.info.dest = true; Android._los.scanError = 'Backup-map niet leesbaar'; });
-    await pg.evaluate(() => { show('backup'); show('bkrestore'); }); await pg.waitForTimeout(150);
-    await pg.click('#bklos-scan'); await pg.waitForTimeout(250);
+    await pg.evaluate(() => { show('backup'); show('bkrestore'); }); await pg.rust();
+    await pg.click('#bklos-scan'); await pg.rust();
     ok(/niet leesbaar/.test(await pg.textContent('#bklos-res')) && !(await vis(pg, '#bklos-go')), 'fout zichtbaar, geen terugzetknop');
     await pg.close();
 
     // ---------- nieuwe installatie zonder versleutelde backup ----------
     pg = await open('nieuw', () => { Android._hs.archives = []; Android._hs.plain = { kinds: ['settings', 'notes', 'route'] }; });
-    await pg.click('#hs-pick'); await pg.waitForTimeout(300);
+    await pg.click('#hs-pick'); await pg.rust();
     const pl = await pg.textContent('#hs-plain');
     ok(/instellingen/i.test(pl) && /notities/.test(pl) && /routes/.test(pl), 'gevonden onderdelen genoemd: ' + pl);
-    await pg.click('#hs-plain-btn'); await pg.waitForTimeout(350);
+    await pg.click('#hs-plain-btn'); await pg.rust();
     ok(await pg.evaluate(() => current) === 'bkrestore', 'naar Terugzetten');
     ok(await vis(pg, '#bklos-go'), 'meteen doorzocht: knop Alles terugzetten');
     await pg.close();

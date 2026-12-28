@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch();
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
   const zender = (naam, url) => JSON.stringify({ name: naam, url });
 
   // De tijd wordt in de pagina gemeten (niet met waitForTimeout): de herkansing rekt die wachttijden op.

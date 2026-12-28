@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
 
   // 1. uiBezig met een terugroepfunctie: na 400 ms zichtbaar, weg zodra die komt; de functie zelf werkt gewoon.
   await p.evaluate(()=>{window.kreeg=[];window.onProefKlaar=function(a,b){kreeg.push([a,b]);};uiBezig(t('Bezig met openen…'),'onProefKlaar');});
@@ -49,7 +49,7 @@ for(const colorScheme of ['light','dark']){
   assert.deepEqual(await p.evaluate(()=>{const e=$('#proef-st');return [e.textContent,e.classList.contains('wacht'),e.hasAttribute('aria-busy')];}),['Zoeken…',true,false]);
   const css=await p.evaluate(()=>{const s=getComputedStyle($('#proef-st'),'::after');return [s.animationName,s.position,parseFloat(getComputedStyle($('#proef-st')).paddingBottom)];});
   assert.equal(css[0],'wachtLoop');assert.equal(css[1],'absolute');assert.ok(css[2]>=10,'ruimte voor de balk');
-  await p.evaluate(()=>uiWachtTekst($('#proef-st'),t('Bijwerken… 3 van 10')));await p.waitForTimeout(30);
+  await p.evaluate(()=>uiWachtTekst($('#proef-st'),t('Bijwerken… 3 van 10')));await p.rust();
   assert.equal(await p.evaluate(()=>$('#proef-st').classList.contains('wacht')),true,'nieuwe stand: balk blijft');
   await p.evaluate(()=>{$('#proef-st').textContent='3 gevonden';});
   await p.waitForFunction(()=>!$('#proef-st').classList.contains('wacht'));
@@ -65,10 +65,10 @@ for(const colorScheme of ['light','dark']){
   // 4. PDF: de bezigregel krijgt de balk en verliest hem als het klaar is; ook in het Engels.
   await p.evaluate(()=>pdfSetBusy('PDF maken…'));
   assert.deepEqual(await p.evaluate(()=>[$('#pdf-busy').textContent,$('#pdf-busy').classList.contains('wacht')]),['PDF maken…',true]);
-  await p.evaluate(()=>pdfSetBusy(''));await p.waitForTimeout(30);
+  await p.evaluate(()=>pdfSetBusy(''));await p.rust();
   assert.equal(await p.evaluate(()=>$('#pdf-busy').classList.contains('wacht')),false);
   await p.evaluate(()=>{rgSave({lang:'en'});taalApply();});await p.waitForFunction(()=>TAAL.on);
-  await p.evaluate(()=>pdfSetBusy('PDF maken…'));await p.waitForTimeout(80);
+  await p.evaluate(()=>pdfSetBusy('PDF maken…'));await p.rust();
   assert.deepEqual(await p.evaluate(()=>[$('#pdf-busy').textContent,$('#pdf-busy').classList.contains('wacht')]),[await p.evaluate(()=>t('PDF maken…')),true]);
   await p.evaluate(()=>pdfSetBusy(''));
   await p.evaluate(()=>{uiBezig(t('Bezig met openen…'),'onProefKlaar');});await p.waitForSelector('#vg',{state:'visible'});
@@ -91,7 +91,7 @@ for(const colorScheme of ['light','dark']){
   await p.waitForFunction(()=>$('#b3').classList.contains('wacht')&&$('#b4').classList.contains('wacht'));
   assert.deepEqual(await p.evaluate(()=>[$('#b1').classList.contains('wacht'),$('#b2').classList.contains('wacht'),getComputedStyle($('#b3'),'::before').maskImage||getComputedStyle($('#b3'),'::before').webkitMaskImage,getComputedStyle($('#b4')).display]),[false,false,'none','inline-block']);
   // Na uiWachtTekst een nieuwe wachttekst: de automatische balk neemt het over.
-  await p.evaluate(()=>{uiWachtTekst($('#a5'),'Even kijken');});await p.waitForTimeout(30);
+  await p.evaluate(()=>{uiWachtTekst($('#a5'),'Even kijken');});await p.rust();
   await p.evaluate(()=>{$('#a5').textContent='Laden…';});
   await p.waitForFunction(()=>$('#a5').hasAttribute('data-wachtauto'));
   await p.evaluate(()=>{$('#a1').textContent='12 gevonden';$('#a4').disabled=false;});
@@ -105,7 +105,7 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.textContent('#a1'),'Loading…');
   await p.evaluate(()=>{rgSave({lang:'nl'});taalApply();});await p.waitForFunction(()=>!TAAL.on);
   // uiWachtTekst neemt het over: zijn eigen regel blijft gelden.
-  await p.evaluate(()=>uiWachtTekst($('#a1'),'Even kijken'));await p.waitForTimeout(30);
+  await p.evaluate(()=>uiWachtTekst($('#a1'),'Even kijken'));await p.rust();
   assert.deepEqual(await p.evaluate(()=>[$('#a1').classList.contains('wacht'),$('#a1').hasAttribute('data-wachtauto')]),[true,false]);
   await p.evaluate(()=>$('#auto').remove());
   await p.close();

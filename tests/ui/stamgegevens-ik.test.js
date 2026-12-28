@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   const hub=()=>p.waitForFunction(()=>current==='masterdata'&&cm.recordsReady&&!cm.mutating&&!cm.edit&&!cm.navigating);
   const kaart=id=>p.waitForFunction(id=>current==='cmkaart'&&cmc.rec?.id===id&&!cm.pending.size&&!cm.mutating&&!cm.navigating,id);
   const nieuweKaart=label=>p.waitForFunction(label=>current==='cmkaart'&&cmc.rec?.label===label&&!cm.pending.size&&!cm.mutating&&!cm.navigating,label);

@@ -5,7 +5,6 @@ const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
   const browser = await chromium.launch();
-  const W = +(process.env.UI_WACHT || 1);
   for (const scheme of ['light', 'dark']) {
     const pg = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errors = []; pg.on('pageerror', e => errors.push(e.message));
@@ -13,7 +12,7 @@ const path = require('path');
     await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html'));
     await pg.evaluate(() => { store.set('home', null); Android.signalenKort = () => '{}'; Android.backupState = () => JSON.stringify({ last: { t: Date.now() - 1.5 * 864e5 } }); Android.alarmState = () => JSON.stringify({ on: true, nextAt: Date.now() + 36e5 });
       Android.overnight = () => JSON.stringify({ backup: { t: Date.now() - 6 * 36e5 }, missed: [{ who: 'Jan', t: Date.now() - 5 * 36e5 }] }); show('home'); });
-    await pg.waitForTimeout(150 * W);
+    await pg.rust();
     const dash = () => pg.$$eval('#home-dash button', x => x.map(b => b.dataset.t));
     const nacht = () => pg.$$eval('#home-night button[data-t]', x => x.map(b => b.dataset.t));
     const blokken = () => pg.evaluate(() => [...document.querySelectorAll('#s-home main > *')].map(e => e.id).filter(id => ['home-ov', 'home-recent', 'home-notes', 'home-groups'].includes(id)));
@@ -30,7 +29,7 @@ const path = require('path');
     await pg.evaluate(() => { const c = homeCfg(); delete c.ov; delete c.blok; delete c.recentN; homeSave(c); });
 
     // Tabbladen: beginnen op Tools, de andere panelen verborgen; pijltjestoetsen wisselen
-    await pg.evaluate(() => show('homeedit')); await pg.waitForTimeout(150 * W);
+    await pg.evaluate(() => show('homeedit')); await pg.rust();
     ok(await pg.isVisible('#he-groups') && !(await pg.isVisible('#he-ov-list')) && !(await pg.isVisible('#he-blok-list')), 'begint op Tools, niet één lange lijst');
     await pg.focus('#he-tab-tools'); await pg.keyboard.press('ArrowRight');
     ok(await pg.isVisible('#he-ov-list') && (await pg.getAttribute('#he-tab-ov', 'aria-selected')) === 'true' && await pg.evaluate(() => document.activeElement.id === 'he-tab-ov'), 'pijl naar rechts: Overzicht');
@@ -53,7 +52,7 @@ const path = require('path');
     ok(!(await pg.isVisible('#he-nacht-list')) && await pg.evaluate(() => $('#home-night').style.display === 'none'), 'Sinds gisteravond helemaal uit');
     // Overzicht helemaal uit en weer standaard
     await pg.click('#he-dash'); ok(/Sinds gisteravond/.test(await pg.textContent('#he-dash-stand')), 'uit: de tekst zegt dat Sinds gisteravond apart gaat');
-    await pg.evaluate(() => show('home')); await pg.waitForTimeout(100 * W);
+    await pg.evaluate(() => show('home')); await pg.rust();
     ok(await pg.evaluate(() => $('#home-ov').hidden), 'overzicht en Sinds gisteravond uit: geen kaart bovenaan');
     await pg.evaluate(() => { const c = homeCfg(); c.ov.nacht = true; homeSave(c); });
     ok(await pg.evaluate(() => !$('#home-ov').hidden && $('#home-dash').style.display === 'none' && $('#home-night').style.display !== 'none'), 'overzicht uit, Sinds gisteravond aan: alleen die regels');
@@ -73,13 +72,13 @@ const path = require('path');
     await pg.click('#he-tip'); await pg.click('#he-sub');
     ok(await pg.evaluate(() => $('#home-tip').hidden && $('#home-groups').classList.contains('kaal')), 'tip en uitleg onder de tegels uit');
     await pg.evaluate(() => { store.set('homeRecent', ['radio', 'pdf', 'vpn', 'notes', 'sms', 'calls']); }); await pg.selectOption('#he-recentn', '6');
-    await pg.evaluate(() => show('home')); await pg.waitForTimeout(100 * W);
+    await pg.evaluate(() => show('home')); await pg.rust();
     ok((await pg.$$eval('#home-recent .hrtool', x => x.length)) === 6, 'Recent gebruikt toont er 6');
     ok(await pg.evaluate(() => { const s = getComputedStyle(document.querySelector('#home-groups .tile small')); return s.display === 'none'; }), 'op het startscherm geen uitleg onder de tegels');
     await pg.screenshot({ path: __dirname + '/shots/startscherm-aanpassen-' + scheme + '.png', fullPage: true });
 
     // Bewaard na herladen; Standaard herstellen (Tools) laat de weergave en het overzicht staan
-    await pg.reload(); await pg.waitForTimeout(250 * W);
+    await pg.reload(); await pg.rust();
     ok((await blokken()).join() === 'home-groups,home-ov,home-recent,home-notes' && await pg.evaluate(() => $('#home-tip').hidden && homeCfg().notes === false && homeRecentN() === 6), 'blijft na herladen');
     await pg.evaluate(() => { heOvSet(o => { o.bkDagen = 7; }); show('homeedit'); }); await pg.click('button:has-text("Standaard herstellen")'); await pg.click('#modal-ok');
     ok(await pg.evaluate(() => homeCfg().tip === false && homeCfg().sub === false && homeBlok()[0] === 'tools' && homeOv().bkDagen === 7), 'Standaard herstellen raakt de weergave en het overzicht niet');
@@ -87,7 +86,7 @@ const path = require('path');
     ok((await blokken()).join() === 'home-ov,home-recent,home-notes,home-groups', 'Standaardvolgorde terug');
 
     // Instellingen via de assistent: een schakelaar op een verborgen tabblad wordt zichtbaar
-    await pg.evaluate(() => { show('home'); setOpen('start.tip'); }); await pg.waitForTimeout(400 * W);
+    await pg.evaluate(() => { show('home'); setOpen('start.tip'); }); await pg.rust();
     ok(await pg.isVisible('#he-tip'), 'naar een instelling op een ander tabblad: dat tabblad gaat open');
 
     // Tikvlakken en breedte
@@ -107,14 +106,14 @@ const path = require('path');
     await pg.evaluate(() => { tsVerborgen = _tsv; heOvSet(o => { o.uit = ['signalen']; }); renderDash(); });
     ok(!(await dash()).includes('signalen'), 'Signalen uit in Startscherm aanpassen: geen regel');
     await pg.evaluate(() => { heOvSet(o => { o.uit = []; }); show('home'); renderDash(); });
-    await pg.click('#home-dash button[data-t="signalen"]'); await pg.waitForTimeout(150 * W);
+    await pg.click('#home-dash button[data-t="signalen"]'); await pg.rust();
     ok(await pg.evaluate(() => current === 'signalen'), 'tik op de regel opent Signalen');
     await pg.evaluate(() => { Android.signalenKort = () => '{}'; show('home'); renderDash(); });
     ok(!(await dash()).includes('signalen'), 'niets open: geen regel');
     await pg.evaluate(() => show('homeedit'));
 
     // Engels
-    await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.waitForTimeout(300 * W);
+    await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.rust();
     ok([await pg.textContent('#he-tab-tools'), await pg.textContent('#he-tab-ov'), await pg.textContent('#he-tab-weer')].join() === 'Tools,Overview,Layout', 'tabbladen in het Engels');
     await pg.click('#he-tab-ov'); ok((await pg.textContent('#he-ov-list .herow[data-id="wekker"] .nm')).startsWith('Alarm'), 'regels in het Engels');
     // Pijltjes met omloop, Home en End

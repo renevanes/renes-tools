@@ -5,7 +5,6 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const register = require('../../tools/tool-register');
-const W = +process.env.UI_WACHT || 1;
 (async () => {
   const source = fs.readFileSync(path.join(__dirname, '../../web/src/script/00-tools.js'), 'utf8');
   const future = register.readTools(source.replace('const TOOLS = {', "const TOOLS = {\n  nieuwtool: ['Nieuwe tool', '#123456', '★'],"));
@@ -18,7 +17,7 @@ const W = +process.env.UI_WACHT || 1;
       const pg = await browser.newPage({viewport:{width:390,height:844},colorScheme:scheme});
       pg.on('pageerror', err => errors.push(id + ': ' + err.message));
       await pg.addInitScript(tool => { window.__testSolo = tool; }, id);
-      await pg.goto(url); await pg.waitForTimeout(220 * W);
+      await pg.goto(url); await pg.rust();
       const root = id === 'player' ? 'radio' : id;
       // Kluis, Bankzaken en Stamgegevens: het centrale slotscherm vóór het eigen scherm
       if (['bank', 'kluis', 'masterdata'].includes(id)) {
@@ -36,8 +35,8 @@ const W = +process.env.UI_WACHT || 1;
       await pg.evaluate(() => { show('home'); show('settings'); openTool('contacts'); });
       assert.equal(await pg.evaluate(() => current),id==='contacts'?'contacts':root,id+' kan niet naar een andere tool');
       if (id === 'wc') {
-        await pg.click('#wc-ophalen'); await pg.waitForTimeout(350 * W);
-        await pg.click('#wc-set-btn'); await pg.waitForTimeout(100 * W);
+        await pg.click('#wc-ophalen'); await pg.rust();
+        await pg.click('#wc-set-btn'); await pg.rust();
         assert.equal(await pg.evaluate(() => current),'wcset');
         await pg.click('#s-wcset .strow:has-text("Bronnen")');
         assert.equal(await pg.evaluate(() => current),'wcbronnen');

@@ -8,12 +8,12 @@ const assert = require('assert');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 360, height: 640 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
-    await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(600);
-    await pg.click('#plbar-open'); await pg.waitForTimeout(500);
-    await pg.click('#pl-sleep'); await pg.waitForTimeout(200);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
+    await pg.evaluate(() => show('podcasts')); await pg.rust();
+    await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.rust();
+    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.rust();
+    await pg.click('#plbar-open'); await pg.rust();
+    await pg.click('#pl-sleep'); await pg.rust();
 
     // Zichtbaar, met de vaste keuzes (kort geschreven); standaard 20 seconden
     assert.strictEqual(await pg.isVisible('#sl-fade'), true, 'keuze staat in het venster');
@@ -42,18 +42,18 @@ const assert = require('assert');
     assert.strictEqual(await pg.evaluate(() => /30 seconden wordt/.test($('#sleepdlg').textContent)), false, 'oude vaste tekst weg');
 
     // Kiezen: bewaard in de app, met een bevestiging; ook na opnieuw openen
-    await pg.selectOption('#sl-fade', '15'); await pg.waitForTimeout(150);
+    await pg.selectOption('#sl-fade', '15'); await pg.rust();
     assert.strictEqual(await pg.evaluate(() => Android._fade), 15);
     assert.strictEqual(await pg.textContent('#toast'), 'Aan het eind 15 seconden langzaam zachter');
-    await pg.click('#sl-sluit'); await pg.waitForTimeout(150);
-    await pg.click('#pl-sleep'); await pg.waitForTimeout(200);
+    await pg.click('#sl-sluit'); await pg.rust();
+    await pg.click('#pl-sleep'); await pg.rust();
     assert.strictEqual(await pg.inputValue('#sl-fade'), '15', 'keuze onthouden');
-    await pg.selectOption('#sl-fade', '0'); await pg.waitForTimeout(150);
+    await pg.selectOption('#sl-fade', '0'); await pg.rust();
     assert.strictEqual(await pg.evaluate(() => Android._fade), 0);
     assert.strictEqual(await pg.textContent('#toast'), 'Aan het eind niet zachter: meteen stoppen');
     // Een waarde die de app weigert: terug naar wat er staat
     await pg.evaluate(() => { const s = $('#sl-fade'); const o = document.createElement('option'); o.value = '45'; s.append(o); s.value = '45'; s.dispatchEvent(new Event('change')); });
-    await pg.waitForTimeout(150);
+    await pg.rust();
     assert.strictEqual(await pg.evaluate(() => Android._fade), 0, 'geweigerd: niets veranderd');
     assert.strictEqual(await pg.inputValue('#sl-fade'), '0', 'keuze weer zoals bewaard');
 
@@ -74,13 +74,13 @@ const assert = require('assert');
       plCast.active = false; Android.podSleep(0); sleepClose(); return r;
     });
     assert.deepStrictEqual(cast, { zicht: true, tekst: 'Niet op een Chromecast.', loopt: true, regel: true, hoger: true }, 'casten: ' + JSON.stringify(cast));
-    await pg.click('#pl-sleep'); await pg.waitForTimeout(200);
+    await pg.click('#pl-sleep'); await pg.rust();
     // De assistent kent de instelling (instellingenregister)
     const reg = await pg.evaluate(() => { const r = SET_REG.find(x => x.id === 'slaaptimer.zachter'); if (!r) return null; const v0 = r.get(); const m = r.set('120'); return { v0, m, na: Android._fade, avail: r.avail() }; }).catch(e => 'fout: ' + e.message);
     assert.deepStrictEqual(reg, { v0: '0', m: '', na: 120, avail: '' }, 'assistent: lezen en zetten');
 
     // Radio: dezelfde keuze
-    await pg.evaluate(() => { sleepClose(); sleepOpen('radio'); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { sleepClose(); sleepOpen('radio'); }); await pg.rust();
     assert.strictEqual(await pg.isVisible('#sl-fade'), true, 'ook bij de radio');
     await pg.evaluate(() => sleepClose());
 
@@ -91,15 +91,15 @@ const assert = require('assert');
   // Engels
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-  await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.waitForTimeout(300);
-  await pg.evaluate(() => sleepOpen('pod')); await pg.waitForTimeout(300);
+  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
+  await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.rust();
+  await pg.evaluate(() => sleepOpen('pod')); await pg.rust();
   assert.deepStrictEqual(await pg.$$eval('#sl-fade option', x => x.map(o => o.textContent)), ['Off', '15 s', '20 s', '30 s', '1 min', '2 min', '3 min']);
   assert.strictEqual(await pg.textContent('label[for="sl-fade"]'), 'Fade out at the end');
   assert.strictEqual(await pg.textContent('#sl-end'), 'End of this episode');
   // Smal scherm: de waarde blijft heel (de keuze krimpt niet, ook niet bij grotere tekst op de telefoon), het label mag doorlopen
   await pg.setViewportSize({ width: 320, height: 568 });
-  await pg.evaluate(() => { sleepClose(); sleepOpen('pod'); }); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { sleepClose(); sleepOpen('pod'); }); await pg.rust();
   const smal = await pg.evaluate(() => { const s = $('#sl-fade'), c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(s);
     c.font = cs.fontSize + ' ' + cs.fontFamily; const tekst = c.measureText(s.options[s.selectedIndex].textContent).width;
     return { krimp: cs.flexShrink, past: s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) >= tekst, binnen: s.getBoundingClientRect().right <= $('#sleepdlg .modal-box').getBoundingClientRect().right }; });

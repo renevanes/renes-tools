@@ -11,7 +11,7 @@ const path = require('path');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 360, height: 640 }, colorScheme: scheme });
     pg.on('pageerror', e => errors.push(e.message));
-    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.rust();
     await pg.click('#s-home .hsearch');
     await pg.waitForFunction(() => current === 'search');
     // 1. Lege zoekbalk: de bronnen staan er, met Tools en Instellingen bovenaan
@@ -23,12 +23,12 @@ const path = require('path');
     const kop = await pg.evaluate(() => { const r = $('#gs-bronnen').getBoundingClientRect(); return r.bottom; });
     ok(kop < 640, scheme + ': de hele lijst past op 360×640 zonder scrollen (' + Math.round(kop) + ')');
     // 2. Een tool op slot staat er niet bij
-    await pg.evaluate(() => Android.toolSlotSet('notes', true, 'Notities')); await pg.waitForTimeout(150);
-    await pg.evaluate(() => { show('home'); show('search'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => Android.toolSlotSet('notes', true, 'Notities')); await pg.rust();
+    await pg.evaluate(() => { show('home'); show('search'); }); await pg.rust();
     br = await bronnen();
     ok(!br.includes('Notities') && br.includes('Contacten'), scheme + ': Notities op slot staat niet in de lijst');
-    await pg.evaluate(() => Android.toolSlotSet('notes', false, 'Notities')); await pg.waitForTimeout(150);
-    await pg.evaluate(() => { show('home'); show('search'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => Android.toolSlotSet('notes', false, 'Notities')); await pg.rust();
+    await pg.evaluate(() => { show('home'); show('search'); }); await pg.rust();
     ok((await bronnen()).includes('Notities'), scheme + ': na uitzetten weer wel');
 
     // 3. Zoeken: groepen als h2, statusregel pas als het klaar is
@@ -57,14 +57,14 @@ const path = require('path');
     await pg.screenshot({ path: __dirname + '/shots/zoeken-' + scheme + '.png' });
 
     // 4. Zoekbalk leeg: status weg, bronnen terug
-    await pg.fill('#gs-q', ''); await pg.waitForTimeout(100);
+    await pg.fill('#gs-q', ''); await pg.rust();
     ok(await pg.textContent('#gs-stand') === '' && await pg.isVisible('#gs-hint'), scheme + ': lege zoekbalk: status leeg, bronnen terug');
 
     // 5. Engels: groepsnamen en bronnen vertaald, de uitgeschreven gesprekken niet ook "Calls"
-    await pg.evaluate(() => show('settings')); await pg.waitForTimeout(100);
-    await pg.click('button.strow:has-text("Regio en taal")'); await pg.waitForTimeout(150);
-    await pg.selectOption('#rg-lang', 'en'); await pg.waitForTimeout(300);
-    await pg.evaluate(() => show('search')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('settings')); await pg.rust();
+    await pg.click('button.strow:has-text("Regio en taal")'); await pg.rust();
+    await pg.selectOption('#rg-lang', 'en'); await pg.rust();
+    await pg.evaluate(() => show('search')); await pg.rust();
     const brEn = await bronnen();
     ok(brEn.includes('Text messages') && brEn.includes('Transcribed calls') && brEn.includes('Tools (the tiles on the home screen)') && brEn.includes('Settings'), scheme + ': bronnen in het Engels (' + brEn.join(', ') + ')');
     ok(await pg.textContent('#s-search .gs-kop') === 'Searches all at once in', scheme + ': kop in het Engels');

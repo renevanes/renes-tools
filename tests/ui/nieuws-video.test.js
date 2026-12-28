@@ -114,7 +114,7 @@ const BRON = fs.readFileSync(path.join(__dirname, '..', '..', 'web', 'nieuws-vid
   const p2 = await ctx2.newPage(); p2.on('pageerror', e => errs.push(e.message));
   await p2.goto('https://speler.example/v1/player.html');
   await p2.evaluate(() => { localStorage.setItem('tools.plek:https://speler.example/v1/player.html', JSON.stringify({ t: 61, d: 600, w: Date.now() })); const v = document.createElement('video'); let t = 0; Object.defineProperty(v, 'currentTime', { get: () => t, set: x => { t = +x; } }); Object.defineProperty(v, 'duration', { get: () => 600 }); document.body.appendChild(v); v.play().catch(() => {}); v.dispatchEvent(new Event('playing')); });
-  await p2.waitForTimeout(100);
+  await p2.rust();
   ok(await p2.evaluate(() => !window.__x && !document.querySelector('[role=status] img') && document.querySelector('[role=status] span').textContent.endsWith('1:01')), 'tekst als tekst, tijd 1:01');
   await ctx2.close();
 

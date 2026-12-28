@@ -10,7 +10,7 @@ const SHOTS = process.env.PDF_SHOTS || path.join(__dirname, 'shots');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html'));await pg.evaluate(()=>store.set('pdfKluisVanzelf',false)); // over de PDF-tools zelf; vanzelf naar de kluis: kluis-centraal.test.js await pg.waitForTimeout(300);
+    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html'));await pg.evaluate(()=>store.set('pdfKluisVanzelf',false)); // over de PDF-tools zelf; vanzelf naar de kluis: kluis-centraal.test.js await pg.rust();
     const cur = () => pg.evaluate(() => current);
     // Vier gemaakte bestanden: het overzicht toont er drie
     await pg.evaluate(() => {
@@ -19,12 +19,12 @@ const SHOTS = process.env.PDF_SHOTS || path.join(__dirname, 'shots');
         { name: 'Reservering.pdf', size: 12000, t: now - 3 * 86400e3 }, { name: 'Oud.pdf', size: 1000, t: now - 5 * 86400e3 });
       openTool('pdf');
     });
-    await pg.waitForTimeout(200);
+    await pg.rust();
     assert.equal(await cur(), 'pdf');
 
     // Compact: past in ongeveer anderhalf scherm, ook op 360 px, zonder horizontaal schuiven
     for (const w of [390, 360]) {
-      await pg.setViewportSize({ width: w, height: 844 }); await pg.waitForTimeout(100);
+      await pg.setViewportSize({ width: w, height: 844 }); await pg.rust();
       const m = await pg.evaluate(() => ({ h: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
       // Ongeveer anderhalf scherm (844 px) plus een rij tegels voor Vergelijken; de lettertypen in CI lopen iets anders af,
       // vandaar wat ruimte op 360 px
@@ -48,28 +48,28 @@ const SHOTS = process.env.PDF_SHOTS || path.join(__dirname, 'shots');
     for (const [name, scr] of tiles) {
       const tile = pg.getByRole('button', { name, exact: true });
       assert.ok(await tile.getAttribute('aria-describedby'), name + ': hint als beschrijving');
-      await tile.click(); await pg.waitForTimeout(80);
+      await tile.click(); await pg.rust();
       assert.equal(await cur(), scr, name + ' opent ' + scr);
       if (scr.startsWith('pdf')) {
         assert.equal(await pg.$eval('#s-' + scr + ' .hdr', e => e.classList.contains('sm') && !!e.querySelector('.back') && !!e.querySelector('h1')), true, scr + ': detailkop met terug en titel');
         assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, scr + ': geen horizontaal schuiven');
       }
-      await pg.evaluate(() => goBack()); await pg.waitForTimeout(80);
+      await pg.evaluate(() => goBack()); await pg.rust();
       assert.equal(await cur(), 'pdf', name + ': terug naar het overzicht');
     }
     // Toetsenbord: Tab gaat van tegel naar tegel
     await pg.focus('#pdf-t-edit'); await pg.keyboard.press('Tab');
     assert.equal(await pg.evaluate(() => document.activeElement.id), 'pdf-t-img');
-    await pg.keyboard.press('Enter'); await pg.waitForTimeout(80);
+    await pg.keyboard.press('Enter'); await pg.rust();
     assert.equal(await cur(), 'pdfimg', 'Enter op een tegel');
     await pg.evaluate(() => goBack());
 
     // Meer: documentenkluis (terug komt hier) en standaard PDF-app
-    await pg.click('#pdf-kluis-row'); await pg.waitForTimeout(80);
+    await pg.click('#pdf-kluis-row'); await pg.rust();
     assert.equal(await pg.evaluate(() => tsZichtbaar() && ts.tool === 'kluis' && current === 'pdf'), true, 'de kluis vraagt eerst het slotscherm');
     await pg.click('#ts-open'); await pg.waitForFunction(() => current === 'kluis');
     assert.equal(await cur(), 'kluis');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(80);
+    await pg.evaluate(() => goBack()); await pg.rust();
     assert.equal(await cur(), 'pdf', 'terug van de kluis naar PDF');
     await pg.click('#pdf-def-btn');
     assert.equal(await pg.evaluate(() => Android._pdf.madeDefault), 1);
@@ -80,7 +80,7 @@ const SHOTS = process.env.PDF_SHOTS || path.join(__dirname, 'shots');
 
     // Van buiten: gedeelde plaatjes → Plaatjes naar PDF
     await pg.evaluate(() => { Android._pdf.imgs.push({ w: 10, h: 10, thumb: 'data:image/jpeg;base64,AAAA' }); Android._pdf.pending = JSON.stringify({ kind: 'images', count: 1, warn: '' }); openTool('pdf-share'); });
-    await pg.waitForTimeout(100);
+    await pg.rust();
     assert.equal(await cur(), 'pdfimg');
     assert.equal(await pg.$$eval('#pdf-imgs .pdfimg', x => x.length), 1);
     await pg.evaluate(() => goBack()); assert.equal(await cur(), 'pdf');
@@ -88,7 +88,7 @@ const SHOTS = process.env.PDF_SHOTS || path.join(__dirname, 'shots');
     await pg.evaluate(() => { Android.pdfImagesClear(); show('home'); });
     // Gedeelde PDF of de viewer ("Pagina's eruit halen") → Splitsen
     await pg.evaluate(() => { Android._pdf.info = { name: 'Huurcontract', pages: 3, lossless: true, revision: 'r-split' }; Android._pdf.pending = JSON.stringify({ kind: 'pdf', to: 'split', ...Android._pdf.info }); openTool('pdf-share'); });
-    await pg.waitForTimeout(100);
+    await pg.rust();
     assert.equal(await cur(), 'pdfsplit');
     assert.match(await pg.textContent('#pdf-split-info'), /Huurcontract · 3 pagina's/);
     // Vanaf Splitsen ook bewerken (gedeelde PDF, of de viewer van een oudere APK)
@@ -134,7 +134,7 @@ const SHOTS = process.env.PDF_SHOTS || path.join(__dirname, 'shots');
     await pg.evaluate(() => goBack()); assert.equal(await cur(), 'home');
 
     // "Net gemaakt" hoort bij het scherm waar de klus begon, ook als je intussen verder gaat
-    await pg.evaluate(() => { pdfLast = null; show('pdf'); }); await pg.click('#pdf-t-img'); await pg.click('#pdf-img-pick');await (async()=>{if(await pg.isVisible('#sheet.on'))await pg.click('#sheet-acts >> text=Bestand op de telefoon');})(); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { pdfLast = null; show('pdf'); }); await pg.click('#pdf-t-img'); await pg.click('#pdf-img-pick');await (async()=>{if(await pg.isVisible('#sheet.on'))await pg.click('#sheet-acts >> text=Bestand op de telefoon');})(); await pg.rust();
     await pg.fill('#pdf-img-name', 'Kassabon');
     await pg.click('#pdf-img-make'); await pg.evaluate(() => { goBack(); show('pdfsplit'); });
     await pg.waitForFunction(() => !pdfBusy);
@@ -150,18 +150,18 @@ const SHOTS = process.env.PDF_SHOTS || path.join(__dirname, 'shots');
     await pg.evaluate(() => show('home'));
 
     // Overal zoeken vindt de taakschermen en de tegels (ook naar ID-kopie en Formulieren, zonder hun inhoud te indexeren)
-    const zoek = async q => { await pg.evaluate(() => { gsIndex = null; show('search'); }); await pg.fill('#gs-q', ''); await pg.fill('#gs-q', q); await pg.waitForTimeout(450); return pg.$$eval('#gs-res .gi', x => x.map(e => e.innerText)); };
+    const zoek = async q => { await pg.evaluate(() => { gsIndex = null; show('search'); }); await pg.fill('#gs-q', ''); await pg.fill('#gs-q', q); await pg.rust(); return pg.$$eval('#gs-res .gi', x => x.map(e => e.innerText)); };
     for (const [q, want] of [['plaatjes naar pdf', /Plaatjes naar PDF/], ['paspoort', /ID-kopie afschermen/], ['formulier', /Formulieren invullen/], ['e-mail naar pdf', /Tekst naar PDF/], ['pdf bekijken', /PDF bekijken/]])
       assert.ok((await zoek(q)).some(t => want.test(t)), 'zoeken naar "' + q + '" vindt ' + want);
     await zoek('paspoort');
-    await pg.locator('#gs-res .gi', { hasText: 'ID-kopie afschermen' }).first().click(); await pg.waitForTimeout(150);
+    await pg.locator('#gs-res .gi', { hasText: 'ID-kopie afschermen' }).first().click(); await pg.rust();
     assert.equal(await cur(), 'idcopy', 'treffer opent de ID-kopie');
     await pg.evaluate(() => goBack()); assert.equal(await cur(), 'search', 'terug naar zoeken');
     assert.equal(await pg.$eval('#s-idcopy h1', e => e.textContent), 'ID-kopie afschermen', 'tegel en scherm zeggen hetzelfde');
     await pg.evaluate(() => show('home'));
 
     if (scheme === 'light') for (const s of ['pdfedit', 'pdfimg', 'pdfsplit', 'pdffoto', 'pdftext', 'pdfmade']) {
-      await pg.evaluate(s => show(s), s); await pg.waitForTimeout(100);
+      await pg.evaluate(s => show(s), s); await pg.rust();
       await pg.screenshot({ path: path.join(SHOTS, 'pdf-after-' + s + '.png'), fullPage: true });
     }
     assert.deepEqual(errs, []);
@@ -171,13 +171,13 @@ const SHOTS = process.env.PDF_SHOTS || path.join(__dirname, 'shots');
   // Engels: overzicht en taakschermen zonder Nederlands (bestandsnamen zijn gegevens)
   const pg = await b.newPage({ viewport: { width: 360, height: 780 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html'));await pg.evaluate(()=>store.set('pdfKluisVanzelf',false)); // over de PDF-tools zelf; vanzelf naar de kluis: kluis-centraal.test.js await pg.waitForTimeout(300);
-  await pg.evaluate(() => show('setregio')); await pg.selectOption('#rg-lang', 'en'); await pg.waitForTimeout(150);
+  await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html'));await pg.evaluate(()=>store.set('pdfKluisVanzelf',false)); // over de PDF-tools zelf; vanzelf naar de kluis: kluis-centraal.test.js await pg.rust();
+  await pg.evaluate(() => show('setregio')); await pg.selectOption('#rg-lang', 'en'); await pg.rust();
   assert.equal(await pg.evaluate(() => TAAL.on), true, 'Engels aan');
   await pg.evaluate(() => { Android._pdf.outs.push({ name: 'Bonnetjes.pdf', size: 1000, t: Date.now() }, { name: 'Huur.pdf', size: 1000, t: Date.now() - 864e5 }); });
   const NL = /(^|[^\p{L}])(de|het|een|niet|voor|met|naar|kies|tik|nog|geen|van|je|bij|uit|als|tekst|plaatjes|splitsen|bewerken|ondertekenen|invullen|afschermen|gemaakt|recent|alles|tonen|delen|standaard|kluis|vandaag|handtekening|kiezen|maken)($|[^\p{L}])/iu;
   for (const s of ['pdf', 'pdfedit', 'pdfimg', 'pdfsplit', 'pdffoto', 'pdftext', 'pdfmade']) {
-    await pg.evaluate(s => show(s), s); await pg.waitForTimeout(120);
+    await pg.evaluate(s => show(s), s); await pg.rust();
     const dutch = await pg.evaluate(([id, src]) => {
       const re = new RegExp(src, 'iu'), out = [];
       const tw = document.createTreeWalker(document.getElementById('s-' + id), NodeFilter.SHOW_TEXT);

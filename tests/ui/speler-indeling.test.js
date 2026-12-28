@@ -9,13 +9,13 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   for (const [w, h, scheme] of [[412, 860, 'dark'], [390, 844, 'light'], [360, 640, 'dark'], [360, 560, 'light']]) {
     const pg = await b.newPage({ viewport: { width: w, height: h }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
-    await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(700);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
+    await pg.evaluate(() => show('podcasts')); await pg.rust();
+    await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.rust();
+    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.rust();
     // De hoes staat al klaar terwijl de speler dicht is
     assert.ok(await pg.evaluate(() => !!$('#pl-art').dataset.k && $('#pl-art').childNodes.length > 0), w + 'x' + h + ': hoes voorbereid terwijl de speler dicht is');
-    await pg.click('#plbar-open'); await pg.waitForTimeout(600);
+    await pg.click('#plbar-open'); await pg.rust();
     const m = await pg.evaluate(() => {
       const r = q => { const e = $(q).getBoundingClientRect(); return { t: e.top, b: e.bottom, l: e.left, r: e.right, w: e.width, h: e.height }; };
       const opts = [...document.querySelectorAll('#pl-opts .pl-opt')].filter(e => getComputedStyle(e).display !== 'none').map(e => { const x = e.getBoundingClientRect(); return { id: e.id, t: Math.round(x.top), b: x.bottom, w: x.width, h: x.height }; });
@@ -47,7 +47,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   // Hoes uit de eigen cache van de app (nieuwe app): meteen, en zonder netwerk
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
   assert.strictEqual(await pg.evaluate(() => plArtLokaal('https://x.nl/a.jpg')), '', 'niet in de cache: het adres zelf');
   await pg.evaluate(() => { Android._artLokaal = true; });
   assert.strictEqual(await pg.evaluate(() => plArtLokaal('https://x.nl/a b.jpg')), '/art?u=' + encodeURIComponent('https://x.nl/a b.jpg'), 'nieuwe app: adres versleuteld in /art');
@@ -84,22 +84,22 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   assert.deepStrictEqual(r3, { ini: true, icon: true, img: false }, 'niet op te halen: pictogram');
 
   // Radio met terugspoelen: Naar live staat in dezelfde rij (geen snelheid)
-  await pg.evaluate(() => { plStop(); show('radio'); }); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { plStop(); show('radio'); }); await pg.rust();
   await pg.click('#rd-list .srow:nth-child(2) .sbtn'); await pg.waitForTimeout(1300);
-  await pg.click('#plbar-open'); await pg.waitForTimeout(500);
-  await pg.click('#pl-back'); await pg.waitForTimeout(500);
+  await pg.click('#plbar-open'); await pg.rust();
+  await pg.click('#pl-back'); await pg.rust();
   const rad = await pg.evaluate(() => [...document.querySelectorAll('#pl-opts .pl-opt')].filter(e => getComputedStyle(e).display !== 'none').map(e => [e.id, Math.round(e.getBoundingClientRect().top)]));
   assert.deepStrictEqual(rad.map(x => x[0]), ['pl-out', 'pl-golive', 'pl-stop', 'pl-sleep'], 'radio: waar, naar live, stop, slaaptimer (rechts)');
   assert.strictEqual(new Set(rad.map(x => x[1])).size, 1, 'radio: één rij');
-  await pg.evaluate(() => { plStop(); }); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { plStop(); }); await pg.rust();
 
   // Slaaptimervenster: tijden in een raster van vier, alles minstens 44 px, past op een klein scherm
   await pg.setViewportSize({ width: 360, height: 640 });
-  await pg.evaluate(() => { window.plArtLokaal = () => ''; Android._artLokaal = false; show('podcasts'); }); await pg.waitForTimeout(300);
-  await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-  await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(600);
-  await pg.click('#plbar-open'); await pg.waitForTimeout(500);
-  await pg.click('#pl-sleep'); await pg.waitForTimeout(200);
+  await pg.evaluate(() => { window.plArtLokaal = () => ''; Android._artLokaal = false; show('podcasts'); }); await pg.rust();
+  await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.rust();
+  await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.rust();
+  await pg.click('#plbar-open'); await pg.rust();
+  await pg.click('#pl-sleep'); await pg.rust();
   const d = await pg.evaluate(() => {
     const qs = [...document.querySelectorAll('#sl-quick button')].map(e => e.getBoundingClientRect());
     const box = $('#sleepdlg .modal-box').getBoundingClientRect();
@@ -115,12 +115,12 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   assert.strictEqual(await pg.evaluate(() => document.activeElement.id), 'sl-t', 'focus op de kop, niet op een tijd');
   await pg.evaluate(() => { sleepClose(); });
   // Engels: de rij en het venster (speler weer open met een podcast)
-  await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.waitForTimeout(300);
-  await pg.evaluate(() => show('podcasts')); await pg.waitForTimeout(300);
-  await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(500);
-  await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.waitForTimeout(600);
-  await pg.click('#plbar-open'); await pg.waitForTimeout(600);
-  await pg.click('#pl-sleep'); await pg.waitForTimeout(300);
+  await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.rust();
+  await pg.evaluate(() => show('podcasts')); await pg.rust();
+  await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.rust();
+  await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.evaluate(() => { if (plVb) plVbSpeel(); plClose(); }); /* tik = speler klaar; ▶ = afspelen */ await pg.rust();
+  await pg.click('#plbar-open'); await pg.rust();
+  await pg.click('#pl-sleep'); await pg.rust();
   const en = await pg.evaluate(() => ({ lang: document.documentElement.lang,
     rij: [...document.querySelectorAll('#pl-opts .pl-optl')].filter(e => e.offsetParent).map(e => e.textContent),
     vraag: $('#sl-vraag').textContent, eigen: $('#sl-eigen summary').textContent, sluit: $('#sl-sluit').textContent, label: $('#pl-speed').getAttribute('aria-label') }));

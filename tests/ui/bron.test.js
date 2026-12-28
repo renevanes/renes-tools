@@ -6,7 +6,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 const SHA='a'.repeat(64);
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   await p.evaluate(SHA=>{
     Android._kl.open=true;
     Android._kl.docs=[{id:'kpdf000001',name:'Polis.pdf',mime:'application/pdf',size:9,t:2},{id:'kfoto00001',name:'Bon.jpg',mime:'image/jpeg',size:9,t:3},{id:'kboek00001',name:'Roman.epub',mime:'application/epub+zip',size:9,t:1}];

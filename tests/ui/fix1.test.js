@@ -67,10 +67,10 @@ const { chromium } = require('playwright');
 
       // 6. Pollen staat stil als de app op de achtergrond is
       await page.evaluate(() => { window.ticks = 0; window._t = setInterval(() => window.ticks++, 50); onPauseApp(); });
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(300);  // vast: setInterval, daar wacht rust() niet op
       assert.equal(await page.evaluate(() => window.ticks), 0);
       await page.evaluate(() => onResumeApp());
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(300);  // vast: setInterval, daar wacht rust() niet op
       assert.ok(await page.evaluate(() => window.ticks) > 0);
       await page.evaluate(() => clearInterval(window._t));
 

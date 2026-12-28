@@ -13,7 +13,7 @@ const screens=['home','search','backup','settings','redial','wa','calls','notes'
    for(const width of [320,390]){
     await p.setViewportSize({width,height:844});
     for(const screen of screens){
-     await p.evaluate(s=>show(s),screen);await p.waitForTimeout(40);
+     await p.evaluate(s=>show(s),screen);await p.rust();
      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,scheme+' '+width+' '+screen+' heeft geen horizontale scroll');
      const small=await p.locator('.screen.on .big').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&e.getBoundingClientRect().height<44).map(e=>e.id||e.textContent));
      assert.deepEqual(small,[],screen+' heeft voldoende grote actieknoppen');
@@ -33,7 +33,7 @@ const screens=['home','search','backup','settings','redial','wa','calls','notes'
     Android.smsRequestPermission();Android._wa.info.dest=true;Android._wa.info.destName='Documenten en backups';
     Android._sms.st={running:false,ok:false,error:"Attempt to invoke virtual method 'java.lang.Object android.os.Bundle.getParcelable(java.lang.String, java.lang.Class)' on a null object reference"};smsLastDone=false;show('sms');
    });
-   await p.waitForTimeout(250);
+   await p.rust();
    assert.equal(await p.isVisible('#sms-recovery'),true);assert.match(await p.textContent('#sms-result'),/geen geldig antwoord/);assert.doesNotMatch(await p.textContent('#sms-result'),/getParcelable|object reference/);
    assert.equal(await p.textContent('#sms-dest-name'),'Documenten en backups');
    await p.evaluate(()=>{window.folderCalls=0;Android.waPickFolder=()=>folderCalls++;});
@@ -46,8 +46,8 @@ const screens=['home','search','backup','settings','redial','wa','calls','notes'
    await p.evaluate(()=>{notesGet().push({id:'design-note',title:'📝 Mijn eigen titel',text:'📍 Mijn tekst <img src=x>',items:[],updated:Date.now()});notesSaveNow();show('notes');});
    await p.fill('#notes-search','Mijn eigen titel');assert.match(await p.textContent('#notes-list'),/📝 Mijn eigen titel/);assert.equal(await p.locator('#notes-list img').count(),0);
    await p.click('#notes-list [data-note-id="design-note"]');assert.equal(await p.inputValue('#note-title'),'📝 Mijn eigen titel');assert.equal(await p.inputValue('#note-text'),'📍 Mijn tekst <img src=x>');
-   await p.evaluate(()=>show('home'));await p.waitForTimeout(250);await p.screenshot({path:__dirname+'/shots/redesign-home-'+scheme+'.png',fullPage:true});
-   await p.evaluate(()=>show('pdf'));await p.waitForTimeout(250);await p.screenshot({path:__dirname+'/shots/redesign-pdf-'+scheme+'.png',fullPage:true});
+   await p.evaluate(()=>show('home'));await p.rust();await p.screenshot({path:__dirname+'/shots/redesign-home-'+scheme+'.png',fullPage:true});
+   await p.evaluate(()=>show('pdf'));await p.rust();await p.screenshot({path:__dirname+'/shots/redesign-pdf-'+scheme+'.png',fullPage:true});
    assert.deepEqual(errors,[]);await p.close();
    const skin=await browser.newPage({viewport:{width:390,height:844},colorScheme:scheme});skin.on('pageerror',e=>errors.push(e.message));
    await skin.goto('file://'+require('path').join(__dirname,'..','..','web','start.html'));

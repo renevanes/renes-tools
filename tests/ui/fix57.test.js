@@ -7,7 +7,7 @@ const assert = require('node:assert');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
 
     // ---- Notities: wijziging van buiten (widget streept af) + nieuwe notitie in de app: beide blijven
     await pg.evaluate(() => { show('notes'); notesGet(); });
@@ -31,7 +31,7 @@ const assert = require('node:assert');
       window.__clr = []; Android.noteRemindClear = id => window.__clr.push(id);
       openNote('n2');
     });
-    await pg.evaluate(() => deleteNote()); await pg.click('#modal-ok'); await pg.waitForTimeout(100);
+    await pg.evaluate(() => deleteNote()); await pg.click('#modal-ok'); await pg.rust();
     const after = await pg.evaluate(() => JSON.parse(Android._notes));
     assert.ok(!after.find(n => n.id === 'n2'), 'verwijderde notitie komt niet terug');
     assert.strictEqual(after.find(n => n.id === 'a1').items.find(i => i.id === 'i2').done, false, 'wijziging van buiten blijft');
@@ -52,7 +52,7 @@ const assert = require('node:assert');
 
     // ---- Radiowekker: proef niet na een mislukte opslag
     await pg.evaluate(() => { show('ralarm'); window.__test = 0; Android.alarmTest = () => { window.__test++; return ''; }; Android.alarmSet = () => 'Kies een zender'; });
-    await pg.evaluate(() => alTest()); await pg.waitForTimeout(80);
+    await pg.evaluate(() => alTest()); await pg.rust();
     assert.strictEqual(await pg.evaluate(() => window.__test), 0, 'geen proef na fout');
     await pg.evaluate(() => goBack());
 
@@ -61,7 +61,7 @@ const assert = require('node:assert');
     await pg.evaluate(() => { $('#rd-key').value = 'a'.repeat(64); rdSaveKey(); rdSaveKey(); });
     assert.strictEqual(await pg.evaluate(() => window.__keys), 1, 'één controle tegelijk');
     await pg.evaluate(() => show('notes'));
-    await pg.waitForTimeout(700);
+    await pg.rust();
     assert.strictEqual(await pg.evaluate(() => current), 'notes', 'niet naar chats gesprongen');
     await pg.evaluate(() => show('home'));
 
@@ -73,17 +73,17 @@ const assert = require('node:assert');
 
     // ---- Automatisering: wegspringen tijdens bewerken → later verder of weggooien
     await pg.evaluate(() => { show('auto'); autoNew && autoNew(); });
-    await pg.waitForTimeout(150);
+    await pg.rust();
     assert.strictEqual(await pg.evaluate(() => current), 'autoed', 'nieuwe automatisering open');
     {
       await pg.evaluate(() => { aeRule.name = 'Parkeren test'; openTool('notes'); });
       assert.strictEqual(await pg.evaluate(() => current), 'notes');
       assert.ok(await pg.evaluate(() => store.get('autoDraft', null) && store.get('autoDraft', null).left), 'concept bewaard');
-      await pg.evaluate(() => onResumeApp()); await pg.waitForTimeout(100);
+      await pg.evaluate(() => onResumeApp()); await pg.rust();
       assert.strictEqual(await pg.evaluate(() => current), 'notes', 'niet vanzelf terug in de bewerking');
-      await pg.evaluate(() => show('auto')); await pg.waitForTimeout(150);
+      await pg.evaluate(() => show('auto')); await pg.rust();
       assert.match(await pg.textContent('#modal-text'), /Parkeren test/);
-      await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+      await pg.click('#modal-ok'); await pg.rust();
       assert.strictEqual(await pg.evaluate(() => current), 'autoed');
       assert.strictEqual(await pg.evaluate(() => aeRule.name), 'Parkeren test');
       // locatie die binnenkomt voor een andere regel wordt genegeerd
@@ -94,9 +94,9 @@ const assert = require('node:assert');
 
     // ---- Schakelaars waarvan de stand native is: geen losse sleutels
     await pg.evaluate(() => { show('setnotif'); });
-    await pg.click('#st-notif-mute'); await pg.waitForTimeout(80);
+    await pg.click('#st-notif-mute'); await pg.rust();
     assert.strictEqual(await pg.evaluate(() => localStorage.getItem('rt.st-notif-mute')), null);
-    await pg.click('#st-notif-mute'); await pg.waitForTimeout(80);
+    await pg.click('#st-notif-mute'); await pg.rust();
 
     assert.deepStrictEqual(errs, []);
     await pg.close();

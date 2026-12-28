@@ -31,7 +31,7 @@ const ROOT = path.join(__dirname, '..', '..');
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: kleur, reducedMotion: 'reduce' });
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(kleur + ' ' + path.basename(bestand) + ': ' + e.message));
-    await pg.goto('file://' + bestand); await pg.waitForTimeout(300);
+    await pg.goto('file://' + bestand); await pg.rust();
     return pg;
   };
   const kleurVan = (pg, sel, prop) => pg.evaluate(([s, p]) => getComputedStyle(document.querySelector(s))[p], [sel, prop]);
@@ -60,7 +60,7 @@ const ROOT = path.join(__dirname, '..', '..');
   ok(await pg.evaluate(() => { store.set('theme', { mode: 'dark', amoled: false }); thApply(); return getComputedStyle(document.body).getPropertyValue('--bg').trim(); }) === '#111619', 'Donker gekozen: de donkere rollen');
   ok(await pg.evaluate(() => { store.set('theme', { mode: 'dark', amoled: true }); thApply(); return [document.documentElement.classList.contains('th-zwart'), getComputedStyle(document.body).getPropertyValue('--bg').trim()]; }).then(r => r[0] && r[1] === '#000000'), 'Zwart: html.th-zwart en een zwarte achtergrond');
   // Bij opnieuw laden zet vooraf.html het thema al vóór de eerste weergave (themeNow uit de vorige keer)
-  await pg.reload(); await pg.waitForTimeout(50);
+  await pg.reload(); await pg.rust();
   ok(await pg.evaluate(() => window.thPre === true), 'vooraf: donker al vóór de eerste weergave');
   await pg.context().close();
 
@@ -82,7 +82,7 @@ const ROOT = path.join(__dirname, '..', '..');
   // vooraf zet ook de eigen opmaak voor donker vast: Licht gekozen op een donkere telefoon = meteen het lichte eigen palet
   pg = await open(eigen, 'dark');
   await pg.evaluate(() => { store.set('theme', { mode: 'light', amoled: false }); thApply(); });
-  await pg.reload(); await pg.waitForTimeout(50);
+  await pg.reload(); await pg.rust();
   const pre = await pg.evaluate(() => [window.thPre, window.voorafPrimary]);
   ok(pre[0] === false && pre[1].toUpperCase() === '#7A1FA2', 'vooraf: het eigen palet al licht vóór de eerste weergave: ' + JSON.stringify(pre));
   await pg.context().close();

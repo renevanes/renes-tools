@@ -6,7 +6,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   const foto=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=80;c.height=50;c.getContext('2d').fillRect(0,0,10,10);return c.toDataURL('image/jpeg');});
   await p.evaluate(foto=>{
     const id=n=>'00000000-0000-0000-0000-00000000000'+n;
@@ -167,7 +167,7 @@ for(const colorScheme of ['light','dark']){
 // Geen mail gevonden, een ander formulier, en zonder koppeling
 {
   const p=await b.newPage({viewport:{width:390,height:844}});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   await p.evaluate(()=>show('reisteken'));
   assert.equal(await p.isDisabled('#rv-zoek'),true,'zonder koppeling kan zoeken niet');assert.match(await p.textContent('#rv-koppeling'),/Koppel eerst Google/);
   await p.evaluate(()=>{Android._fa.drive={gekoppeld:true,rechtGmail:true,rechtGmailConcept:true};Android._reisInit().mails=[];rvRender();});

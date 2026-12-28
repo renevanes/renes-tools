@@ -5,13 +5,13 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     console.log('night card', await pg.isVisible('#home-night'), (await pg.textContent('#home-night')).replace(/\s+/g, ' ').slice(0, 120));
     await pg.screenshot({ path: __dirname + '/shots/care-home-' + scheme + '.png' });
-    await pg.click('#home-night button:has-text("Gezien")'); await pg.waitForTimeout(50);
+    await pg.click('#home-night button:has-text("Gezien")'); await pg.rust();
     console.log('night card hidden after seen', !(await pg.isVisible('#home-night')));
-    await pg.evaluate(() => show('bkset')); await pg.waitForTimeout(100);
-    await pg.click('#bk-check-btn'); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('bkset')); await pg.rust();
+    await pg.click('#bk-check-btn'); await pg.rust();
     console.log('check result', (await pg.textContent('#bk-check')).replace(/\s+/g, ' ').slice(0, 100));
     console.log('errors', errs); await pg.close();
   }

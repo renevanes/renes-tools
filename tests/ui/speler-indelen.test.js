@@ -11,12 +11,12 @@ const { chromium } = require('playwright');
     const wie = scheme + ' ' + w + '×' + h + ': ';
     const ctx = await b.newContext({ viewport: { width: w, height: h }, colorScheme: scheme }), pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(URL); await pg.waitForTimeout(300);
+    await pg.goto(URL); await pg.rust();
     const rijen = () => pg.evaluate(() => piCfg().rijen);
     const rij = sel => pg.$$eval(sel + ' > button', x => x.filter(e => e.checkVisibility()).map(e => [Math.round(e.getBoundingClientRect().left), e.id]).sort((p, q) => p[0] - q[0]).map(e => e[1]));
     const mid = sel => pg.$eval(sel, e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-    const sleep = async (van, naar) => { const a = await mid(van); await pg.mouse.move(...a); await pg.mouse.down(); await pg.mouse.move((a[0] + naar[0]) / 2, (a[1] + naar[1]) / 2, { steps: 4 }); await pg.mouse.move(...naar, { steps: 4 }); await pg.mouse.up(); await pg.waitForTimeout(450); };
-    const doe = async d => { await pg.click('[data-pi="' + d + '"]'); await pg.waitForTimeout(60); };
+    const sleep = async (van, naar) => { const a = await mid(van); await pg.mouse.move(...a); await pg.mouse.down(); await pg.mouse.move((a[0] + naar[0]) / 2, (a[1] + naar[1]) / 2, { steps: 4 }); await pg.mouse.move(...naar, { steps: 4 }); await pg.mouse.up(); await pg.waitForTimeout(450); };  // vast: na slepen telt een klik 400 ms niet
+    const doe = async d => { await pg.click('[data-pi="' + d + '"]'); await pg.rust(); };
 
     // Zuiver: van alles een geldige indeling maken
     const raar = await pg.evaluate(() => [null, 5, 'x', [], { rijen: 3 }, { rijen: { ctl: ['weg', 'pp', 'pp', 'constructor', '__proto__', null, 'golive'], opts: ['pp', 'stop'] }, blok: ['x', 'volume'], weg: ['ctl', 'hoes', 'y'], kies: { maat: 'reus', tekst: 'uit' } }, { rijen: { ctl: ['back', 'prev', 'next', 'fwd', 'stop'], opts: [], extra: [] } }].map(piSchoon));
@@ -26,7 +26,7 @@ const { chromium } = require('playwright');
 
     ok(zelfde(await pg.evaluate(() => [{ rijen: [] }, { rijen: {} }].map(o => piSchoon(o).rijen.ctl.length)), [5, 5]), wie + 'half beschadigd: de standaardrijen');
     // Openen vanuit Instellingen van Podcasts, zonder dat er iets speelt
-    await pg.evaluate(() => show('podset')); await pg.click('#ps-r-indeling'); await pg.waitForTimeout(500);
+    await pg.evaluate(() => show('podset')); await pg.click('#ps-r-indeling'); await pg.rust();
     ok(await pg.isVisible('#pi-paneel') && /Voorbeeld van een aflevering/.test(await pg.textContent('#pl-title')), wie + 'opent met een voorbeeld als er niets speelt');
     for (const r of ['.pl-ctl', '#pl-opts', '#pl-extra']) { const [, y] = await mid(r), p = await pg.$eval('#pi-paneel', e => e.getBoundingClientRect().top); ok(y < p, wie + r + ' staat boven het paneel'); }
     const klein = await pg.$$eval('#pi-top button, #pi-paneel button', x => x.map(e => { const r = e.getBoundingClientRect(); return [e.dataset.pi, r.width, r.height]; }).filter(r => r[1] < 44 || r[2] < 44));
@@ -53,7 +53,7 @@ const { chromium } = require('playwright');
 
     // Zonder slepen: aantikken en de knoppen onderin; de speler doet intussen niets
     await pg.evaluate(() => { piBewaar({}); window._teller = 0; ['podToggle', 'podSeek', 'podSkip', 'podStop', 'podPlay'].forEach(n => { const o = Android[n]; if (o) Android[n] = (...a) => { window._teller++; return o.apply(Android, a); }; }); });
-    await pg.click('#pl-fwd'); await pg.waitForTimeout(60);
+    await pg.click('#pl-fwd'); await pg.rust();
     ok(/30 seconden vooruit/.test(await pg.textContent('.pi-selkop')) && await pg.isDisabled('[data-pi="rechts"]'), wie + 'aantikken kiest de knop');
     await doe('links'); ok((await rijen()).ctl[3] === 'fwd', wie + 'Links');
     ok(await pg.evaluate(() => document.activeElement.dataset.pi === 'links'), wie + 'de focus blijft op Links');
@@ -62,7 +62,7 @@ const { chromium } = require('playwright');
     await doe('neer'); ok((await rijen()).extra.includes('fwd'), wie + 'nog een rij omlaag');
     await doe('weg'); ok(!JSON.stringify(await rijen()).includes('fwd'), wie + 'Weghalen');
     await doe('terug'); ok((await rijen()).extra.includes('fwd'), wie + 'Ongedaan maken');
-    await pg.click('#pl-pp'); await pg.click('#pl-back'); await pg.waitForTimeout(60);
+    await pg.click('#pl-pp'); await pg.click('#pl-back'); await pg.rust();
     ok(await pg.evaluate(() => window._teller) === 0, wie + 'tijdens het indelen doen de knoppen hun eigen werk niet');
     await pg.evaluate(() => goBack()); ok(await pg.isVisible('#pi-paneel') && !(await pg.$('.pi-selkop')), wie + 'terug: eerst niets meer gekozen');
 
@@ -86,37 +86,37 @@ const { chromium } = require('playwright');
       ok(await pg.getAttribute('[data-pi="vb:' + v + '"]', 'aria-pressed') === 'true' && await pg.evaluate(() => { const s = document.querySelector('#pl-scroll'); return s.scrollWidth <= s.clientWidth; }), wie + 'voorbeeld ' + v + ' past in de breedte');
     }
     ok(await pg.evaluate(() => store.get('spelerIndeling', null)) === null, wie + 'Standaard = niets bewaard');
-    await doe('vb:duim'); await doe('klaar'); await pg.waitForTimeout(300);
+    await doe('vb:duim'); await doe('klaar'); await pg.rust();
     ok(await pg.evaluate(() => current === 'podset' && !plIsOpen) && /^Eigen indeling · 8 knoppen$/.test((await pg.textContent('#ps-sum-indeling')).trim()), wie + 'Klaar: terug op Instellingen met de stand');
-    await pg.reload(); await pg.waitForTimeout(300);
+    await pg.reload(); await pg.rust();
     ok(zelfde((await rijen()).ctl, ['back', 'fwd', 'pp']), wie + 'blijft na opnieuw openen van de app');
 
     // De echte speler: de eigen indeling werkt, ook de nieuwe knoppen
-    await pg.evaluate(() => { piBewaar({ rijen: { ctl: ['back', 'pp', 'fwd'], opts: ['begin', 'lees', 'zweef', 'avond', 'bellen'], extra: ['deel', 'speed'] } }); Android._pc.subs = []; show('podcasts'); }); await pg.waitForTimeout(200);
-    await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(300);
-    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.waitForTimeout(300);
+    await pg.evaluate(() => { piBewaar({ rijen: { ctl: ['back', 'pp', 'fwd'], opts: ['begin', 'lees', 'zweef', 'avond', 'bellen'], extra: ['deel', 'speed'] } }); Android._pc.subs = []; show('podcasts'); }); await pg.rust();
+    await pg.click('#pc-list .srow:nth-child(1) .sbtn'); await pg.rust();
+    await pg.click('#pd-eps .pcep:nth-child(2) .pcepb'); await pg.rust();
     ok(await pg.isVisible('#pl-begin') && !(await pg.isVisible('#pl-stop')) && !(await pg.isVisible('#pi-paneel')), wie + 'klaargezet: de eigen indeling');
-    await pg.click('#pl-pp'); await pg.waitForTimeout(700);
+    await pg.click('#pl-pp'); await pg.rust();
     ok(await pg.evaluate(() => plModel().playing), wie + '▶ speelt');
-    await pg.click('#pl-fwd'); await pg.waitForTimeout(150);
+    await pg.click('#pl-fwd'); await pg.rust();
     ok(await pg.evaluate(() => plModel().pos) > 20000, wie + '30 s vooruit werkt');
-    await pg.click('#pl-begin'); await pg.waitForTimeout(150);
+    await pg.click('#pl-begin'); await pg.rust();
     ok(await pg.evaluate(() => plModel().pos) < 5000, wie + 'Vanaf het begin');
-    const av = await pg.getAttribute('#pl-avond', 'aria-pressed'); await pg.click('#pl-avond'); await pg.waitForTimeout(200);
+    const av = await pg.getAttribute('#pl-avond', 'aria-pressed'); await pg.click('#pl-avond'); await pg.rust();
     ok(await pg.getAttribute('#pl-avond', 'aria-pressed') !== av, wie + 'Avondmodus wisselt');
-    await pg.click('#pl-bellen'); await pg.waitForTimeout(200);
+    await pg.click('#pl-bellen'); await pg.rust();
     ok(await pg.isVisible('#sheet .sheet-box') && /Doorspelen bij bellen/.test(await pg.textContent('#sheet-title')), wie + 'Bij bellen opent de losse schakelaars');
-    await pg.click('#sheet button:has-text("Als het belt")'); await pg.waitForTimeout(150); await pg.evaluate(() => closeSheet());
+    await pg.click('#sheet button:has-text("Als het belt")'); await pg.rust(); await pg.evaluate(() => closeSheet());
     ok(await pg.evaluate(() => { plRender(); return Android._bel.over && $('#pl-bellen').classList.contains('on'); }), wie + 'de knop laat zien dat het aan staat');
     // Vanuit het menu van de speler; Klaar laat de speler open
-    await pg.click('#player [onclick="plMenu()"]'); await pg.waitForTimeout(200);
-    await pg.click('#sheet button:has-text("Speler indelen")'); await pg.waitForTimeout(300);
+    await pg.click('#player [onclick="plMenu()"]'); await pg.rust();
+    await pg.click('#sheet button:has-text("Speler indelen")'); await pg.rust();
     ok(await pg.isVisible('#pi-paneel') && !/Voorbeeld/.test(await pg.textContent('#pl-title')), wie + 'uit het menu ⋯, met wat er speelt');
     await doe('klaar'); ok(await pg.evaluate(() => plIsOpen && !piAan) && !(await pg.isVisible('#pi-paneel')), wie + 'Klaar: de speler blijft open');
 
     // Zwevende speler: schakelt, en het menu blijft dicht
     await pg.evaluate(() => { Android._float.allowed = true; piZweefStand = null; });
-    const zw = await pg.evaluate(() => JSON.parse(Android.floatState()).on); await pg.click('#pl-zweef'); await pg.waitForTimeout(250);
+    const zw = await pg.evaluate(() => JSON.parse(Android.floatState()).on); await pg.click('#pl-zweef'); await pg.rust();
     ok(await pg.evaluate(() => JSON.parse(Android.floatState()).on) !== zw && !(await pg.isVisible('#sheet .sheet-box')), wie + 'Zwevend wisselt zonder het menu te openen');
     // Volume uit de speler gehaald: de volumeknop geeft een melding
     const melding = () => pg.evaluate(() => { const o = window.toast; let n = ''; window.toast = x => { n = x; }; onFijnVolume(5, 10, false); window.toast = o; return n; });
@@ -137,13 +137,13 @@ const { chromium } = require('playwright');
   {
     const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }), pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(URL); await pg.waitForTimeout(300);
+    await pg.goto(URL); await pg.rust();
     const cdp = await ctx.newCDPSession(pg), raak = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    const veeg = async (x0, y0, x1, y1, houd) => { await raak('touchStart', x0, y0); if (houd) await pg.waitForTimeout(houd); for (let i = 1; i <= 8; i++) { await raak('touchMove', x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); await pg.waitForTimeout(16); } await raak('touchEnd'); await pg.waitForTimeout(450); };
-    await pg.evaluate(() => { piOpen(); piDoe('tab:blok'); }); await pg.waitForTimeout(400);
+    const veeg = async (x0, y0, x1, y1, houd) => { await raak('touchStart', x0, y0); if (houd) await pg.waitForTimeout(houd); for (let i = 1; i <= 8; i++) { await raak('touchMove', x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); await pg.waitForTimeout(16); } await raak('touchEnd'); await pg.rust(); };  // vast: het tempo van slepen of vegen
+    await pg.evaluate(() => { piOpen(); piDoe('tab:blok'); }); await pg.rust();
     await veeg(180, 340, 180, 140);
     ok(await pg.evaluate(() => document.querySelector('#pl-scroll').scrollTop) > 60 && await pg.evaluate(() => piIsStd(piCfg())), 'vinger: vegen scrollt en verplaatst niets');
-    await raak('touchStart', 180, 340); for (let i = 1; i <= 25; i++) { await raak('touchMove', 180, 340 - i * 4); await pg.waitForTimeout(25); } await raak('touchEnd'); await pg.waitForTimeout(450);
+    await raak('touchStart', 180, 340); for (let i = 1; i <= 25; i++) { await raak('touchMove', 180, 340 - i * 4); await pg.waitForTimeout(25); } await raak('touchEnd'); await pg.rust();  // vast: het tempo van slepen of vegen
     ok(await pg.evaluate(() => piIsStd(piCfg())), 'vinger: ook langzaam vegen verplaatst niets');
     await pg.evaluate(() => { document.querySelector('#pl-scroll').scrollTop = 0; });
     const [, yh] = await pg.$eval('#pl-cover', e => { const r = e.getBoundingClientRect(); return [0, r.y + r.height / 2]; }), yt = await pg.$eval('.pl-meta', e => e.getBoundingClientRect().bottom - 6);
@@ -154,12 +154,12 @@ const { chromium } = require('playwright');
     const c = await pg.$eval('[data-piknop="avond"]', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
     await veeg(c[0] + 60, c[1], c[0] - 60, c[1]);
     ok(await pg.$eval('.pi-lade', e => e.scrollLeft) > 30 && await pg.evaluate(() => piIsStd(piCfg())), 'vinger: de losse knoppen opzij schuiven');
-    await pg.$eval('.pi-lade', e => { e.scrollLeft = 0; }); await pg.waitForTimeout(100);
+    await pg.$eval('.pi-lade', e => { e.scrollLeft = 0; }); await pg.rust();
     const x = await pg.$eval('#pl-extra', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
     await veeg(c[0], c[1], x[0], x[1]);
     ok((await pg.evaluate(() => piCfg().rijen.extra)).includes('avond'), 'vinger: een losse knop omhoog de speler in slepen');
     // Liggend: het paneel naast de speler, alle drie de rijen in beeld, en ernaartoe slepen haalt weg
-    await pg.setViewportSize({ width: 800, height: 360 }); await pg.waitForTimeout(200);
+    await pg.setViewportSize({ width: 800, height: 360 }); await pg.rust();
     ok(await pg.evaluate(() => { const p = document.querySelector('#pi-paneel').getBoundingClientRect(); return ['.pl-ctl', '#pl-opts', '#pl-extra'].every(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.right <= p.left && r.top >= 0 && r.bottom <= innerHeight; }); }), 'liggend: het paneel staat naast de speler');
     const st = await pg.$eval('#pl-stop', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
     await veeg(st[0], st[1], 700, 300);

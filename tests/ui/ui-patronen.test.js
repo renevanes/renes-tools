@@ -6,7 +6,6 @@
 const { chromium } = require('playwright');
 const path = require('path');
 
-const W = +process.env.UI_WACHT || 1;
 // Donker en Engels (licht) draaien apart in ui-patronen-donker.test.js en ui-patronen-engels.test.js: samen duurde het
 // in CI 4,5 minuten (vlak onder de tijdslimiet van run-ui.sh, en 18-12 er twee keer overheen) en het was de langste test
 // van zijn deel. Zo lopen ze naast elkaar (met de twee toestemmingen-bestanden nu vijf).
@@ -38,11 +37,11 @@ const MEER_PRIMAIR = {
     const ctx = await b.newContext({ viewport: { width: 390, height: FOLD }, colorScheme: scheme, timezoneId: 'Europe/Amsterdam' });
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(scheme + ': ' + e.message));
-    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300 * W);
-    if (en) { await pg.evaluate(() => show('setregio')); await pg.selectOption('#rg-lang', 'en'); await pg.waitForTimeout(200 * W); }
+    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.rust();
+    if (en) { await pg.evaluate(() => show('setregio')); await pg.selectOption('#rg-lang', 'en'); await pg.rust(); }
     return { ctx, pg };
   };
-  const naar = async (pg, id) => { await pg.evaluate(id => { try { show(id); } catch (e) { window._showErr = e.message; } }, id); await pg.waitForTimeout(140 * W); };
+  const naar = async (pg, id) => { await pg.evaluate(id => { try { show(id); } catch (e) { window._showErr = e.message; } }, id); await pg.rust(); };
 
   // Hooguit één gevulde hoofdknop per scherm, per fase: zoals bij de start, of met alle toestemmingen
   const hoofdknop = async (pg, tag, ids, fasen) => {
@@ -61,7 +60,7 @@ const MEER_PRIMAIR = {
           tr(() => ['loc', 'bgloc', 'bt', 'notif'].forEach(k => A.autoPerm(k))); tr(() => ['mic', 'notif'].forEach(k => A.permRequest(k))); });
         for (const id of ids) {
           if (MEER_PRIMAIR[id]) continue;
-          await pg.evaluate(id => { try { show(id); } catch (e) { } }, id); await pg.waitForTimeout(90 * W);
+          await pg.evaluate(id => { try { show(id); } catch (e) { } }, id); await pg.rust();
           const p = await tel();
           if (p.length > 1) teveel.push(fase + ': ' + id + ' (' + p.join(' | ') + ')');
         }
@@ -92,13 +91,13 @@ const MEER_PRIMAIR = {
     // ---------- 3. Schuifjes in de kop: pictogram, naam, en het opent het eigen instellingenscherm ----------
     const hset = await pg.evaluate(() => [...document.querySelectorAll('button.hset')].map(b => ({ to: b.dataset.to, icon: !!b.querySelector('[data-icon="settings"]'), label: b.getAttribute('aria-label') || '', scr: b.closest('section').id })));
     ok(hset.length >= 3 && hset.every(h => h.icon && h.label.length > 3 && h.to && ids.includes(h.to)), tag + ': schuifjes in de kop (' + hset.map(h => h.scr + '→' + h.to).join(', ') + ')');
-    await naar(pg, 'car'); await pg.click('#s-car .hset'); await pg.waitForTimeout(120 * W);
+    await naar(pg, 'car'); await pg.click('#s-car .hset'); await pg.rust();
     ok(await pg.evaluate(() => current === 'carset'), tag + ': Mijn auto → schuifjes → instellingen');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(80 * W);
+    await pg.evaluate(() => goBack()); await pg.rust();
     ok(await pg.evaluate(() => current === 'car'), tag + ': terug naar Mijn auto');
-    await naar(pg, 'sleep'); await pg.click('#s-sleep .hset'); await pg.waitForTimeout(120 * W);
+    await naar(pg, 'sleep'); await pg.click('#s-sleep .hset'); await pg.rust();
     ok(await pg.evaluate(() => current === 'sleepset'), tag + ': Slaappraat → schuifjes → instellingen');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(80 * W);
+    await pg.evaluate(() => goBack()); await pg.rust();
     ok(await pg.evaluate(() => current === 'sleep'), tag + ': terug naar Slaappraat');
 
     // ---------- 1. Hoe werkt dit?: ingeklapt, met toetsenbord te openen, de schermlezer hoort de stand ----------
@@ -108,10 +107,10 @@ const MEER_PRIMAIR = {
     ok((await sum.getAttribute('aria-expanded')) === 'false', tag + ': aria-expanded="false" als hij dicht is');
     await sum.focus();
     ok(await pg.evaluate(() => document.activeElement && document.activeElement.matches('details.help > summary')), tag + ': de kop van de uitleg krijgt de focus');
-    await pg.keyboard.press('Enter'); await pg.waitForTimeout(60 * W);
+    await pg.keyboard.press('Enter'); await pg.rust();
     ok(await pg.evaluate(() => document.querySelector('#s-recorder > main > details.help').open) && (await sum.getAttribute('aria-expanded')) === 'true', tag + ': Enter klapt open (aria-expanded="true")');
     ok(await pg.evaluate(() => { const b = document.querySelector('#s-recorder > main > details.help .help-body'); return b.getBoundingClientRect().height > 40 && /2 (uur|hours)/.test(b.textContent); }), tag + ': de uitleg is te lezen');
-    await pg.keyboard.press(' '); await pg.waitForTimeout(60 * W);
+    await pg.keyboard.press(' '); await pg.rust();
     ok(!(await pg.evaluate(() => document.querySelector('#s-recorder > main > details.help').open)) && (await sum.getAttribute('aria-expanded')) === 'false', tag + ': spatie klapt weer dicht');
     // Wat de schermlezer ervan maakt (Chromium-toegankelijkheidsboom): een uitklapper met de stand
     const cdp = await ctx.newCDPSession(pg);
@@ -126,11 +125,11 @@ const MEER_PRIMAIR = {
     // ---------- 4. Lege lijst en 5. eenmalig instellen ----------
     ok(await pg.evaluate(() => { const e = document.querySelector('#recorder-list .empty'); return !!(e && e.querySelector('.ui-icon') && e.querySelector('p')); }), tag + ': lege lijst: pictogram en één regel');
     ok(await pg.evaluate(() => document.querySelector('#recorder-setup').open && !document.querySelector('#recorder-setup').classList.contains('done')), tag + ': eenmalig instellen staat open zolang het niet klaar is');
-    await pg.evaluate(() => { Object.assign(Android._recorder, { callAccess: true }); Android.recorderRequestPermissions(); }); await pg.waitForTimeout(700 * W);
-    await pg.evaluate(() => loadRecorder()); await pg.waitForTimeout(60 * W);
+    await pg.evaluate(() => { Object.assign(Android._recorder, { callAccess: true }); Android.recorderRequestPermissions(); }); await pg.rust();
+    await pg.evaluate(() => loadRecorder()); await pg.rust();
     ok(await pg.evaluate(() => !document.querySelector('#recorder-setup').open && document.querySelector('#recorder-setup').classList.contains('done')), tag + ': klaar: eenmalig instellen klapt in');
-    await pg.click('#recorder-setup > summary'); await pg.waitForTimeout(60 * W);
-    await pg.evaluate(() => loadRecorder()); await pg.waitForTimeout(60 * W);
+    await pg.click('#recorder-setup > summary'); await pg.rust();
+    await pg.evaluate(() => loadRecorder()); await pg.rust();
     ok(await pg.evaluate(() => document.querySelector('#recorder-setup').open) && await pg.isVisible('#recorder-auto'), tag + ': zelf opengeklapt blijft open (automatisch starten bereikbaar), ook na verversen');
 
     // ---------- Gemeten: korte schermen en de hoofdknop boven de vouw ----------
@@ -140,12 +139,12 @@ const MEER_PRIMAIR = {
     await naar(pg, 'info');
     const infoH = await pg.evaluate(() => document.documentElement.scrollHeight);
     ok(infoH < 3 * FOLD, tag + ': Versie en updates is ' + (infoH / FOLD).toFixed(1) + ' schermen (< 3; 30 versies van 5 regels)');
-    await pg.click('#i-tab-nieuw'); await pg.waitForTimeout(60 * W);
+    await pg.click('#i-tab-nieuw'); await pg.rust();
     const nAll = await pg.evaluate(() => Android._vastLog.length);
     ok(await pg.evaluate(() => document.querySelectorAll('#log h3').length) === Math.min(3, nAll), tag + ': de laatste 3 versies');
-    await pg.click('#log-all'); await pg.waitForTimeout(80 * W);
+    await pg.click('#log-all'); await pg.rust();
     ok(await pg.evaluate(() => document.querySelectorAll('#log h3').length) === nAll && (await pg.getAttribute('#log-all', 'aria-expanded')) === 'true', tag + ': Alle versies: alle ' + nAll);
-    await pg.click('#log-all'); await pg.waitForTimeout(80 * W);
+    await pg.click('#log-all'); await pg.rust();
     ok(await pg.evaluate(() => document.querySelectorAll('#log h3').length) === Math.min(3, nAll), tag + ': en weer inklappen');
 
     const boven = async (scr, sel, wat) => {
@@ -188,7 +187,7 @@ const MEER_PRIMAIR = {
     ok(await pg.evaluate(() => [...document.querySelectorAll('#rp-days button')].every(b => { const r = b.getBoundingClientRect(); return !r.width || (r.width >= 44 && r.height >= 44); })), tag + ': Auto redial: dagknoppen minstens 44×44');
     await naar(pg, 'facstuk');
     ok(await pg.evaluate(() => document.querySelector('#fs-datum').getBoundingClientRect().width >= 140), tag + ': Factuur: factuurdatum breed genoeg (' + await pg.evaluate(() => Math.round(document.querySelector('#fs-datum').getBoundingClientRect().width)) + ' px)');
-    await naar(pg, 'loc'); await pg.evaluate(() => uiOpenTo($('#lc-map'))); await pg.waitForTimeout(250 * W);
+    await naar(pg, 'loc'); await pg.evaluate(() => uiOpenTo($('#lc-map'))); await pg.rust();
     const zoom = await pg.evaluate(() => [...document.querySelectorAll('#lc-map .leaflet-control-zoom a')].map(a => { const r = a.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
     ok(zoom.length === 2 && zoom.every(([w, h]) => w >= 44 && h >= 44), tag + ': Locatie kiezen: zoomknoppen van de kaart minstens 44×44 (' + JSON.stringify(zoom) + ')');
     await naar(pg, 'car');
@@ -219,7 +218,7 @@ const MEER_PRIMAIR = {
   if (!ALLEEN_LIJST) {
     const pg = await (await b.newContext({ viewport: { width: 390, height: FOLD } })).newPage();
     pg.on('pageerror', e => errs.push('kop: ' + e.message));
-    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400 * W);
+    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.rust();
     const fout = await pg.evaluate(() => [...document.querySelectorAll('.screen > .hdr')].map(h => {
       const rang = e => e.classList.contains('hthema') ? 0 : e.classList.contains('hset') ? 2 : (e.dataset.icon === 'more' || e.querySelector('[data-icon="more"]')) ? 3 : 1;
       const r = [...h.querySelectorAll(':scope > .icon-btn, :scope > .hrow > .icon-btn:not(.nav-home):not(.nav-meld)')].map(rang);
@@ -245,12 +244,12 @@ const MEER_PRIMAIR = {
   for (const scheme of ALLEEN_LIJST ? [] : ['light', 'dark']) {
     const pg = await (await b.newContext({ viewport: { width: 390, height: FOLD }, colorScheme: scheme })).newPage();
     pg.on('pageerror', e => errs.push('skin: ' + e.message));
-    await pg.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await pg.waitForTimeout(600 * W);
+    await pg.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await pg.rust();
     const st = await pg.evaluate(() => ({ fade: !!document.querySelector('#tools .tchips.fade'), rows: [...document.querySelectorAll('#tools .trow')].map(r => r.getBoundingClientRect().height), emoji: [...document.querySelectorAll('#tools .tchip > span')].filter(s => !s.querySelector('.ui-icon')).map(s => s.textContent) }));
     ok(st.fade, 'skin ' + scheme + ': rij met tools vervaagt rechts (er is meer)');
     ok(st.rows.length && st.rows.every(h => h >= 44), 'skin ' + scheme + ': statusregels minstens 44 px (' + st.rows.map(Math.round) + ')');
     ok(!st.emoji.length, 'skin ' + scheme + ': tools met lijniconen, geen emoji (' + st.emoji + ')');
-    await pg.evaluate(() => { const c = document.querySelector('#tools .tchips'); c.scrollLeft = c.scrollWidth; c.dispatchEvent(new Event('scroll')); }); await pg.waitForTimeout(60 * W);
+    await pg.evaluate(() => { const c = document.querySelector('#tools .tchips'); c.scrollLeft = c.scrollWidth; c.dispatchEvent(new Event('scroll')); }); await pg.rust();
     ok(!(await pg.evaluate(() => !!document.querySelector('#tools .tchips.fade'))), 'skin ' + scheme + ': aan het eind geen vervaging meer');
     await pg.close();
   }

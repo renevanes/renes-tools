@@ -15,14 +15,14 @@ const FOLD = 844;
     const ctx = await b.newContext({ viewport: { width, height: FOLD }, colorScheme: scheme, timezoneId: 'Europe/Amsterdam' });
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(scheme + ' ' + width + ': ' + e.message));
-    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300 * W);
-    if (en) { await pg.evaluate(() => show('setregio')); await pg.selectOption('#rg-lang', 'en'); await pg.waitForTimeout(200 * W); }
+    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.rust();
+    if (en) { await pg.evaluate(() => show('setregio')); await pg.selectOption('#rg-lang', 'en'); await pg.rust(); }
     // Vier nachten met gepraat en een geluid
     await pg.evaluate(() => { const S = Android._sl, now = Date.now(); for (let i = 1; i <= 4; i++) { const st = now - i * 864e5 - 3 * 36e5;
       S.nights.push({ id: String(st), start: st, end: st + 7.5 * 36e5, clips: [{ id: 'c' + (st + 1e6), t: st + 1e6, dur: 3, audio: true, done: true, kind: 'praten', text: 'Waar zijn mijn sleutels gebleven' }, { id: 'c' + (st + 2e6), t: st + 2e6, dur: 5, audio: true, done: true, kind: 'geluid', text: '' }] }); } });
     return { ctx, pg };
   };
-  const naar = async (pg, id) => { await pg.evaluate(id => show(id), id); await pg.waitForTimeout(150 * W); };
+  const naar = async (pg, id) => { await pg.evaluate(id => show(id), id); await pg.rust(); };
   // Gevulde knoppen in de kleur van --primary (zoals ui-patronen.test.js)
   const primair = pg => pg.evaluate(() => {
     const s = document.querySelector('.screen.on'), probe = document.createElement('div');
@@ -56,14 +56,14 @@ const FOLD = 844;
 
     // ---------- Schuifjes → instellingen, en terug ----------
     ok(await pg.evaluate(() => { const b = document.querySelector('#s-sleep .hdr .hset'); return !!(b && b.dataset.to === 'sleepset' && b.querySelector('[data-icon="settings"]')); }), tag + ': schuifjes in de kop');
-    await pg.click('#s-sleep .hset'); await pg.waitForTimeout(150 * W);
+    await pg.click('#s-sleep .hset'); await pg.rust();
     ok(await pg.evaluate(() => current === 'sleepset' && document.querySelector('#s-sleepset > .hdr').classList.contains('sm') && !!document.querySelector('#s-sleepset .hdr .back path[d="M15 18l-6-6 6-6"]')), tag + ': instellingen: kleine kop met de gedeelde terugknop');
     const set = await pg.evaluate(() => ({ h: document.documentElement.scrollHeight, breed: document.documentElement.scrollWidth > innerWidth + 1, adv: document.querySelector('#sls-adv').open,
       kaal: [...document.querySelectorAll('#s-sleepset select')].filter(s => !s.classList.contains('sel')).length, chips: document.querySelectorAll('#s-sleepset .chips').length }));
     ok(!set.adv && set.h <= 2 * FOLD && !set.breed, tag + ': instellingen zijn ' + (set.h / FOLD).toFixed(2) + ' schermen met Geavanceerd ingeklapt (≤ 2)');
     ok(!set.kaal && !set.chips, tag + ': keuzelijsten met de gedeelde stijl, geen rijen knopjes');
     ok((await primair(pg)).length === 0, tag + ': instellingen: geen gevulde hoofdknop');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(100 * W);
+    await pg.evaluate(() => goBack()); await pg.rust();
     ok(await pg.evaluate(() => current === 'sleep'), tag + ': terug naar Slaappraat');
 
     // ---------- Onopvallend luisteren: echt de standaard ----------
@@ -83,15 +83,15 @@ const FOLD = 844;
       await pg.evaluate(() => { Android._sl.model = ''; Android._sl.set.transcribe = true; });
       await naar(pg, 'sleep');
       ok(await pg.isVisible('#sl-model-hint'), tag + ': geen spraakmodel: balk op Slaappraat');
-      await pg.click('#sl-model-hint'); await pg.waitForTimeout(250 * W);
+      await pg.click('#sl-model-hint'); await pg.rust();
       ok(await pg.evaluate(() => current === 'transcripts') && await pg.isVisible('#tx-setup'), tag + ': balk opent Gesprekken uitschrijven bij de kaart Spraakmodel');
-      await pg.evaluate(() => goBack()); await pg.waitForTimeout(120 * W);
+      await pg.evaluate(() => goBack()); await pg.rust();
       ok(await pg.evaluate(() => current === 'sleep'), tag + ': terug: Slaappraat');
       await naar(pg, 'sleepset');
       ok(await pg.opScherm('#sl-model-dl') && await pg.evaluate(() => document.querySelector('#sl-model-dl').classList.contains('tonal')) && (await primair(pg)).length === 0, tag + ': instellingen: tonale knop Spraakmodel downloaden');
-      await pg.click('#sl-model-dl'); await pg.waitForTimeout(250 * W);
+      await pg.click('#sl-model-dl'); await pg.rust();
       ok(await pg.evaluate(() => current === 'transcripts'), tag + ': de knop opent Gesprekken uitschrijven');
-      await pg.evaluate(() => goBack()); await pg.waitForTimeout(120 * W);
+      await pg.evaluate(() => goBack()); await pg.rust();
       ok(await pg.evaluate(() => current === 'sleepset'), tag + ': terug: de instellingen');
       await pg.evaluate(() => { Android._sl.model = 'Snel (57 MB)'; slLoad(); slsRender(); });
       ok(!(await pg.isVisible('#sl-model-dl')), tag + ': met spraakmodel: geen downloadknop');
@@ -115,11 +115,11 @@ const FOLD = 844;
     const sum = pg.locator('#sls-adv > summary');
     ok(!(await pg.isVisible('#sls-clip')) && (await sum.getAttribute('aria-expanded')) === 'false', tag + ': Geavanceerd ingeklapt (aria-expanded="false")');
     ok(/8 (uur|hours)/.test(await pg.textContent('#sls-adv-n')) && /15%/.test(await pg.textContent('#sls-adv-n')), tag + ': de stand staat op Geavanceerd ("' + await pg.textContent('#sls-adv-n') + '")');
-    await sum.focus(); await pg.keyboard.press('Enter'); await pg.waitForTimeout(80 * W);
+    await sum.focus(); await pg.keyboard.press('Enter'); await pg.rust();
     ok(await pg.isVisible('#sls-clip') && await pg.isVisible('#sls-reset') && (await sum.getAttribute('aria-expanded')) === 'true', tag + ': Enter klapt Geavanceerd open');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tag + ': uitgeklapt niet breder dan het scherm');
     ok((await primair(pg)).length === 0, tag + ': uitgeklapt: geen gevulde hoofdknop');
-    await sum.click(); await pg.waitForTimeout(80 * W);
+    await sum.click(); await pg.rust();
     ok(!(await pg.isVisible('#sls-clip')) && (await sum.getAttribute('aria-expanded')) === 'false', tag + ': en weer dicht');
     // Leesbaar in beide thema's
     ok(await pg.evaluate(() => { const s = document.querySelector('#sls-adv > summary'), cs = getComputedStyle(s); return cs.color !== cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)'; }), tag + ': Geavanceerd leesbaar (eigen kleur op een eigen vlak)');
@@ -138,15 +138,15 @@ const FOLD = 844;
         // Hangt hij af van een andere instelling (rij verborgen), zet die dan eerst goed
         if (!(await pg.isVisible('#s-sleepset ' + e.ctl)) && VOOR[e.ctl]) {
           const v = VOOR[e.ctl]; if (Array.isArray(v)) await pg.selectOption(v[0], v[1]); else await pg.click(v);
-          await pg.waitForTimeout(60 * W);
+          await pg.rust();
         }
         const voor = await pg.evaluate(id => setEntry(id).get(), id);
         let doel;
         if (e.type === 'keuze') { doel = e.vals.map(v => v[0]).find(v => v !== voor); await pg.selectOption('#s-sleepset ' + e.ctl, doel === 'volg' ? '' : doel); }
         else if (e.type === 'tijd') { doel = voor === '06:15' ? '05:45' : '06:15'; await pg.fill('#s-sleepset ' + e.ctl, doel); await pg.dispatchEvent('#s-sleepset ' + e.ctl, 'change'); }
         else { doel = voor === 'aan' ? 'uit' : 'aan'; await pg.click('#s-sleepset ' + e.ctl); }
-        await pg.waitForTimeout(60 * W);
-        if (await pg.isVisible('#modal-ok')) { await pg.click('#modal-ok'); await pg.waitForTimeout(60 * W); } // korter bewaren: eerst vragen
+        await pg.rust();
+        if (await pg.isVisible('#modal-ok')) { await pg.click('#modal-ok'); await pg.rust(); } // korter bewaren: eerst vragen
         // Opnieuw openen: het scherm leest alles weer uit Android
         await naar(pg, 'sleep'); await naar(pg, 'sleepset');
         const na = await pg.evaluate(id => setEntry(id).get(), id);
@@ -159,7 +159,7 @@ const FOLD = 844;
       const voorReset = await pg.evaluate(() => JSON.parse(JSON.stringify(Android._sl.set)));
       ok(voorReset.quiet === false, tag + ': (onopvallend luisteren staat na de lus uit)');
       await pg.evaluate(c => uiOpenTo(document.querySelector('#sls-reset')));
-      await pg.click('#sls-reset'); await pg.click('#modal-ok'); await pg.waitForTimeout(120 * W);
+      await pg.click('#sls-reset'); await pg.click('#modal-ok'); await pg.rust();
       const reset = await pg.evaluate(v => { const S = Android._sl.set, D = Android._sl._slDef, adv = Object.keys(D);
         return { adv: adv.filter(k => S[k] !== D[k]), rest: Object.keys(v).filter(k => !adv.includes(k) && JSON.stringify(S[k]) !== JSON.stringify(v[k])) }; }, voorReset);
       ok(!reset.adv.length, tag + ': reset: alles onder Geavanceerd terug naar standaard' + (reset.adv.length ? ' (niet: ' + reset.adv + ')' : ''));
@@ -167,38 +167,38 @@ const FOLD = 844;
       ok((await pg.getAttribute('#sl-quiet', 'aria-checked')) === 'false' && !(await pg.isVisible('#sl-quietrow')), tag + ': reset laat onopvallend luisteren met rust');
 
       // ---------- Nachten korter bewaren: eerst vragen (oudere nachten gaan weg) ----------
-      await pg.selectOption('#sl-keep', '30'); await pg.waitForTimeout(60 * W);
+      await pg.selectOption('#sl-keep', '30'); await pg.rust();
       ok(!(await pg.isVisible('#modal-ok')) && await pg.evaluate(() => Android._sl.set.keep === 30), tag + ': langer bewaren: zonder vragen');
-      await pg.selectOption('#sl-keep', '7'); await pg.waitForTimeout(80 * W);
+      await pg.selectOption('#sl-keep', '7'); await pg.rust();
       ok(await pg.isVisible('#modal-ok') && /week/.test(await pg.textContent('#modal-text')), tag + ': korter bewaren: eerst vragen ("' + await pg.textContent('#modal-text') + '")');
-      await pg.click('#modal-cancel'); await pg.waitForTimeout(80 * W);
+      await pg.click('#modal-cancel'); await pg.rust();
       ok(await pg.evaluate(() => Android._sl.set.keep === 30) && (await pg.inputValue('#sl-keep')) === '30', tag + ': annuleren: blijft 30 dagen, ook in de lijst');
-      await pg.selectOption('#sl-keep', '7'); await pg.waitForTimeout(80 * W); await pg.click('#modal-ok'); await pg.waitForTimeout(80 * W);
+      await pg.selectOption('#sl-keep', '7'); await pg.rust(); await pg.click('#modal-ok'); await pg.rust();
       ok(await pg.evaluate(() => Android._sl.set.keep === 7) && (await pg.inputValue('#sl-keep')) === '7', tag + ': bevestigen: 1 week');
 
       // ---------- De assistent wijst een rij aan, en niets als de rij verborgen is ----------
-      await naar(pg, 'sleep'); await pg.evaluate(() => setOpen('slaap.gevoeligheid')); await pg.waitForTimeout(400 * W);
+      await naar(pg, 'sleep'); await pg.evaluate(() => setOpen('slaap.gevoeligheid')); await pg.rust();
       ok(await pg.evaluate(() => { const f = document.querySelector('#s-sleepset .setflash'); return current === 'sleepset' && !!f && f.classList.contains('sl-opt') && !!f.querySelector('#sl-sens'); }), tag + ': assistent: Gevoeligheid knippert als rij');
       await pg.waitForTimeout(1900 * W);
-      await pg.evaluate(() => { Android.sleepSet('directWhen', 'lader'); slLoad(); slsRender(); show('sleep'); setOpen('slaap.meteen.accu'); }); await pg.waitForTimeout(400 * W);
+      await pg.evaluate(() => { Android.sleepSet('directWhen', 'lader'); slLoad(); slsRender(); show('sleep'); setOpen('slaap.meteen.accu'); }); await pg.rust();
       ok(await pg.evaluate(() => current === 'sleepset' && !document.querySelector('.setflash')) && !(await pg.isVisible('#sls-dbat')), tag + ': assistent: verborgen rij (alleen aan de lader) wordt niet aangewezen');
       await pg.evaluate(() => { Android.sleepSet('directWhen', 'accu'); slLoad(); slsRender(); });
 
       // ---------- De assistent wijst een instelling onder Geavanceerd aan ----------
-      await naar(pg, 'sleep'); await pg.evaluate(() => { document.querySelector('#sls-adv').open = false; setOpen('slaap.voorloop'); }); await pg.waitForTimeout(450 * W);
+      await naar(pg, 'sleep'); await pg.evaluate(() => { document.querySelector('#sls-adv').open = false; setOpen('slaap.voorloop'); }); await pg.rust();
       ok(await pg.evaluate(() => current === 'sleepset' && document.querySelector('#sls-adv').open) && await pg.isVisible('#sls-pre'), tag + ': assistent: naar de instellingen, Geavanceerd klapt open bij Voorloop');
       ok(await pg.evaluate(() => setPath('sleepset')) === 'Slaappraat → Slaappraat-instellingen', tag + ': pad in het register: Slaappraat → Slaappraat-instellingen');
 
       // ---------- Zoeken: een instelling onder Geavanceerd ----------
       await pg.evaluate(() => { document.querySelector('#sls-adv').open = false; show('search'); });
-      await pg.fill('#gs-q', 'voorloop'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(500 * W);
+      await pg.fill('#gs-q', 'voorloop'); await pg.evaluate(() => gsInput()); await pg.rust();
       const hit = pg.locator('#gs-res .gi[data-k=inst]', { hasText: 'Opnemen' }).first();
       ok(await hit.count() === 1 && /Slaappraat-instellingen/.test(await hit.textContent()), tag + ': Zoeken "voorloop": Opnemen bij Slaappraat-instellingen');
-      await hit.click(); await pg.waitForTimeout(400 * W);
+      await hit.click(); await pg.rust();
       ok(await pg.evaluate(() => current === 'sleepset' && document.querySelector('#sls-adv').open) && await pg.isVisible('#sls-pre'), tag + ': de treffer opent de instellingen met Geavanceerd open');
-      await pg.evaluate(() => show('search')); await pg.fill('#gs-q', 'gevoeligheid'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(500 * W);
+      await pg.evaluate(() => show('search')); await pg.fill('#gs-q', 'gevoeligheid'); await pg.evaluate(() => gsInput()); await pg.rust();
       ok(await pg.locator('#gs-res .gi[data-k=inst]', { hasText: 'Wat er bewaard wordt' }).count() === 1, tag + ': Zoeken "gevoeligheid": Wat er bewaard wordt bij Slaappraat-instellingen');
-      await pg.fill('#gs-q', 'slaappraat'); await pg.evaluate(() => gsInput()); await pg.waitForTimeout(500 * W);
+      await pg.fill('#gs-q', 'slaappraat'); await pg.evaluate(() => gsInput()); await pg.rust();
       ok(/Slaappraat-instellingen/.test(await pg.textContent('#gs-res')), tag + ': Zoeken "slaappraat": ook de instellingen');
     }
 

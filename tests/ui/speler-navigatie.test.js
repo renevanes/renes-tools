@@ -10,8 +10,8 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(URL); await pg.waitForTimeout(300);
-    const open = async () => { await pg.evaluate(() => { pcPoll(true); plOpen(); }); await pg.waitForTimeout(300); };
+    await pg.goto(URL); await pg.rust();
+    const open = async () => { await pg.evaluate(() => { pcPoll(true); plOpen(); }); await pg.rust(); };
     await pg.evaluate(() => { const f = Android._pcFeed('https://feeds.example.org/vandaag'); Android.podPlay(JSON.stringify({ ep: f.items[60], pod: f.pod })); pcPoll(true); });
     await pg.waitForFunction(() => pcSt.ep, null, { timeout: 5000 });
     await open();
@@ -29,13 +29,13 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     ok(await pg.evaluate(() => { const r = $('#pl-kind').getBoundingClientRect(), x = r.left + r.width / 2; return document.elementFromPoint(x, r.bottom + 4) === $('#pl-kind') && document.elementFromPoint(r.left - 8, r.top + r.height / 2) === $('#pl-kind'); }), 'Podcast bovenaan: groter tikvlak');
 
     // Naam van de podcast → de podcast
-    await pg.click('#pl-subb'); await pg.waitForTimeout(300);
+    await pg.click('#pl-subb'); await pg.rust();
     ok(await pg.evaluate(() => current === 'podcast' && !plIsOpen), 'naam: naar de podcast, speler verkleind');
 
     // Titel van de aflevering → de podcast, met deze aflevering in beeld (ook verder dan de eerste 50)
     await open();
     await pg.click('#pl-titleb');
-    await pg.waitForFunction(() => document.querySelector('#pd-eps .pcep.cur'), null, { timeout: 5000 }); await pg.waitForTimeout(150);
+    await pg.waitForFunction(() => document.querySelector('#pd-eps .pcep.cur'), null, { timeout: 5000 }); await pg.rust();
     ok(await pg.evaluate(() => { const r = document.querySelector('#pd-eps .pcep.cur'), b = r.getBoundingClientRect();
       return current === 'podcast' && +r.dataset.i >= 50 && r.classList.contains('pcep-hl') && b.top >= 0 && b.bottom <= innerHeight && document.activeElement === r.querySelector('.pcepb'); }), 'titel: aflevering (verder dan de eerste 50) in beeld, oplichtend en met focus');
     // Oplichten blijft na het verversen van de rij
@@ -52,16 +52,16 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
 
     // "Podcast" bovenaan → Podcasts
     await open();
-    await pg.click('#pl-kind'); await pg.waitForTimeout(200);
+    await pg.click('#pl-kind'); await pg.rust();
     ok(await pg.evaluate(() => current === 'podcasts'), 'bovenaan: naar Podcasts');
 
     // Radio: titel, naam en "Radio" gaan naar Radio
     await pg.evaluate(() => { Android.podStop(); const st = rdJson(Android.radioFavorites(), [])[0] || { name: 'Testzender', url: 'https://stream.example.org/a' }; Android.radioPlay(JSON.stringify(st)); plHintSrc('radio'); rdPollOnce(true); });
     await pg.waitForFunction(() => (plModel() || {}).src === 'radio', null, { timeout: 5000 });
     for (const id of ['#pl-titleb', '#pl-subb', '#pl-kind']) {
-      await pg.evaluate(() => { show('nieuws'); plOpen(); }); await pg.waitForTimeout(250);
+      await pg.evaluate(() => { show('nieuws'); plOpen(); }); await pg.rust();
       ok(await pg.evaluate(() => $('#pl-title-h').textContent === 'Naar Radio'), 'radio: uitleg');
-      await pg.click(id); await pg.waitForTimeout(200);
+      await pg.click(id); await pg.rust();
       ok(await pg.evaluate(() => current === 'radio'), 'radio: ' + id + ' naar Radio');
     }
 
@@ -75,12 +75,12 @@ const URL = 'file://' + path.join(__dirname, 'ui', 'index.html');
     const solo = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     solo.on('pageerror', e => errs.push(e.message));
     await solo.addInitScript(() => { window.__testSolo = 'radio'; });
-    await solo.goto(URL); await solo.waitForTimeout(400);
+    await solo.goto(URL); await solo.rust();
     await solo.evaluate(() => { const f = Android._pcFeed('https://feeds.example.org/vandaag'); Android.podPlay(JSON.stringify({ ep: f.items[3], pod: f.pod })); plHintSrc('podcast'); pcPoll(true); });
     await solo.waitForFunction(() => (plModel() || {}).src === 'podcast', null, { timeout: 5000 });
-    await solo.evaluate(() => { show('radio'); plOpen(); }); await solo.waitForTimeout(300);
+    await solo.evaluate(() => { show('radio'); plOpen(); }); await solo.rust();
     ok(await solo.evaluate(() => ['#pl-titleb', '#pl-subb', '#pl-kind'].every(id => $(id).getAttribute('aria-disabled') === 'true')), 'losse app: knoppen naar een andere tool uit');
-    await solo.evaluate(() => $('#pl-titleb').click()); await solo.waitForTimeout(200);
+    await solo.evaluate(() => $('#pl-titleb').click()); await solo.rust();
     ok(await solo.evaluate(() => plIsOpen && current !== 'podcast' && !pdPod), 'losse app: blijft in de speler, haalt niets op');
     await solo.close();
   }

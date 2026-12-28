@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);const T=require('./_stamtabs')(p);await T.telefoonKiezer();
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);await T.telefoonKiezer();
   const me='00000000-0000-0000-0000-000000000001';
   await p.evaluate(()=>{
     const id=n=>'00000000-0000-0000-0000-00000000000'+n,rec=(n,type,label,fields)=>({id:id(n),type,label,revision:1,fields});
@@ -50,7 +50,7 @@ for(const colorScheme of ['light','dark']){
   await p.evaluate(()=>Android._sigFoto='annuleer');await p.click('#sig-foto');await p.waitForFunction(()=>!sig.kiezen);
   assert.equal(await p.textContent('#sig-status'),'');assert.equal(await p.textContent('#sig-fout'),'');
   // Een antwoord dat pas komt als het venster al dicht is, doet niets
-  await p.evaluate(()=>{Android._sigFoto=null;sigFoto();sigClose();sigTeken({});});await p.waitForTimeout(150);
+  await p.evaluate(()=>{Android._sigFoto=null;sigFoto();sigClose();sigTeken({});});await p.rust();
   assert.equal(await inkt(),0,'te laat antwoord komt niet in een nieuw venster');assert.equal(await p.textContent('#sig-status'),'');await p.click('#sig-cancel');
   assert.equal(await p.textContent('#cmc-sig-teken'),'Opnieuw tekenen');
 
@@ -76,7 +76,7 @@ for(const colorScheme of ['light','dark']){
   assert.match(ruis,/Geen (duidelijke )?handtekening gevonden/);
 
   // 4. Engels, en een oudere APK zonder de brugfunctie
-  await p.evaluate(()=>rgSave({lang:'en'}));await p.waitForTimeout(150);await T.kaart(me);
+  await p.evaluate(()=>rgSave({lang:'en'}));await p.rust();await T.kaart(me);
   await p.click('#cmc-sig-teken');await p.waitForSelector('#sigdlg.on');assert.equal(await p.textContent('#sig-foto'),'From photo or file');
   await p.evaluate(()=>Android._sigFoto='fout');await p.click('#sig-foto');await p.waitForFunction(()=>$('#sig-fout').textContent==='This image cannot be opened');
   await p.click('#sig-cancel');await p.evaluate(()=>rgSave({lang:'nl'}));

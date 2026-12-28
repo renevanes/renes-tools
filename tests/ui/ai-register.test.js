@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
-  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
   // Lijsten met schakelaars per item vullen: een automatisering, de spraakmodellen, de bronnen van de AI
   await pg.evaluate(() => {
     Android._au.rules.push({ id: 'r1', name: 'Parkeren', on: true, mode: 'notify', trig: 'time', at: '08:00', act: 'app' });

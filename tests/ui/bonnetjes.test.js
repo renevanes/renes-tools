@@ -11,7 +11,7 @@ const W = +process.env.UI_WACHT || 1;
     page.on('pageerror', e => errors.push(colorScheme + ': ' + e.message));
     const ok = (v, m) => { console.log((v ? '✓ ' : '✗ ') + m); if (!v) errors.push(colorScheme + ': ' + m); };
     const wacht = ms => page.waitForTimeout(ms * W);
-    const tot = async (fn, ms = 4000) => { const eind = Date.now() + ms * W; while (Date.now() < eind) { if (await page.evaluate(fn)) return true; await page.waitForTimeout(50); } return false; };
+    const tot = async (fn, ms = 4000) => { const eind = Date.now() + ms * W; while (Date.now() < eind) { if (await page.evaluate(fn)) return true; await page.rust(); } return false; };
     // Een camera voor de test: een wit bonnetje op een donkere ondergrond
     await page.addInitScript(() => {
       window.__testCamera = true;

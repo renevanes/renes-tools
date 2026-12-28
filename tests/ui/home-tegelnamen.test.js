@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   // De groepen staan als tabbladen: elk tabblad apart meten (een verborgen tegel past zich aan zodra hij in beeld komt)
   const meet = async pg => {
     const n = await pg.evaluate(() => document.querySelectorAll('#home-gtabs [role=tab]').length || 1); let alles = [];
-    for (let i = 0; i < n; i++) { await pg.evaluate(i => { if (document.querySelector('#home-gtabs')) homeTab(i); }, i); await pg.waitForTimeout(80); alles = alles.concat(await meet1(pg)); }
+    for (let i = 0; i < n; i++) { await pg.evaluate(i => { if (document.querySelector('#home-gtabs')) homeTab(i); }, i); await pg.rust(); alles = alles.concat(await meet1(pg)); }
     return alles;
   };
   for (const scheme of ['light', 'dark']) {
@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
       const ctx = await b.newContext({ viewport: { width: breed, height: 800 }, colorScheme: scheme });
       const pg = await ctx.newPage();
       pg.on('pageerror', e => errs.push(e.message));
-      await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+      await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
       let s = await meet(pg);
       ok(s.length > 20 && !netjes(s).length, scheme + ' ' + breed + 'px: geen naam midden in een woord afgebroken ' + JSON.stringify(netjes(s)));
       if (breed === 390) ok(s.every(x => !x.gebroken.length), scheme + ' 390px: gewone tegels: nergens een woord afgebroken, ook niet op 10 px');
@@ -39,12 +39,12 @@ const { chromium } = require('playwright');
       ok(auto && kort && kort.fs >= 14 && auto.fs <= kort.fs && auto.fs >= 10, scheme + ' ' + breed + 'px: alleen een te lange naam kleiner (' + (auto && auto.fs) + ' / ' + (kort && kort.fs) + ')');
       if (breed <= 390) ok(auto.fs < kort.fs, scheme + ' ' + breed + 'px: Automatiseringen past door kleiner te worden');
       // Compact: kleinere tegels, drie naast elkaar
-      await pg.evaluate(() => { const c = homeCfg(); c.compact = true; homeSave(c); }); await pg.waitForTimeout(150);
+      await pg.evaluate(() => { const c = homeCfg(); c.compact = true; homeSave(c); }); await pg.rust();
       s = await meet(pg);
       ok(!netjes(s).length, scheme + ' ' + breed + 'px compact: geen woord afgebroken ' + JSON.stringify(netjes(s).map(x => x.naam)));
       // In het Engels (andere woorden): opnieuw passend, zonder herladen
-      await pg.evaluate(() => { const c = homeCfg(); c.compact = false; homeSave(c); }); await pg.waitForTimeout(100);
-      await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.waitForTimeout(400);
+      await pg.evaluate(() => { const c = homeCfg(); c.compact = false; homeSave(c); }); await pg.rust();
+      await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.rust();
       s = await meet(pg);
       ok(s.length > 20 && !netjes(s).length, scheme + ' ' + breed + 'px Engels: geen woord afgebroken ' + JSON.stringify(netjes(s).map(x => x.naam)));
       if (breed === 360) await pg.screenshot({ path: __dirname + '/shots/home-tegelnamen-' + scheme + '.png' });

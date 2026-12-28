@@ -9,12 +9,12 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errors.push(scheme + ': ' + e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     const tag = scheme + ': ';
 
     // ----- Tabbladen uit kaarten -----
     ok(await pg.evaluate(() => !document.getElementById('s-podsetavond-kt-tabs')), tag + 'tabbladen pas bij het eerste openen');
-    await pg.evaluate(() => show('podsetavond')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('podsetavond')); await pg.rust();
     const tabs = () => pg.$$eval('#s-podsetavond-kt-tabs [role=tab]', x => x.filter(e => !e.hidden).map(e => e.textContent + (e.getAttribute('aria-selected') === 'true' ? '*' : '')));
     const t0 = await tabs();
     ok(t0.length >= 2 && t0[0].endsWith('*'), tag + 'Avond en slapen: tabbladen, het eerste gekozen (' + t0 + ')');
@@ -24,17 +24,17 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
       const weg = document.getElementById('s-podsetavond-kt-tab-1').hidden, nu = document.querySelector('#s-podsetavond-kt-tabs [aria-selected=true]').id;
       z.hidden = was[0]; h.hidden = was[1]; m.hidden = was[2]; await new Promise(r => setTimeout(r, 30)); return [weg, nu, document.getElementById('s-podsetavond-kt-tab-1').hidden === (was[0] && was[1] && was[2])]; });
     ok(zk[0] && zk[1] !== 's-podsetavond-kt-tab-1' && zk[2], tag + 'alles in een tabblad verborgen: geen tabblad, een ander gekozen');
-    await pg.click('#s-podsetavond-kt-tab-3'); await pg.waitForTimeout(80);
+    await pg.click('#s-podsetavond-kt-tab-3'); await pg.rust();
     ok(await pg.isVisible('#ps-slp') && !(await pg.isVisible('#ps-slt')), tag + 'tikken op een tabblad toont alleen dat paneel');
-    await pg.focus('#s-podsetavond-kt-tab-3'); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(50);
+    await pg.focus('#s-podsetavond-kt-tab-3'); await pg.keyboard.press('ArrowLeft'); await pg.rust();
     ok(await pg.evaluate(() => document.activeElement.id === 's-podsetavond-kt-tab-2' && !$('#s-podsetavond-kt-p-2').hidden), tag + 'pijltjestoetsen wisselen van tabblad');
-    await pg.evaluate(() => { show('podset'); }); await pg.waitForTimeout(80);
-    await pg.evaluate(() => { show('podsetavond'); }); await pg.waitForTimeout(80);
+    await pg.evaluate(() => { show('podset'); }); await pg.rust();
+    await pg.evaluate(() => { show('podsetavond'); }); await pg.rust();
     ok((await tabs())[0].endsWith('*'), tag + 'van buiten het scherm: weer het eerste tabblad');
     // Een instelling op een ander tabblad (zoeken, het register): uiOpenTo kiest dat tabblad
-    await pg.evaluate(() => uiOpenTo($('#ps-slp'))); await pg.waitForTimeout(50);
+    await pg.evaluate(() => uiOpenTo($('#ps-slp'))); await pg.rust();
     ok(await pg.isVisible('#ps-slp'), tag + 'uiOpenTo kiest het tabblad van een instelling');
-    await pg.evaluate(() => { show('agsync'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('agsync'); }); await pg.rust();
     ok((await pg.$$eval('#s-agsync-kt-tabs [role=tab]', x => x.map(e => e.textContent))).length === 4, tag + 'Agenda synchroniseren: vier tabbladen');
     ok(await pg.isVisible('#ags-stand'), tag + 'Agenda synchroniseren: de stand staat boven de tabbladen');
     // Overal hoogstens een paar tabbladen, met een naam die past
@@ -55,31 +55,31 @@ const ok = (c, what) => { if (c) console.log('✓ ' + what); else { console.log(
     const fout = await pg.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(e => e.closest('[data-kaarttabs]') && !e.closest('.kt-paneel') && e.getAttribute('role') !== 'tab').map(e => e.dataset.tab));
     ok(!fout.length, tag + 'elk data-tab is een kind van het blok met data-kaarttabs (' + fout + ')');
     // Misschien gemist (vanuit ⋯ op Podcasts): het juiste tabblad
-    await pg.evaluate(() => { show('podcasts'); slpLijstOpen(); }); await pg.waitForTimeout(120);
+    await pg.evaluate(() => { show('podcasts'); slpLijstOpen(); }); await pg.rust();
     ok(await pg.evaluate(() => current === 'podsetavond') && await pg.isVisible('#ps-slp'), tag + 'Misschien gemist opent op zijn eigen tabblad');
     // Eén tabblad over (Play-versie): geen balk
     const een = await pg.evaluate(async () => { show('gebruikontgr'); const f = document.getElementById('s-gebruikontgr-kt-p-1').firstElementChild; f.classList.add('play-weg'); await new Promise(r => setTimeout(r, 30));
       const weg = document.getElementById('s-gebruikontgr-kt-tabs').parentElement.hidden; f.classList.remove('play-weg'); await new Promise(r => setTimeout(r, 30)); return [weg, document.getElementById('s-gebruikontgr-kt-tabs').parentElement.hidden]; });
     ok(een[0] && !een[1], tag + 'nog maar één tabblad (Play-versie): geen tabbalk, anders weer wel');
     // Modellen: per soort een tabblad
-    await pg.evaluate(() => show('models')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('models')); await pg.rust();
     ok((await pg.$$eval('#s-models-kt-tabs [role=tab]', x => x.map(e => e.textContent))).join() === 'Assistent,Spraak,Zoeken,Voorlezen' || (await pg.$$eval('#s-models-kt-tabs [role=tab]', x => x.length)) === 4, tag + 'Modellen: per soort een tabblad');
     ok(await pg.$$eval('#md-cats .md-cat', x => x.length) === 4 && await pg.isVisible('#md-cat-ai .md-cat') && !(await pg.isVisible('#md-cat-tts .md-cat')), tag + 'Modellen: alleen de soort van het gekozen tabblad');
 
     // ----- Opdracht geven: voorbeelden per onderwerp ingeklapt -----
-    await pg.evaluate(() => { show('aizeggen'); aizRender(); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('aizeggen'); aizRender(); }); await pg.rust();
     const g = await pg.$$eval('#aiz-lijst details.tg-groep', x => x.map(d => d.open));
     ok(g.length > 3 && g[0] && g.slice(1).every(o => !o), tag + 'Opdracht geven: onderwerpen ingeklapt, het eerste open (' + g.length + ')');
-    await pg.click('#aiz-lijst details.tg-groep:nth-child(2) > summary'); await pg.evaluate(() => aizRender()); await pg.waitForTimeout(50);
+    await pg.click('#aiz-lijst details.tg-groep:nth-child(2) > summary'); await pg.evaluate(() => aizRender()); await pg.rust();
     ok(await pg.$eval('#aiz-lijst details.tg-groep:nth-child(2)', d => d.open), tag + 'Opdracht geven: wat je openklapte blijft open');
 
     // ----- Lijsten met gegevens: pagina's van 15 (wens van Rene, 18-12-2026: ook 100 met Meer tonen was te lang) -----
     const meer = async (naam, vul, rij, eigenBalk) => {
       const balk = eigenBalk || rij.split(' ')[0] + ' .ui-pager';
-      await pg.evaluate(vul); await pg.waitForTimeout(150);
+      await pg.evaluate(vul); await pg.rust();
       const n1 = await pg.$$eval(rij, x => x.length);
       ok(n1 === 15 && await pg.isVisible(balk), tag + naam + ': één pagina van 15 rijen met paginanummers (' + n1 + ')');
-      await pg.click(balk + ' [aria-label="Volgende pagina"]'); await pg.waitForTimeout(150);
+      await pg.click(balk + ' [aria-label="Volgende pagina"]'); await pg.rust();
       const n2 = await pg.$$eval(rij, x => x.length);
       ok(n2 === 15 && (await pg.textContent(balk)).includes('16–30') && await pg.evaluate(() => document.activeElement && document.activeElement.getAttribute('aria-current') === 'page'), tag + naam + ': volgende pagina, de focus op het paginanummer (' + n2 + ')');
     };

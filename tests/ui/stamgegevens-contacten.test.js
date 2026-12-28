@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);const T=require('./_stamtabs')(p);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);
   await p.evaluate(()=>{Android._cm.contacts={
     ik:{weergave:'Rene van Es',fields:{voornamen:'Rene',naam:'van Es',telefoon:'010 123 4567'}},
     c1:{weergave:'Anna de Vries',fields:{voornamen:'Anna',naam:'de Vries',telefoon:'06 1234 5678',email:'anna@voorbeeld.nl',adres:'Straat 1',postcode:'3011 AA',plaats:'Rotterdam',land:'Netherlands',geboortedatum:'2015-02-03'}}};});

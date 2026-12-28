@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     const ok = (c, wat) => { if (!c) errs.push('mislukt: ' + wat); };
     const tekst = async s => ((await pg.textContent(s)) || '').replace(/\u00a0/g, ' ');
 
@@ -50,9 +50,9 @@ const { chromium } = require('playwright');
       reeks('Kliniek Vijf', [...x(8, 10000), ...x(3, 12500), ...x(5, 14000)]);
       Android._bank.data = { v: 1, rev: 1, tx, imports: [], rek: { [acc]: { soort: 'prive' } } };
     });
-    await pg.click('#tile-bank'); await pg.waitForTimeout(150); await pg.click('#ts-open');
+    await pg.click('#tile-bank'); await pg.rust(); await pg.click('#ts-open');
     await pg.waitForSelector('#bk-sub', { timeout: 5000 });
-    await pg.selectOption('#bk-periode', 'm3'); await pg.waitForTimeout(100);
+    await pg.selectOption('#bk-periode', 'm3'); await pg.rust();
     const v = await pg.evaluate(() => Object.fromEntries(bkTerugkerend().map(x => [x.naam, x])));
     ok(v['Filmdienst <b>Plus</b>'].bedrag === 1699 && v['Filmdienst <b>Plus</b>'].duurder.sinds === '2026-08-03' && v['Filmdienst <b>Plus</b>'].duurder.van === 1399, 'duurder: nieuw bedrag, sinds wanneer en hoeveel eerst');
     ok(v['Sportschool Oud'] && v['Sportschool Oud'].bedrag === 2400 && !v['Sportschool Oud'].duurder, 'een oude prijsverhoging: wel het bedrag van nu, geen verandering');
@@ -74,7 +74,7 @@ const { chromium } = require('playwright');
     ok(await pg.isVisible('#bk-sp-kort .bk-kpis') && !(await pg.isVisible('#bk-sp-vast')), 'begint op Kort');
     ok((await tekst('#bk-r-vast')).includes('Bij 4 veranderde iets'), 'regel met het aantal');
     await pg.screenshot({ path: __dirname + '/shots/bankzaken-kort-' + scheme + '.png' });
-    await pg.click('#bk-r-vast'); await pg.waitForTimeout(100);
+    await pg.click('#bk-r-vast'); await pg.rust();
     ok(await pg.isVisible('#bk-sp-vast') && await pg.evaluate(() => document.activeElement.id === 'bk-st-vast'), 'naar het tabblad Vaste lasten');
     let t = await tekst('#bk-vast');
     ok(t.includes('Filmdienst <b>Plus</b>') && t.includes('Duurder: van € 13,99 naar € 16,99 (+21%) sinds 3 aug 2026'), 'de regel zegt van en naar: ' + t.slice(0, 200));
@@ -85,52 +85,52 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => document.documentElement.scrollHeight) <= 1266, 'geen lang scherm: ' + await pg.evaluate(() => document.documentElement.scrollHeight));
     await pg.screenshot({ path: __dirname + '/shots/bankzaken-vast-' + scheme + '.png', fullPage: true });
 
-    await pg.selectOption('#bk-vast-soort', 'alles'); await pg.waitForTimeout(100);
+    await pg.selectOption('#bk-vast-soort', 'alles'); await pg.rust();
     ok((await tekst('#bk-vast')).includes('Woonstichting Voorbeeld') && (await tekst('#bk-vast')).includes('jaarlijks') && !(await pg.$('.bk-nieuws')), 'alle vaste lasten');
-    await pg.selectOption('#bk-vast-soort', 'nieuws'); await pg.waitForTimeout(100);
+    await pg.selectOption('#bk-vast-soort', 'nieuws'); await pg.rust();
 
     // Gezien: één, en later weer tonen
-    await pg.click('#bk-vast .bk-nieuws:has-text("Muziekdienst") .mini'); await pg.waitForTimeout(100);
+    await pg.click('#bk-vast .bk-nieuws:has-text("Muziekdienst") .mini'); await pg.rust();
     ok(!(await tekst('#bk-vast')).includes('Muziekdienst') && await pg.evaluate(() => Android._bank.data.vastGezien.length === 1), 'gezien: weg uit de lijst en bewaard');
     ok(await pg.isVisible('#bk-sp-vast'), 'blijft op het tabblad');
-    await pg.click('#bk-vast button:has-text("Alles gezien")'); await pg.waitForTimeout(100);
+    await pg.click('#bk-vast button:has-text("Alles gezien")'); await pg.rust();
     ok((await tekst('#bk-vast')).includes('Niets duurder geworden') && !(await pg.$('#bk-r-vast')), 'alles gezien: niets meer te melden');
-    await pg.click('#bk-vast button:has-text("Toon weer")'); await pg.waitForTimeout(100);
+    await pg.click('#bk-vast button:has-text("Toon weer")'); await pg.rust();
     ok(await pg.$$eval('#bk-vast .bk-nieuws', l => l.length) === 4, 'weer tonen');
 
     // Instellen: de uitklapper en de focus blijven staan
-    await pg.click('#bk-vast summary'); await pg.focus('#bk-vast-dagen'); await pg.selectOption('#bk-vast-dagen', '14'); await pg.waitForTimeout(100);
+    await pg.click('#bk-vast summary'); await pg.focus('#bk-vast-dagen'); await pg.selectOption('#bk-vast-dagen', '14'); await pg.rust();
     ok(await pg.evaluate(() => Android._bank.data.vastInst.dagen === 14 && document.querySelector('#bk-vast details').open && document.activeElement.id === 'bk-vast-dagen'), 'dagen bewaard, uitklapper en focus blijven');
     t = await tekst('#bk-vast');
     ok(!t.includes('rond 18 nov') && t.includes('Domeinhuis') && t.includes('Waterbedrijf'), '14 dagen: alleen wat dan al komt');
-    await pg.selectOption('#bk-vast-pct', '10'); await pg.waitForTimeout(100);
+    await pg.selectOption('#bk-vast-pct', '10'); await pg.rust();
     ok(await pg.evaluate(() => Android._bank.data.vastInst.pct === 10 && Android._bank.data.vastInst.dagen === 14), 'percentage bewaard');
 
     // Een naam aantikken: alle boekingen daarvan, over alle afschriften; daarna de periode terug
-    await pg.click('#bk-vast .bk-nieuws:has-text("Filmdienst") .bk-tx'); await pg.waitForTimeout(100);
+    await pg.click('#bk-vast .bk-nieuws:has-text("Filmdienst") .bk-tx'); await pg.rust();
     ok(await pg.evaluate(() => bk.tab === 'boekingen' && $('#bk-periode').value === 'alles') && (await tekst('#bk-lijst-telling')).startsWith('24 boekingen'), 'alle 24 boekingen: ' + await tekst('#bk-lijst-telling'));
     ok((await tekst('#bk-alleen')).includes('Filmdienst <b>Plus</b>') && await pg.$('#bk-alleen b') === null, 'boven de lijst staat van wie');
-    await pg.click('#bk-alleen button'); await pg.waitForTimeout(100);
+    await pg.click('#bk-alleen button'); await pg.rust();
     ok(await pg.evaluate(() => $('#bk-periode').value === 'm3' && $('#bk-alleen').hidden) && !(await tekst('#bk-lijst-telling')).startsWith('24 '), 'toon weer alles: de periode van daarvoor terug');
-    await pg.click('#bk-tab-overzicht'); await pg.waitForTimeout(100);
+    await pg.click('#bk-tab-overzicht'); await pg.rust();
     ok(await pg.isVisible('#bk-sp-vast'), 'terug op het overzicht: nog op Vaste lasten');
 
     // Uitgaven: per naam (verschillende winkels van één keten samen) en grootste, in pagina's
-    await pg.click('#bk-st-uitgaven'); await pg.selectOption('#bk-periode', 'alles'); await pg.waitForTimeout(100);
+    await pg.click('#bk-st-uitgaven'); await pg.selectOption('#bk-periode', 'alles'); await pg.rust();
     ok((await tekst('#bk-sp-uitgaven')).includes('Boodschappen'), 'per categorie');
-    await pg.selectOption('#bk-uit-soort', 'naam'); await pg.waitForTimeout(100);
+    await pg.selectOption('#bk-uit-soort', 'naam'); await pg.rust();
     ok(await pg.$$eval('#bk-sp-uitgaven .bk-tx', l => l.length) === 15 && await pg.isVisible('#bk-sp-uitgaven .ui-pager'), 'per naam in pagina\'s');
-    await pg.click('#bk-sp-uitgaven .ui-pager [data-p="1"]'); await pg.waitForTimeout(100);
+    await pg.click('#bk-sp-uitgaven .ui-pager [data-p="1"]'); await pg.rust();
     ok(await pg.isVisible('#bk-sp-uitgaven') && await pg.$$eval('#bk-sp-uitgaven .bk-tx', l => l.length > 3 && l.length <= 15), 'tweede pagina, zelfde tabblad');
-    await pg.click('#bk-sp-uitgaven .ui-pager [data-p="0"]'); await pg.click('#bk-sp-uitgaven .bk-tx:has-text("ALBERT HEIJN")'); await pg.waitForTimeout(100);
+    await pg.click('#bk-sp-uitgaven .ui-pager [data-p="0"]'); await pg.click('#bk-sp-uitgaven .bk-tx:has-text("ALBERT HEIJN")'); await pg.rust();
     ok((await tekst('#bk-lijst-telling')).startsWith('24 boekingen'), 'alle winkels van de keten samen');
-    await pg.click('#bk-tab-overzicht'); await pg.selectOption('#bk-uit-soort', 'groot'); await pg.waitForTimeout(100);
+    await pg.click('#bk-tab-overzicht'); await pg.selectOption('#bk-uit-soort', 'groot'); await pg.rust();
     ok((await tekst('#bk-sp-uitgaven .bk-tx')).includes('Woonstichting'), 'grootste uitgave bovenaan');
-    await pg.click('#bk-st-verloop'); await pg.waitForTimeout(100);
+    await pg.click('#bk-st-verloop'); await pg.rust();
     ok((await tekst('#bk-sp-verloop')).includes('Per maand') && (await tekst('#bk-sp-verloop')).includes('zaterdag'), 'verloop');
 
     // Een periode zonder boekingen: vaste lasten blijven te zien
-    await pg.selectOption('#bk-periode', 'eigen'); await pg.fill('#bk-van', '2020-01-01'); await pg.fill('#bk-tot', '2020-02-01'); await pg.waitForTimeout(100);
+    await pg.selectOption('#bk-periode', 'eigen'); await pg.fill('#bk-van', '2020-01-01'); await pg.fill('#bk-tot', '2020-02-01'); await pg.rust();
     ok((await tekst('#bk-sp-kort')).includes('Geen boekingen in deze periode') && (await tekst('#bk-sp-vast')).includes('Filmdienst'), 'lege periode');
 
     // Een oud afschrift: niet stellig zeggen dat er niets veranderde. Opslaan lukt niet: de regel blijft staan
@@ -139,17 +139,17 @@ const { chromium } = require('playwright');
     ok(oud.includes('Importeer een nieuwer afschrift') && !oud.includes('Niets duurder'), 'oud afschrift: ' + oud.slice(0, 200));
     const mis = await pg.evaluate(() => { const f = Android.bankSave, n = () => document.querySelectorAll('#bk-vast .bk-nieuws').length, voor = n(); Android.bankSave = () => 'Bewaren lukt niet'; bkVastZie(); const na = n(); Android.bankSave = f; return [voor, na]; });
     ok(mis[0] > 0 && mis[0] === mis[1], 'bewaren mislukt: niets verdwijnt: ' + mis);
-    await pg.focus('#bk-vast .bk-nieuws .mini'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(100);
+    await pg.focus('#bk-vast .bk-nieuws .mini'); await pg.keyboard.press('Enter'); await pg.rust();
     ok(await pg.evaluate(() => document.activeElement.id) === 'bk-vast-soort', 'na Gezien blijft de focus op het tabblad');
 
     // Budgetten: de drie die het verst op zijn bij Kort, alle bij Uitgaven
     await pg.evaluate(() => { bk.store.budget = { Wonen: 100000, Boodschappen: 5000, Abonnementen: 9000, Zorg: 5000, Kleding: 5000 }; bk.sub = 'kort'; bkRender(); });
     ok(await pg.$$eval('#bk-sp-kort .bk-bar', l => l.length === 3 && l[0].textContent.includes('Wonen')), 'drie budgetten, het verst op eerst');
-    await pg.click('#bk-budget-alle'); await pg.waitForTimeout(100);
+    await pg.click('#bk-budget-alle'); await pg.rust();
     ok(await pg.isVisible('#bk-sp-uitgaven') && await pg.$$eval('#bk-sp-uitgaven .bk-bar', l => l.length) === 5, 'alle budgetten bij Uitgaven');
 
     // Weg uit Bankzaken: niets meer in beeld of in het geheugen; terug begint bij Kort
-    await pg.evaluate(() => { bkAlleenZet('prive|x', 'Geheime naam', true); goBack(); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { bkAlleenZet('prive|x', 'Geheime naam', true); goBack(); }); await pg.rust();
     ok(await pg.evaluate(() => current !== 'bank' && bk.store === null && bk.alleen === null && $('#bk-overzicht').innerHTML === '' && $('#bk-alleen').innerHTML === ''), 'alles weg na verlaten');
     console.log(scheme, 'errors', errs);
     await pg.close();

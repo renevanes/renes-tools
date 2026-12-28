@@ -2,7 +2,6 @@
 // nog niet het begin van deze app is. Licht, donker en in het Engels.
 const { chromium } = require('playwright');
 const path = require('path');
-const W = +process.env.UI_WACHT || 1;
 
 (async () => {
   const b = await chromium.launch();
@@ -16,10 +15,10 @@ const W = +process.env.UI_WACHT || 1;
     pg.on('pageerror', e => errs.push((solo || scheme) + ': ' + e.message));
     if (solo) await pg.addInitScript(tool => { window.__testSolo = tool; }, solo);
     await pg.goto(url);
-    await pg.waitForTimeout(280 * W);
+    await pg.rust();
     return { ctx, pg };
   };
-  const klik = async (pg, sel) => { await pg.click(sel); await pg.waitForTimeout(80 * W); };
+  const klik = async (pg, sel) => { await pg.click(sel); await pg.rust(); };
 
   for (const scheme of ['light', 'dark']) {
     const { ctx, pg } = await open(scheme);
@@ -170,7 +169,7 @@ const W = +process.env.UI_WACHT || 1;
   {
     const { ctx, pg } = await open('light');
     await pg.evaluate(() => { show('carset'); rgSave({ lang: 'en' }); });
-    await pg.waitForTimeout(200 * W);
+    await pg.rust();
     ok(await pg.evaluate(() => current === 'carset' && document.querySelector('#s-carset .nav-home').getAttribute('aria-label') === 'Start'), 'Engels: de knop heet Start');
     await ctx.close();
   }
@@ -200,7 +199,7 @@ const W = +process.env.UI_WACHT || 1;
     await klik(pg, '#s-facstuk .nav-home');
     ok(await pg.evaluate(() => current === 'facturen'), 'losse app: Hoofdscherm gaat naar Facturen');
     await pg.evaluate(() => { show('facstuk'); rgSave({ lang: 'en' }); });
-    await pg.waitForTimeout(200 * W);
+    await pg.rust();
     ok(await pg.evaluate(() => current === 'facstuk' && document.querySelector('#s-facstuk .nav-home').getAttribute('aria-label') === 'Main screen'), 'Engels, losse app: Main screen');
     await ctx.close();
   }
@@ -228,7 +227,7 @@ const W = +process.env.UI_WACHT || 1;
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push('skin ' + scheme + ': ' + e.message));
     await pg.goto(skin);
-    await pg.waitForTimeout(400 * W);
+    await pg.rust();
     const pijl = 'M15 18l-6-6 6-6';
     const koppen = await pg.evaluate(() => ['#look h2 .ib', '#pick h2 .ib', '#wpick h2 .ib'].map(s => {
       const b = document.querySelector(s), p = b && b.querySelector('svg path');

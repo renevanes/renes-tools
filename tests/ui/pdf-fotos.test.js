@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   await p.evaluate(()=>{store.set('pdfKluisVanzelf',false);openTool('pdf');});await p.waitForFunction(()=>current==='pdf');
   await p.click('#pdf-t-foto');await p.waitForFunction(()=>current==='pdffoto');
   assert.equal(await p.textContent('#s-pdffoto h1'),"Foto's uit PDF");

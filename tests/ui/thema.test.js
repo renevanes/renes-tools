@@ -22,13 +22,13 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
   // 1. Licht schema in de browser: Systeem volgt, Donker wordt donker
   {
     const { ctx, pg } = await page('light');
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     ok(await bg(pg) === LIGHT && !(await pg.evaluate(() => uiDark())), 'Systeem in een lichte browser: licht');
-    await pg.evaluate(() => show('setlook')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => show('setlook')); await pg.rust();
     ok(await pg.evaluate(() => $('#st-theme').options.length === 5 && $('#st-theme').value === 'system'), 'keuzelijst met vijf thema\'s, standaard Systeem');
     ok(/Nu: licht, zoals je telefoon/.test(await pg.textContent('#st-th-now')), 'status: ' + await pg.textContent('#st-th-now'));
     await pg.evaluate(() => { window._tc = 0; addEventListener('themechange', () => window._tc++); });
-    await pg.selectOption('#st-theme', 'dark'); await pg.waitForTimeout(150);
+    await pg.selectOption('#st-theme', 'dark'); await pg.rust();
     ok(await bg(pg) === DARK, 'Donker: donkere achtergrond (' + await bg(pg) + ')');
     const s = await pg.evaluate(() => ({ dark: uiDark(), ev: window._tc, bars: Android._bars, cfg: JSON.parse(Android._themeCfg || '{}'), now: JSON.parse(localStorage.getItem('rt.themeNow')), attr: document.documentElement.dataset.thema,
       tile: (() => { show('home'); const i = document.querySelector('.tile .ic'); const c = i ? getComputedStyle(i).color : ''; show('setlook'); return c; })() }));
@@ -38,7 +38,7 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
     ok(!/rgb\(24, 93, 82\)/.test(s.tile), 'ook de andere donkere regels (pictogram op een tegel: ' + s.tile + ')');
     ok(await pg.evaluate(() => getComputedStyle(document.querySelector('#st-th-dark')).colorScheme) === 'dark', 'tijdkiezers in donker');
     // Zwart (AMOLED)
-    await pg.click('#st-amoled'); await pg.waitForTimeout(100);
+    await pg.click('#st-amoled'); await pg.rust();
     ok(await bg(pg) === '#000000' && await pg.evaluate(() => thCfg().amoled), 'Zwart (AMOLED): zwarte achtergrond');
     { const [b0, c0, h0, ink, mu] = await roles(pg), ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
       ok(lum(h0) > lum(c0) && lum(c0) > lum(b0), 'Zwart (AMOLED): --hi (' + h0 + ') lichter dan --card (' + c0 + '), lichter dan --bg');
@@ -46,23 +46,23 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
     // Met kleuren uit je achtergrond: ook die volgen het thema
     await pg.evaluate(() => { const t = [0, 10, 50, 100, 200, 400, 500, 600, 700, 800, 900, 1000], pal = () => Object.fromEntries(t.map(x => { const v = Math.round(255 - x * .255).toString(16).padStart(2, '0'); return [x, '#' + v + v + v]; }));
       Android._theme = { accent1: pal(), accent2: pal(), neutral1: pal(), neutral2: pal() }; store.set('dynColor', true); applyTheme(); });
-    await pg.click('#st-amoled'); await pg.waitForTimeout(100);
+    await pg.click('#st-amoled'); await pg.rust();
     const dyn = await bg(pg);
     ok(dyn !== DARK && dyn !== LIGHT && parseInt(dyn.slice(1, 3), 16) < 0x60, 'kleuren uit je achtergrond, donker (' + dyn + ')');
-    await pg.selectOption('#st-theme', 'light'); await pg.waitForTimeout(100);
+    await pg.selectOption('#st-theme', 'light'); await pg.rust();
     ok(parseInt((await bg(pg)).slice(1, 3), 16) > 0xA0, 'kleuren uit je achtergrond, licht (' + await bg(pg) + ')');
     await pg.evaluate(() => { store.set('dynColor', false); applyTheme(); });
     // Snel wisselen in de kop van Instellingen, met Ongedaan maken
-    await pg.evaluate(() => show('settings')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => show('settings')); await pg.rust();
     ok(await pg.getAttribute('#st-th-quick', 'aria-label') === 'Donker thema', 'snelle knop: "Donker thema"');
-    await pg.click('#st-th-quick'); await pg.waitForTimeout(100);
+    await pg.click('#st-th-quick'); await pg.rust();
     ok(await bg(pg) === DARK && await pg.evaluate(() => thCfg().mode) === 'dark' && await pg.getAttribute('#st-th-quick', 'aria-label') === 'Licht thema', 'snelle knop: donker');
     ok(/Thema: (donker|licht)/.test(await pg.textContent('#st-sum-look')), 'samenvatting bij Weergave: ' + await pg.textContent('#st-sum-look'));
-    await pg.click('#undo-b'); await pg.waitForTimeout(100);
+    await pg.click('#undo-b'); await pg.rust();
     ok(await bg(pg) === LIGHT && await pg.evaluate(() => thCfg().mode) === 'light', 'Ongedaan maken: weer licht');
     // Bewaren: na opnieuw laden nog steeds zo (en meteen, via de laatst berekende stand)
     await pg.evaluate(() => thSetMode('dark'));
-    await pg.reload(); await pg.waitForTimeout(300);
+    await pg.reload(); await pg.rust();
     ok(await bg(pg) === DARK && await pg.evaluate(() => thCfg().mode) === 'dark', 'na opnieuw openen nog donker');
     await ctx.close();
   }
@@ -70,13 +70,13 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
   // 2. Donker schema in de browser: Licht wordt licht, Systeem volgt (ook als de telefoon wisselt)
   {
     const { ctx, pg } = await page('dark');
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     ok(await bg(pg) === DARK, 'Systeem in een donkere browser: donker');
-    await pg.evaluate(() => thSetMode('light')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => thSetMode('light')); await pg.rust();
     ok(await bg(pg) === LIGHT && !(await pg.evaluate(() => uiDark())) && (await pg.evaluate(() => Android._bars))[2] === true, 'Licht in een donkere browser: licht, donkere knoppen in de balk');
-    await pg.evaluate(() => thSetMode('system')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => thSetMode('system')); await pg.rust();
     ok(await bg(pg) === DARK, 'terug naar Systeem: weer donker');
-    await pg.emulateMedia({ colorScheme: 'light' }); await pg.waitForTimeout(150);
+    await pg.emulateMedia({ colorScheme: 'light' }); await pg.rust();
     // De wissel van de telefoon komt als 'change' van matchMedia: onder belasting soms later dan 150 ms
     await pg.waitForFunction(L => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toUpperCase() === L && (Android._bars || [])[0] === L, LIGHT, { timeout: 5000 }).catch(() => {});
     ok(await bg(pg) === LIGHT && !(await pg.evaluate(() => uiDark())) && (await pg.evaluate(() => Android._bars))[0] === LIGHT, 'telefoon wordt licht: de app (en de balken) ook');
@@ -87,9 +87,9 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
   {
     const { ctx, pg } = await page('light');
     await pg.clock.install({ time: new Date('2026-11-03T19:57:30+01:00') });
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     await pg.evaluate(() => { show('setlook'); window._anim = []; addEventListener('themechange', () => window._anim.push(document.documentElement.classList.contains('th-anim'))); });
-    await pg.selectOption('#st-theme', 'time'); await pg.waitForTimeout(100);
+    await pg.selectOption('#st-theme', 'time'); await pg.rust();
     ok(await pg.isVisible('#st-th-dark') && await pg.isVisible('#st-th-light') && !(await pg.isVisible('#st-th-off')), 'op tijd: donker vanaf en licht vanaf zichtbaar');
     ok(await pg.inputValue('#st-th-dark') === '20:00' && await pg.inputValue('#st-th-light') === '07:00', 'standaard 20:00 en 07:00');
     ok(await bg(pg) === LIGHT && /Nu: licht · wordt donker om 20:00/.test(await pg.textContent('#st-th-now')), 'om 19:57: ' + await pg.textContent('#st-th-now'));
@@ -97,20 +97,20 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
     const tn = () => pg.evaluate(() => JSON.parse(localStorage.getItem('rt.themeNow')));
     ok((await tn()).dark === false && (await tn()).until === new Date('2026-11-03T20:00:00+01:00').getTime(), 'onthouden stand: licht tot 20:00');
     await pg.evaluate(() => { window._ts = 0; const o = Android.themeSet.bind(Android); Android.themeSet = j => { window._ts++; o(j); }; });
-    await pg.clock.runFor(3 * 60000); await pg.waitForTimeout(100);
+    await pg.clock.runFor(3 * 60000); await pg.rust();
     ok(await pg.evaluate(() => window._ts) === 1, 'bij de wissel krijgt Java het opnieuw (achtergrond en afdeklaag van het app-slot)');
     ok((await tn()).dark === true && (await tn()).until === new Date('2026-11-04T07:00:00+01:00').getTime(), 'onthouden stand bijgewerkt: donker tot morgen 07:00');
     ok(await pg.evaluate(() => setGet(setEntry('weergave.donker'))) === 'aan', 'register: "Donker thema" staat aan zolang de app automatisch donker is');
     ok(await bg(pg) === DARK && /Nu: donker · wordt licht morgen om 07:00/.test(await pg.textContent('#st-th-now')), 'om 20:00 vanzelf donker: ' + await pg.textContent('#st-th-now'));
     ok((await pg.evaluate(() => window._anim)).slice(-1)[0] === true, 'met een korte overgang');
-    await pg.fill('#st-th-dark', '21:30'); await pg.dispatchEvent('#st-th-dark', 'change'); await pg.waitForTimeout(100);
+    await pg.fill('#st-th-dark', '21:30'); await pg.dispatchEvent('#st-th-dark', 'change'); await pg.rust();
     ok(await bg(pg) === LIGHT && await pg.evaluate(() => thCfg().dark) === '21:30', 'donker vanaf 21:30: om 20:00 weer licht');
     ok((await tn()).dark === false && (await tn()).until === new Date('2026-11-03T21:30:00+01:00').getTime(), 'na een andere tijd: onthouden stand licht tot 21:30 (niet verouderd)');
     // De korte overgang hierboven doorloopt iedere timer. Grote sprongen controleren de eindstand,
     // zonder ook iedere kloktik van de andere app-onderdelen urenlang af te spelen.
-    await pg.clock.fastForward(100 * 60000); await pg.waitForTimeout(100);
+    await pg.clock.fastForward(100 * 60000); await pg.rust();
     ok(await bg(pg) === DARK, 'om 21:40 donker');
-    await pg.clock.fastForward(10 * 3600000); await pg.waitForTimeout(100);
+    await pg.clock.fastForward(10 * 3600000); await pg.rust();
     ok(await bg(pg) === LIGHT, 'de volgende ochtend om 07:40 weer licht (over middernacht)');
     // Minder beweging: geen overgang
     await pg.emulateMedia({ reducedMotion: 'reduce' });
@@ -125,21 +125,21 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
   {
     const { ctx, pg } = await page('light');
     await pg.clock.install({ time: new Date('2026-11-03T16:50:00+01:00') });
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     await pg.evaluate(() => show('setlook'));
-    await pg.selectOption('#st-theme', 'sun'); await pg.waitForTimeout(100);
+    await pg.selectOption('#st-theme', 'sun'); await pg.rust();
     ok(await pg.isVisible('#st-th-off') && await pg.isVisible('#st-th-loc') && !(await pg.isVisible('#st-th-dark')), 'zon: verschuiving en plaats zichtbaar');
     ok(/in Rotterdam \(je locatie is niet bekend\)/.test(await pg.textContent('#st-th-sunnote')) && /zonder internet/.test(await pg.textContent('#st-th-sunnote')), 'zonder locatie: Rotterdam (' + await pg.textContent('#st-th-sunnote') + ')');
     ok(await bg(pg) === LIGHT && /wordt donker om 17:1\d/.test(await pg.textContent('#st-th-now')), '16:50: ' + await pg.textContent('#st-th-now'));
     const sch = JSON.parse(await pg.evaluate(() => Android._themeCfg));
     const nu = await pg.evaluate(() => Date.now()); // dezelfde gesimuleerde klok als het rooster
     ok(sch.mode === 'sun' && sch.sched.length >= 60 && sch.end > nu + 30 * 864e5 && sch.win.length === 2, 'Java krijgt een rooster voor ruim vier weken');
-    await pg.selectOption('#st-th-off', '-30'); await pg.waitForTimeout(100);
+    await pg.selectOption('#st-th-off', '-30'); await pg.rust();
     ok(await bg(pg) === DARK, 'half uur eerder donker: om 16:50 al donker');
-    await pg.selectOption('#st-th-loc', 'groningen'); await pg.waitForTimeout(100);
+    await pg.selectOption('#st-th-loc', 'groningen'); await pg.rust();
     ok(/in Groningen/.test(await pg.textContent('#st-th-sunnote')), 'vaste plaats: Groningen');
     await pg.evaluate(() => { Android._themeLoc = '69.65,18.96'; thLocC = null; }); // Tromsø, november: korte dagen
-    await pg.selectOption('#st-th-loc', 'auto'); await pg.waitForTimeout(100);
+    await pg.selectOption('#st-th-loc', 'auto'); await pg.rust();
     ok(/op je laatst bekende locatie/.test(await pg.textContent('#st-th-sunnote')), 'met locatie: ' + await pg.textContent('#st-th-sunnote'));
     await ctx.close();
   }
@@ -147,7 +147,7 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
   // 5. Register: de assistent kan het thema aanpassen
   {
     const { ctx, pg } = await page('light');
-    await pg.goto(url); await pg.waitForTimeout(300);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => {
       const out = {};
       setEntry('weergave.donker').set('aan'); out.donker = [setGet(setEntry('weergave.donker')), setGet(setEntry('weergave.thema')), uiDark()];
@@ -202,7 +202,7 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
         Object.defineProperty(window, 'Android', { configurable: true, get: () => document.scripts.length <= 2 ? stub : undefined,
           set: v => Object.defineProperty(window, 'Android', { value: v, writable: true, configurable: true }) });
       }, [now, java]);
-      await pg.goto(url); await pg.waitForTimeout(300);
+      await pg.goto(url); await pg.rust();
       const pre = await pg.evaluate(() => window.thPre);
       await ctx.close();
       return pre;
@@ -217,7 +217,7 @@ const LIGHT = '#F4F5F6', DARK = '#111619';
   // 6. Telefoon-skin: "Zoals Tools" volgt het thema van de app (Android.isNight), ook als dat vanzelf wisselt
   {
     const { ctx, pg } = await page('light');
-    await pg.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await pg.rust();
     ok(!(await pg.evaluate(() => document.documentElement.classList.contains('dark'))), 'skin: licht zoals Tools');
     await pg.evaluate(() => { Android.isNight = () => true; tickClock(); });
     ok(await pg.evaluate(() => document.documentElement.classList.contains('dark')), 'skin: Tools wordt donker, de skin bij de volgende kloktik ook');

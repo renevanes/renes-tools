@@ -12,7 +12,7 @@ const path = require('path');
   const pg = await ctx.newPage();
   pg.on('pageerror', e => errs.push(e.message));
   pg.on('dialog', d => d.dismiss().catch(() => { }));
-  await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+  await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.rust();
 
   // 1. Een datum als tekst (zoals Android hem bewaart) in elke notatie
   {
@@ -37,7 +37,7 @@ const path = require('path');
   // 2. Contacten: de verjaardag volgt de keuze, ook in de wijzigingen
   {
     await pg.evaluate(() => { Android._ct.perm = true; rgSave({ date: 'dmon' }); ctOpen('k1', 1); });
-    await pg.waitForTimeout(150);
+    await pg.rust();
     const dd = await pg.evaluate(() => [...document.querySelectorAll('#ctd-fields dt')].map(d => [d.textContent, d.nextElementSibling.textContent]));
     const v = (dd.find(x => x[0] === 'Verjaardag') || [])[1] || '';
     ok(/^2 mrt 1956 \(\d+ jaar\)$/.test(v), 'contact: verjaardag als 2 mrt 1956 met leeftijd: ' + v);
@@ -46,7 +46,7 @@ const path = require('path');
     const v2 = await pg.evaluate(() => [...document.querySelectorAll('#ctd-fields dt')].find(d => d.textContent === 'Verjaardag').nextElementSibling.textContent);
     ok(/^1956-03-02 \(/.test(v2), 'contact: andere notatie, andere weergave: ' + v2);
     await pg.evaluate(() => { cvOpen(2); });
-    await pg.waitForTimeout(100);
+    await pg.rust();
     ok(await pg.evaluate(() => { const x = $('#cvd-list').textContent; return x.includes('--03-02') && x.includes('1956-03-02'); }), 'versie van de contacten: verjaardag zonder jaar als --03-02 (ISO)');
     await pg.evaluate(() => rgSave({ date: 'dmy' }));
   }
@@ -98,7 +98,7 @@ const path = require('path');
       ['24u', /(^|[^:\w])(1[3-9]|2[0-3]):[0-5]\d(?!:)/], ['komma', /\d,\d/], ['km', /\d\s?km\b/], ['°C', /°C/], ['€', /€/]];
     const fout = [];
     for (const id of ids) {
-      await pg.evaluate(id => { try { show(id); } catch (e) { } }, id); await pg.waitForTimeout(60);
+      await pg.evaluate(id => { try { show(id); } catch (e) { } }, id); await pg.rust();
       const txt = await pg.evaluate(id => { const s = document.getElementById('s-' + id); return s && current === id ? s.innerText : ''; }, id); // alleen wat echt open staat
       for (const line of txt.split('\n')) for (const [n, re] of RE) {
         if (!re.test(line) || (MAG[id] || []).includes(n) || (n === 'dmon' && DAG.test(line))) continue;

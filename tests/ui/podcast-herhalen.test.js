@@ -9,16 +9,16 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
 
     await pg.evaluate(() => { const A = Android._pc; A.subs = [Object.assign({ fresh: 2 }, A.top[0])]; show('podcasts'); });
-    await pg.waitForTimeout(250);
+    await pg.rust();
     await pg.evaluate(() => { const r = pcNew[0]; pcPlayEp(r.ep, r.pod); Android.podResume(); pcPoll(false); plOpen(); });
-    await pg.waitForTimeout(300);
-    const kies = async (tekst) => { await pg.click('#pl-herhaal'); await pg.waitForTimeout(120); await pg.click('#sheet-acts button:has-text("' + tekst + '")'); await pg.waitForTimeout(150); };
+    await pg.rust();
+    const kies = async (tekst) => { await pg.click('#pl-herhaal'); await pg.rust(); await pg.click('#sheet-acts button:has-text("' + tekst + '")'); await pg.rust(); };
     ok(await pg.isVisible('#pl-herhaal'), 'knop Herhalen in de rij onder de knoppen');
     ok(await pg.getAttribute('#pl-herhaal', 'aria-pressed') === 'false', 'staat uit');
-    await pg.click('#pl-herhaal'); await pg.waitForTimeout(150);
+    await pg.click('#pl-herhaal'); await pg.rust();
     ok(await pg.evaluate(() => $('#sheet').classList.contains('on') && document.querySelectorAll('#sheet-acts button').length === 7), 'tik = keuzemenu met zes manieren en Niet herhalen');
     await pg.evaluate(() => closeSheet());
     await kies('Deze aflevering, steeds');
@@ -30,11 +30,11 @@ const { chromium } = require('playwright');
     // Aflevering af: begint opnieuw; met "einde van deze aflevering" gaat de slaaptimer voor
     await pg.evaluate(() => { Android._pcAf(); pcPoll(true); });
     ok(await pg.evaluate(() => Android._pc.st.status === 'playing' && Android._pc.st.pos === 0), 'af: dezelfde aflevering begint opnieuw');
-    await pg.evaluate(() => { Android.podSleep(-1); pcPoll(true); plRender(true); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { Android.podSleep(-1); pcPoll(true); plRender(true); }); await pg.rust();
     ok(!/begint daarna opnieuw/.test(await pg.textContent('#pl-queue')), 'einde van deze aflevering: Hierna zegt niet dat hij opnieuw begint');
     await pg.evaluate(() => { Android._pcAf(); pcPoll(true); });
     ok(await pg.evaluate(() => Android._pc.st.status !== 'playing'), 'einde van deze aflevering: stopt, ook met Herhalen');
-    await pg.evaluate(() => { const st = Android._pc.st; Android.podPlay(JSON.stringify({ ep: st.ep, pod: st.pod })); pcPoll(true); if (!plIsOpen) plOpen(); plRender(true); }); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { const st = Android._pc.st; Android.podPlay(JSON.stringify({ ep: st.ep, pod: st.pod })); pcPoll(true); if (!plIsOpen) plOpen(); plRender(true); }); await pg.rust();
 
     // Nog 2 keer: twee keer opnieuw, daarna gewoon verder
     await kies('Deze aflevering, nog 2 keer');
@@ -72,54 +72,54 @@ const { chromium } = require('playwright');
     ok(await pg.evaluate(() => !plHerBij(plModel())), 'na Stop: uit');
 
     // Al vóór het afspelen: een klaargezette aflevering (de knop staat er, het geldt zodra hij speelt)
-    await pg.evaluate(() => { const r = pcNew.find(x => x.ep.key !== Android._pc.st.ep.key); window._vb = r; plVoorbeeld(r.ep, r.pod); }); await pg.waitForTimeout(250);
+    await pg.evaluate(() => { const r = pcNew.find(x => x.ep.key !== Android._pc.st.ep.key); window._vb = r; plVoorbeeld(r.ep, r.pod); }); await pg.rust();
     ok(await pg.isVisible('#pl-herhaal'), 'klaargezet: knop Herhalen staat er al');
     await kies('Deze aflevering, steeds');
     ok(await pg.evaluate(() => Android._pc.her && Android._pc.her.key === window._vb.ep.key && !Android._pcHerBij(Android._pc.st.ep.key)), 'klaargezet: hoort bij de klaargezette, niet bij wat er speelt');
     ok(await pg.getAttribute('#pl-herhaal', 'aria-pressed') === 'true', 'klaargezet: knop toont aan');
-    await pg.evaluate(() => { plVbSpeel(); pcPoll(true); }); await pg.waitForTimeout(300);
+    await pg.evaluate(() => { plVbSpeel(); pcPoll(true); }); await pg.rust();
     ok(await pg.evaluate(() => Android._pc.st.ep.key === window._vb.ep.key && plHerBij(plModel())), 'afgespeeld: Herhalen staat aan');
 
     // Slaaptimer: Aflevering herhalen tot de timer afloopt
     await pg.evaluate(() => { Android.podHerhaalZet(JSON.stringify({ wijze: '' })); pcPoll(true); });
-    await pg.evaluate(() => sleepOpen('pod')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => sleepOpen('pod')); await pg.rust();
     ok(await pg.isVisible('#sl-her-rij'), 'slaaptimer: keuze Aflevering herhalen');
-    await pg.click('#sl-her'); await pg.waitForTimeout(100);
+    await pg.click('#sl-her'); await pg.rust();
     ok(await pg.evaluate(() => Android._pc.st.sleepHerhaal === true), 'slaaptimer: herhalen aangezet');
-    await pg.evaluate(() => sleepKies(30)); await pg.waitForTimeout(300);
+    await pg.evaluate(() => sleepKies(30)); await pg.rust();
     ok(await pg.evaluate(() => Android._pc.st.sleepHerhaal === true && Android._pc.st.sleepAt > 0), 'timer gestart: herhalen blijft aan');
-    await pg.evaluate(() => { pcPoll(true); if (!plIsOpen) plOpen(); plRender(); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { pcPoll(true); if (!plIsOpen) plOpen(); plRender(); }); await pg.rust();
     ok(/tot de slaaptimer afloopt/.test(await pg.textContent('#pl-queue')), 'Hierna: opnieuw tot de slaaptimer afloopt');
-    await pg.evaluate(() => sleepOpen('pod')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => sleepOpen('pod')); await pg.rust();
     ok(await pg.evaluate(() => $('#sl-her').checked), 'venster toont de stand');
-    await pg.evaluate(() => sleepOff()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => sleepOff()); await pg.rust();
     ok(await pg.evaluate(() => !Android._pc.st.sleepHerhaal), 'timer uit: herhalen ook uit');
 
     // Aangezet maar geen timer gestart: bij sluiten weer uit
-    await pg.evaluate(() => sleepOpen('pod')); await pg.waitForTimeout(100);
-    await pg.click('#sl-her'); await pg.waitForTimeout(100);
-    await pg.evaluate(() => sleepClose()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => sleepOpen('pod')); await pg.rust();
+    await pg.click('#sl-her'); await pg.rust();
+    await pg.evaluate(() => sleepClose()); await pg.rust();
     ok(await pg.evaluate(() => !Android._pc.st.sleepHerhaal), 'gesloten zonder timer: herhalen uit');
 
     // Einde van deze aflevering: geen herhalen
-    await pg.evaluate(() => { Android.podSleep(-1); pcPoll(true); sleepOpen('pod'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { Android.podSleep(-1); pcPoll(true); sleepOpen('pod'); }); await pg.rust();
     ok(!(await pg.isVisible('#sl-her-rij')), 'einde van de aflevering: geen keuze herhalen');
     await pg.evaluate(() => sleepOff());
 
 
     // Losgelaten (melding weggeveegd): de speler blijft staan, en Herhalen kan al vóór Afspelen
-    await pg.evaluate(() => { if (!plIsOpen) plOpen(); Android._pcLos(); pcPoll(true); plRender(); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { if (!plIsOpen) plOpen(); Android._pcLos(); pcPoll(true); plRender(); }); await pg.rust();
     ok(await pg.isVisible('#pl-herhaal'), 'losgelaten: knop Herhalen staat er');
     await kies('Deze aflevering, nog 1 keer');
     ok(await pg.evaluate(() => plHerBij(plModel())), 'losgelaten: Herhalen aan');
-    await pg.evaluate(() => { Android.podResume(); pcPoll(true); plRender(); }); await pg.waitForTimeout(250);
+    await pg.evaluate(() => { Android.podResume(); pcPoll(true); plRender(); }); await pg.rust();
     ok(await pg.isVisible('#pl-herhaal') && await pg.evaluate(() => plHerBij(plModel())), 'weer afgespeeld: Herhalen nog aan');
 
     // Radio: geen Herhalen
     await pg.evaluate(() => { plClose(); Android.podStop(); const st = rdJson(Android.radioFavorites(), [])[0] || { name: 'Testzender', url: 'https://stream.example.org/a' };
       Android.radioPlay(JSON.stringify(st)); plHintSrc('radio'); });
     await pg.waitForTimeout(800);
-    await pg.evaluate(() => { rdPollOnce(true); plOpen(); }); await pg.waitForTimeout(250);
+    await pg.evaluate(() => { rdPollOnce(true); plOpen(); }); await pg.rust();
     ok(!(await pg.isVisible('#pl-herhaal')), 'radio: geen Herhalen');
     await pg.close();
   }

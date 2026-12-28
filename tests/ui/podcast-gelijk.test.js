@@ -6,7 +6,7 @@ const path=require('path');
  const browser=await chromium.launch();const errors=[];
  for(const colorScheme of ['light','dark']){
   const p=await browser.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.rust();
   // Instellingen van Podcasts: standaard gemiddeld, met uitleg wat het doet
   await p.evaluate(()=>show('podsetvolume'));await p.waitForSelector('#ps-gelijk:not([hidden])');
   assert.equal(await p.inputValue('#ps-gelijk-st'),'gemiddeld');
@@ -59,11 +59,11 @@ const path=require('path');
   assert.match(await p.evaluate(()=>pgSpelerAct({pod:{id:'p1'},gelijk:{stand:'fout'}})[3].stand),/lukt niet/);
   assert.equal(await p.evaluate(()=>pgSpelerAct({pod:{id:'p1'},cast:'TV',gelijk:{}})),null,'op een Chromecast niet');
   await p.evaluate(()=>pgSpelerKies({id:'p2',title:'Andere podcast'}));
-  await p.waitForTimeout(200);
+  await p.rust();
   await p.locator('#sheet-acts button',{hasText:/^Sterk$/}).click();
   assert.deepEqual(await p.evaluate(()=>Android._ov.per.p2),{gelijk:'sterk'});
   // Alle instellingen: naar Instellingen van Podcasts → Geluid, en terug naar waar je was
-  await p.evaluate(()=>{show('podcasts');pgSpelerKies({id:'p2',title:'Andere podcast'});});await p.waitForTimeout(200);
+  await p.evaluate(()=>{show('podcasts');pgSpelerKies({id:'p2',title:'Andere podcast'});});await p.rust();
   await p.locator('#sheet-acts button',{hasText:'Alle instellingen'}).click();await p.waitForSelector('#s-podsetvolume.on');
   assert.equal(await p.isVisible('#ps-gelijk-st'),true);
   await p.evaluate(()=>goBack());assert.equal(await p.evaluate(()=>current),'podcasts','terug naar Podcasts');

@@ -27,7 +27,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     let pg = await ctx.newPage();
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     const ok = (c, m) => { if (!c) errs.push('mislukt: ' + m + ' (' + scheme + ')'); else console.log('✓ ' + m); };
-    await pg.goto(URL); await pg.waitForTimeout(300);
+    await pg.goto(URL); await pg.rust();
     const home = p => p.$$eval('#home-groups .hgroup', gs => gs.map(g => (g.dataset.g || (g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tiles > .tile')].map(t => t.id.replace('tile-', '')).join(',')));
 
     // ---------- de nieuwe standaardgroepen ----------
@@ -132,83 +132,83 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     ok(u.recent, 'homeRecentPush: vooraan, zonder dubbele, hooguit vier');
 
     // ---------- van begin tot eind: bewaarde oude standaard en bewaarde eigen indeling ----------
-    await pg.evaluate(o => { localStorage.setItem('rt.home', JSON.stringify(o)); }, OUD); await pg.reload(); await pg.waitForTimeout(300);
+    await pg.evaluate(o => { localStorage.setItem('rt.home', JSON.stringify(o)); }, OUD); await pg.reload(); await pg.rust();
     g = await home(pg);
     ok(g[0] === '★ Favorieten:notes' && g.slice(1).map(x => x.split(':')[0]).join('|') === NIEUW.join('|'), 'oude standaard bewaard → na starten de nieuwe groepen, favoriet blijft');
     ok(await pg.evaluate(() => $('#home-groups').classList.contains('compact') && !homeCfg().hidden.length), 'compact blijft aan');
     ok(await pg.evaluate(o => store.get('home').v === 2 && JSON.stringify(store.get('homeV1').cfg) === JSON.stringify(o) && store.get('homeV1').kaart === true, OUD), 'overstap bewaard (indeling 2), de vorige indeling apart in rt.homeV1');
     ok(await pg.isVisible('#home-new') && (await pg.textContent('#home-new')).includes('Vorige terugzetten'), 'kaart "Nieuwe indeling" met Vorige terugzetten');
     // Vorige terugzetten vanaf de kaart: precies de groepen van toen, als eigen indeling (na herladen niet opnieuw omgezet)
-    await pg.click('#home-new button:has-text("Vorige terugzetten")'); await pg.waitForTimeout(150);
+    await pg.click('#home-new button:has-text("Vorige terugzetten")'); await pg.rust();
     ok((await pg.textContent('#undo-t')) === 'Vorige indeling teruggezet' && (await home(pg)).some(x => x.startsWith('Handig:')), 'teruggezet, met een melding om het ongedaan te maken');
-    await pg.click('#undo-b'); await pg.waitForTimeout(150);
+    await pg.click('#undo-b'); await pg.rust();
     ok((await home(pg)).slice(1).map(x => x.split(':')[0]).join('|') === NIEUW.join('|'), 'ongedaan maken: weer de nieuwe indeling');
-    await pg.evaluate(() => homeV1Restore()); await pg.waitForTimeout(150);
-    await pg.reload(); await pg.waitForTimeout(300);
+    await pg.evaluate(() => homeV1Restore()); await pg.rust();
+    await pg.reload(); await pg.rust();
     g = await home(pg);
     ok(g.map(x => x.split(':')[0]).join('|') === '★ Favorieten|Telefoon|Bellen & contacten|Berichten & backup|Muziek & radio|Handig' && g[5].endsWith('masterdata,gebruik,ereader,wachtwoordkluis,authenticator,betalen,foto,doclezer,bestanden,cpap,nieuws,agenda,signalen,wc,pakketten,veilig,veiligopenen,klembord') && !(await pg.isVisible('#home-new')),
       'vorige indeling terug en blijft zo na herladen; kaart weg (' + g.map(x => x.split(':')[0]) + ') ' + g[5]);
     ok(await pg.evaluate(() => homeCfg().compact === true && homeCfg().fav.join() === 'notes'), 'favorieten en compact blijven bij terugzetten');
     // En via Startscherm aanpassen weer naar de nieuwe (Standaard herstellen) en terug (Vorige indeling terugzetten)
-    await pg.evaluate(() => show('homeedit')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('homeedit')); await pg.rust();
     ok(await pg.isVisible('#he-v1'), 'Startscherm aanpassen: knop Vorige indeling terugzetten');
-    await pg.evaluate(() => heReset()); await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => heReset()); await pg.click('#modal-ok'); await pg.rust();
     ok(await pg.evaluate(() => homeCfg().groups.map(x => x.name).join('|') === HOME_DEFAULT.groups.map(x => x.name).join('|') && homeCfg().compact === true), 'Standaard herstellen: nieuwe groepen, compact blijft');
-    await pg.click('#he-v1'); await pg.waitForTimeout(150);
+    await pg.click('#he-v1'); await pg.rust();
     ok(await pg.evaluate(() => homeCfg().groups.map(x => x.name).join('|') === 'Telefoon|Bellen & contacten|Berichten & backup|Muziek & radio|Handig'), 'Vorige indeling terugzetten vanuit Startscherm aanpassen');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => goBack()); await pg.rust();
     // Kaart wegklikken (Prima zo): blijft weg, de nieuwe indeling blijft
-    await pg.evaluate(o => { localStorage.removeItem('rt.homeV1'); localStorage.setItem('rt.home', JSON.stringify(o)); }, OUD); await pg.reload(); await pg.waitForTimeout(300);
-    await pg.click('#home-new button:has-text("Prima zo")'); await pg.waitForTimeout(100);
-    await pg.reload(); await pg.waitForTimeout(300);
+    await pg.evaluate(o => { localStorage.removeItem('rt.homeV1'); localStorage.setItem('rt.home', JSON.stringify(o)); }, OUD); await pg.reload(); await pg.rust();
+    await pg.click('#home-new button:has-text("Prima zo")'); await pg.rust();
+    await pg.reload(); await pg.rust();
     ok(!(await pg.isVisible('#home-new')) && (await home(pg)).slice(1).map(x => x.split(':')[0]).join('|') === NIEUW.join('|'), 'Prima zo: kaart blijft weg, nieuwe indeling blijft');
     // Een eigen indeling krijgt geen kaart en geen kopie
-    await pg.evaluate(o => { localStorage.removeItem('rt.homeV1'); localStorage.setItem('rt.home', JSON.stringify(o)); }, EIGEN); await pg.reload(); await pg.waitForTimeout(300);
+    await pg.evaluate(o => { localStorage.removeItem('rt.homeV1'); localStorage.setItem('rt.home', JSON.stringify(o)); }, EIGEN); await pg.reload(); await pg.rust();
     ok(!(await pg.isVisible('#home-new')) && !(await pg.evaluate(() => store.get('homeV1', null))), 'eigen indeling: geen kaart, niets apart gezet');
-    await pg.evaluate(o => { localStorage.removeItem('rt.homeV1'); localStorage.setItem('rt.home', JSON.stringify(o)); }, OUD); await pg.reload(); await pg.waitForTimeout(300);
-    await pg.evaluate(() => show('homeedit')); await pg.waitForTimeout(150);
+    await pg.evaluate(o => { localStorage.removeItem('rt.homeV1'); localStorage.setItem('rt.home', JSON.stringify(o)); }, OUD); await pg.reload(); await pg.rust();
+    await pg.evaluate(() => show('homeedit')); await pg.rust();
     ok((await pg.$$eval('#he-groups .hegname', x => x.map(e => e.firstChild.textContent))).join('|') === NIEUW.join('|'), 'Startscherm aanpassen toont de nieuwe groepen');
-    await pg.click('#he-groups .hegroup:has(.hegname:has-text("Onderweg")) .headd'); await pg.waitForTimeout(150);
+    await pg.click('#he-groups .hegroup:has(.hegname:has-text("Onderweg")) .headd'); await pg.rust();
     ok((await pg.textContent('#sheet-acts')).includes('Slaappraat (uit Dag & gezondheid)'), 'Tool toevoegen noemt de nieuwe groepen');
-    await pg.click('#sheet-acts button:has-text("Klaar")'); await pg.waitForTimeout(100);
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
-    await pg.evaluate(o => { localStorage.setItem('rt.home', JSON.stringify(o)); }, EIGEN); await pg.reload(); await pg.waitForTimeout(300);
+    await pg.click('#sheet-acts button:has-text("Klaar")'); await pg.rust();
+    await pg.evaluate(() => goBack()); await pg.rust();
+    await pg.evaluate(o => { localStorage.setItem('rt.home', JSON.stringify(o)); }, EIGEN); await pg.reload(); await pg.rust();
     g = await home(pg);
     ok(g.map(x => x.split(':')[0]).join('|') === 'Handig|Mijn muziek|Bellen & contacten|Berichten & backup', 'eigen indeling bewaard → na starten precies zo (' + g.map(x => x.split(':')[0]) + ')');
     ok(g[0].endsWith('facturen,masterdata,ereader,wachtwoordkluis,authenticator,bank,betalen,foto,doclezer,bestanden,cpap,gebruik,nieuws,agenda,signalen,wc,pakketten,veilig,veiligopenen,klembord') && g[1] === 'Mijn muziek:radio,podcasts,spotify,skin' && g[2].startsWith('Bellen & contacten:calls,redial'), 'nieuwe tools erbij in hun groep, verborgen blijft verborgen');
     // Opslaan na een wijziging bewaart indeling 2: later niet opnieuw omgezet
-    await pg.evaluate(() => heSet('compact', true)); await pg.reload(); await pg.waitForTimeout(300);
+    await pg.evaluate(() => heSet('compact', true)); await pg.reload(); await pg.rust();
     ok(await pg.evaluate(() => store.get('home').v === 2 && homeCfg().groups[0].name === 'Handig'), 'bewaard als indeling 2, eigen groepen blijven');
     // Standaard herstellen: de nieuwe standaard; favorieten en de weergave (compact, groepen, Overzicht, Recent) blijven
-    await pg.evaluate(() => { const c = homeCfg(); c.fav = ['pdf']; c.recent = false; c.dash = false; c.grouped = false; homeSave(c); show('homeedit'); heReset(); }); await pg.click('#modal-ok'); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { const c = homeCfg(); c.fav = ['pdf']; c.recent = false; c.dash = false; c.grouped = false; homeSave(c); show('homeedit'); heReset(); }); await pg.click('#modal-ok'); await pg.rust();
     ok(await pg.evaluate(() => { const c = homeCfg(); return c.groups.map(x => x.name).join('|') === HOME_DEFAULT.groups.map(x => x.name).join('|') && c.fav.join() === 'pdf' && c.recent === false && c.dash === false && c.grouped === false && c.compact === true; }), 'Standaard herstellen: nieuwe groepen; favoriet, compact, groepen, Overzicht en Recent blijven');
     await pg.evaluate(() => goBack());
-    await pg.evaluate(() => { ['home', 'homeRecent', 'homeV1'].forEach(k => localStorage.removeItem('rt.' + k)); }); await pg.reload(); await pg.waitForTimeout(300);
+    await pg.evaluate(() => { ['home', 'homeRecent', 'homeV1'].forEach(k => localStorage.removeItem('rt.' + k)); }); await pg.reload(); await pg.rust();
 
     // ---------- de eerste tegel hoog op het scherm (390×844), ook met een profiel en "Sinds gisteravond" ----------
-    await pg.evaluate(() => { window._idOud = Android.appIdentity; Android.appIdentity = () => JSON.stringify({ self: { name: 'Rene van Es', callname: 'Rene' } }); appIdentityRefresh(); Android.signalenKort = () => '{}'; /* hier alleen profiel en Sinds gisteravond */ show('home'); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { window._idOud = Android.appIdentity; Android.appIdentity = () => JSON.stringify({ self: { name: 'Rene van Es', callname: 'Rene' } }); appIdentityRefresh(); Android.signalenKort = () => '{}'; /* hier alleen profiel en Sinds gisteravond */ show('home'); }); await pg.rust();
     const top = await pg.evaluate(() => ({ tile: Math.round(document.querySelector('#home-groups .tile').getBoundingClientRect().top), night: getComputedStyle($('#home-night')).display !== 'none', hello: $('#cmi-home').getBoundingClientRect().top, recent: !$('#home-recent').hidden }));
     ok(top.tile <= 410 && top.night && !top.recent, 'eerste tegel op y=' + top.tile + ' (≤ 410: de tabbladen van de groepen staan erboven), met Sinds gisteravond');
     ok(top.hello < 60 && (await pg.textContent('#cmi-home')).includes('Hallo Rene'), '"Hallo Rene" in de kopbalk');
     ok((await pg.getAttribute('#cmi-home', 'aria-label')) === 'Hallo Rene, naar Stamgegevens', 'knop zegt waar hij heen gaat (aria-label)');
-    await pg.click('#cmi-home'); await pg.waitForTimeout(150);
+    await pg.click('#cmi-home'); await pg.rust();
     ok(await pg.evaluate(() => tsZichtbaar() && ts.tool === 'masterdata' && current === 'home'), 'Hallo Rene vraagt het slotscherm, Stamgegevens zelf nog niet');
     await pg.click('#ts-open'); await pg.waitForFunction(() => current === 'masterdata');
     ok(await pg.evaluate(() => current === 'masterdata' && !tsZichtbaar()), 'Hallo Rene opent Stamgegevens na het slotscherm');
-    await pg.evaluate(() => { Android.appIdentity = window._idOud; appIdentityRefresh(); show('home'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { Android.appIdentity = window._idOud; appIdentityRefresh(); show('home'); }); await pg.rust();
     ok(!(await pg.isVisible('#cmi-home')), 'zonder profiel geen lege rij of knop');
     await pg.evaluate(() => { store.set('homeRecent', []); show('home'); }); // Stamgegevens hierboven telde als gebruikt
     // Overzicht in één kaart; met alles uit (Gezien, Overzicht uit) geen lege kaart
     ok(await pg.evaluate(() => $('#home-ov').contains($('#home-night')) && $('#home-ov').contains($('#home-dash')) && !$('#home-ov').hidden), 'Sinds gisteravond en het overzicht in één kaart');
     ok(await pg.evaluate(() => { const d = $('#home-dash').getBoundingClientRect(), n = $('#home-night').getBoundingClientRect(), h = $('#home-night .ovhead').getBoundingClientRect(); return d.height > 0 && d.bottom <= n.top + 1 && h.top >= d.bottom; }), 'eerst het overzicht, daaronder Sinds gisteravond met eigen kop (Gezien hoort alleen daarbij)');
-    await pg.click('#home-night button:has-text("Gezien")'); await pg.evaluate(() => heSet('dash', false)); await pg.waitForTimeout(100);
+    await pg.click('#home-night button:has-text("Gezien")'); await pg.evaluate(() => heSet('dash', false)); await pg.rust();
     ok(!(await pg.isVisible('#home-ov')), 'niets te melden: geen kaart');
     await pg.evaluate(() => heSet('dash', true));
 
     // ---------- Recent gebruikt ----------
     ok(!(await pg.isVisible('#home-recent')), 'nog niets geopend: geen rij Recent gebruikt');
-    for (const n of ['pdf', 'notes', 'radio', 'car', 'pdf', 'ai']) { await pg.evaluate(n => show(n), n); await pg.waitForTimeout(40); }
-    await pg.evaluate(() => show('home')); await pg.waitForTimeout(150);
+    for (const n of ['pdf', 'notes', 'radio', 'car', 'pdf', 'ai']) { await pg.evaluate(n => show(n), n); await pg.rust(); }
+    await pg.evaluate(() => show('home')); await pg.rust();
     const rec = () => pg.$$eval('#home-recent .hrtool', x => x.map(e => e.dataset.t).join());
     ok(await pg.isVisible('#home-recent') && (await rec()) === 'ai,pdf,car,radio', 'laatst geopend eerst, zonder dubbele, hooguit vier: ' + await rec());
     ok(await pg.evaluate(() => { const r = $('#home-recent').getBoundingClientRect(), o = $('#home-ov').getBoundingClientRect(), g = $('#home-groups').getBoundingClientRect(); return r.top >= o.bottom && r.bottom <= g.top; }), 'rij onder het overzicht, boven de groepen');
@@ -216,51 +216,51 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     ok(first <= 350, 'eerste tool (Recent) op y=' + first);
     ok(await pg.evaluate(() => [...document.querySelectorAll('#home-recent .hrtool')].every(e => e.getBoundingClientRect().height >= 44 && e.getBoundingClientRect().width >= 44)), 'tikvlakken minstens 44×44');
     ok(await pg.evaluate(() => WS_SKIP.test('homeRecent') && !WS_SKIP.test('home')), 'Recent gebruikt niet in de interface-instellingen voor backups (WS_SKIP), de indeling wel');
-    await pg.click('#home-recent .hrtool[data-t="radio"]', { button: 'right' }); await pg.waitForTimeout(150);
+    await pg.click('#home-recent .hrtool[data-t="radio"]', { button: 'right' }); await pg.rust();
     ok((await pg.textContent('#sheet-title')) === 'Radio' && (await pg.textContent('#sheet-acts')).includes('Snelkoppeling op startscherm') && await pg.evaluate(() => current === 'home'), 'lang indrukken op Recent: hetzelfde menu als een tegel');
     await pg.evaluate(() => closeSheet());
-    await pg.evaluate(() => { show('carset'); show('notes'); show('home'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('carset'); show('notes'); show('home'); }); await pg.rust();
     ok((await rec()) === 'notes,ai,pdf,car', 'een subscherm (instellingen van Mijn auto) telt niet, de tool zelf wel: ' + await rec());
-    await pg.reload(); await pg.waitForTimeout(300);
+    await pg.reload(); await pg.rust();
     ok((await rec()) === 'notes,ai,pdf,car', 'blijft na herladen');
-    await pg.click('#home-recent .hrtool[data-t="pdf"]'); await pg.waitForTimeout(150);
+    await pg.click('#home-recent .hrtool[data-t="pdf"]'); await pg.rust();
     ok(await pg.evaluate(() => current === 'pdf'), 'tik opent de tool');
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => goBack()); await pg.rust();
     ok((await rec()) === 'pdf,notes,ai,car', 'en zet hem vooraan');
     // verborgen tool niet in de rij
-    await pg.evaluate(() => heToggle('ai', false)); await pg.evaluate(() => show('home')); await pg.waitForTimeout(100);
+    await pg.evaluate(() => heToggle('ai', false)); await pg.evaluate(() => show('home')); await pg.rust();
     ok((await rec()).startsWith('pdf,notes,car') && !(await rec()).split(',').includes('ai'), 'verborgen tool niet in Recent (een oudere schuift erbij)');
     await pg.evaluate(() => heToggle('ai', true));
     await pg.screenshot({ path: __dirname + '/shots/home-groepen-' + scheme + '.png' });
     // Uitzetten in Startscherm aanpassen: rij weg, lijst gewist, niets meer bijhouden
-    await pg.evaluate(() => show('homeedit')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('homeedit')); await pg.rust();
     ok(await pg.evaluate(() => $('#he-recent').getAttribute('aria-checked') === 'true'), 'schakelaar Recent gebruikt staat aan');
-    await pg.click('#he-tab-weer'); await pg.click('#he-recent'); await pg.waitForTimeout(100);
+    await pg.click('#he-tab-weer'); await pg.click('#he-recent'); await pg.rust();
     ok(await pg.evaluate(() => $('#he-recent').getAttribute('aria-checked') === 'false' && homeCfg().recent === false && !store.get('homeRecent', []).length), 'uit: keuze bewaard en lijst gewist');
-    await pg.evaluate(() => { show('radio'); show('pdf'); show('home'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { show('radio'); show('pdf'); show('home'); }); await pg.rust();
     ok(!(await pg.isVisible('#home-recent')) && !(await pg.evaluate(() => store.get('homeRecent', []).length)), 'uit: niets bijgehouden, geen rij');
-    await pg.evaluate(() => { heRecent(true); show('vpn'); show('home'); }); await pg.waitForTimeout(100);
+    await pg.evaluate(() => { heRecent(true); show('vpn'); show('home'); }); await pg.rust();
     ok((await rec()) === 'vpn', 'weer aan: houdt opnieuw bij');
     // Instellingen zoeken kent de schakelaar
     ok(await pg.evaluate(() => SET_REG.some(r => r.id === 'start.recent' && r.ctl === '#he-recent')), 'in het register van instellingen');
 
     // ---------- Engels ----------
-    await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.waitForTimeout(300);
-    await pg.evaluate(() => show('home')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => rgSave({ lang: 'en' })); await pg.rust();
+    await pg.evaluate(() => show('home')); await pg.rust();
     const en = await pg.$$eval('#home-gtabs [role=tab]', x => x.map(e => e.textContent));
     ok(en.join('|') === 'Calls & contacts|Messages & backup|Music & radio|Documents & money|Day & health|On the go|Smart', 'groepen in het Engels: ' + en.join(', '));
     ok((await pg.textContent('#home-recent h3')) === 'Recently used' && (await pg.textContent('#home-recent .hrtool')) === 'VPN', 'Recent gebruikt in het Engels');
-    await pg.evaluate(() => show('homeedit')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('homeedit')); await pg.rust();
     ok((await pg.evaluate(() => $('#he-recent').closest('.herow').querySelector('.nm').textContent)).startsWith('Recently used'), 'schakelaar in het Engels');
     await pg.screenshot({ path: __dirname + '/shots/home-groepen-edit-en-' + scheme + '.png', fullPage: true });
-    await pg.evaluate(() => rgSave({ lang: 'nl' })); await pg.waitForTimeout(200);
+    await pg.evaluate(() => rgSave({ lang: 'nl' })); await pg.rust();
     await pg.evaluate(() => show('home'));
 
     // ---------- Recent: elke tool past, ook lange namen; nooit midden in een woord ----------
     // Telefoons (360–412 px) krijgen twee kolommen met het pictogram naast de naam, pas vanaf 441 px vier. De controle op
     // passen heeft 3 px speling voor andere lettertypen (CI); een echte overloop (een woord dat er niet in past) valt toch op.
     for (const [w, taal] of [[360, 'nl'], [390, 'nl'], [412, 'nl'], [600, 'nl'], [360, 'en'], [390, 'en'], [412, 'en'], [600, 'en']]) {
-      await pg.setViewportSize({ width: w, height: 844 }); await pg.evaluate(t => rgSave({ lang: t }), taal); await pg.waitForTimeout(200);
+      await pg.setViewportSize({ width: w, height: 844 }); await pg.evaluate(t => rgSave({ lang: t }), taal); await pg.rust();
       const r = await pg.evaluate(async () => { const all = Object.keys(TOOL_TILE).filter(x => x !== 'skin'), bad = []; let cols = 0;
         for (let i = 0; i < all.length; i += 4) { store.set('homeRecent', all.slice(i, i + 4)); show('home'); await new Promise(r => setTimeout(r, 30));
           cols = getComputedStyle($('#home-recent-list')).gridTemplateColumns.split(' ').length;
@@ -271,11 +271,11 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
     }
     // De controle zelf: een naam die echt niet past, valt op
     ok(await pg.evaluate(() => { store.set('homeRecent', ['pdf']); show('home'); const b = $('#home-recent .hrtool b'); b.textContent = 'Ditiseenheellangwoordzonderafbreekpuntendatnergenspast'; const e = b.closest('.hrtool'); const te = e.scrollWidth > e.clientWidth + 3 || b.scrollWidth > b.clientWidth + 3; $('#home-recent-list').dataset.k = ''; return te; }), 'controle ziet een echte overloop');
-    await pg.evaluate(() => { rgSave({ lang: 'nl' }); store.set('homeRecent', ['masterdata', 'transcripts', 'history', 'auto']); show('home'); }); await pg.setViewportSize({ width: 360, height: 780 }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { rgSave({ lang: 'nl' }); store.set('homeRecent', ['masterdata', 'transcripts', 'history', 'auto']); show('home'); }); await pg.setViewportSize({ width: 360, height: 780 }); await pg.rust();
     await pg.screenshot({ path: __dirname + '/shots/home-groepen-recent-360-' + scheme + '.png' });
 
     // ---------- 360 px breed: geen tekst buiten beeld ----------
-    await pg.setViewportSize({ width: 360, height: 780 }); await pg.waitForTimeout(150);
+    await pg.setViewportSize({ width: 360, height: 780 }); await pg.rust();
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= 360 && [...document.querySelectorAll('#s-home .tile, #s-home .hrtool')].filter(e => e.getClientRects().length).every(e => e.getBoundingClientRect().right <= 360 && e.scrollWidth <= e.clientWidth + 1)), '360 px: alles past');
     console.log('errors', errs);
     await ctx.close();
@@ -287,7 +287,7 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
   let pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript(() => { window.__testPlay = true; localStorage.setItem('rt.homeRecent', JSON.stringify(['redial', 'pdf', 'sms', 'notes'])); });
-  await pg.goto(URL); await pg.waitForTimeout(400);
+  await pg.goto(URL); await pg.rust();
   const pl = await pg.$$eval('#home-groups .hgroup', gs => gs.map(g => (g.dataset.g || (g.querySelector('h3') || {}).textContent || '') + ':' + [...g.querySelectorAll('.tile')].filter(t => getComputedStyle(t).display !== 'none').map(t => t.id.replace('tile-', '')).join(',')));
   ok(pl.join('|') === 'Muziek & radio:radio,podcasts|Documenten & geld:pdf,masterdata|Slim:notes', 'Play: alleen groepen met toegestane tools (' + pl.join(' | ') + ')');
   ok((await pg.$$eval('#home-recent .hrtool', x => x.map(e => e.dataset.t).join())) === 'pdf,notes', 'Play: Recent zonder tools die er niet in zitten');
@@ -295,9 +295,9 @@ const EIGEN = { grouped: true, hidden: ['music'], fav: [], groups: [
   pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript(() => { window.__testSolo = 'notes'; localStorage.setItem('rt.homeRecent', JSON.stringify(['pdf'])); });
-  await pg.goto(URL); await pg.waitForTimeout(400);
+  await pg.goto(URL); await pg.rust();
   ok(await pg.evaluate(() => current === 'notes' && SOLO === 'notes'), 'losse app: opent meteen Notities');
-  await pg.evaluate(() => show('pdf')); await pg.waitForTimeout(100);
+  await pg.evaluate(() => show('pdf')); await pg.rust();
   ok(await pg.evaluate(() => current === 'notes' && store.get('homeRecent').join() === 'notes,pdf'), 'losse app: andere tool gaat niet open en telt niet mee');
   console.log('errors', errs);
   await b.close();

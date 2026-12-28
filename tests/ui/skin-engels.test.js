@@ -14,7 +14,7 @@ const path = require('path');
     await ctx.addInitScript(d => { try { localStorage.setItem('skinTestTaal', d); localStorage.setItem('skinTestRegio', '{"lang":"en"}'); } catch (e) {} }, dict);
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(scheme + ': ' + e.message));
-    await pg.goto(url); await pg.waitForTimeout(600);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => ({
       lang: document.documentElement.lang, on: TAAL.on,
       date: $('#date').textContent, alarm: $('#alarm').textContent.trim(),
@@ -39,7 +39,7 @@ const path = require('path');
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Amsterdam' });
     const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(url); await pg.waitForTimeout(500);
+    await pg.goto(url); await pg.rust();
     const r = await pg.evaluate(() => ({ lang: document.documentElement.lang, on: TAAL.on, date: $('#date').textContent, search: $('#q').getAttribute('placeholder') }));
     ok(r.lang !== 'en' && !r.on && /^(Maandag|Dinsdag|Woensdag|Donderdag|Vrijdag|Zaterdag|Zondag) /.test(r.date) && r.search === 'Zoek apps…', 'standaard Nederlands: ' + r.date);
     await ctx.close();

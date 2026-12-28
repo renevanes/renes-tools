@@ -4,8 +4,8 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
-  await p.evaluate(()=>{openTool('pdf');});await p.waitForTimeout(120);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
+  await p.evaluate(()=>{openTool('pdf');});await p.rust();
   await p.click('#pdf-t-cmp');assert.equal(await p.evaluate(()=>current),'pdfcmp');
   assert.equal(await p.isVisible('#cmp-werk'),false,'eerst twee documenten kiezen');assert.equal(await p.isDisabled('#cmp-wissel'),true);
   // A: een bestand van de telefoon

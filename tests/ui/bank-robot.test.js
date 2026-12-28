@@ -45,7 +45,7 @@ const fs = require('fs'), path = require('path');
   ok(await pg.inputValue('#fmt') === 'camt' && await pg.inputValue('#rek') === 'all' && await pg.inputValue('#van') === '2026-10-25', 'CAMT.053, alle rekeningen, vanaf de laatste import');
   const s = await stap();
   ok(s === 'download', 'dan Downloaden: ' + s);
-  await pg.waitForTimeout(300);
+  await pg.rust();
   const ontv = await pg.evaluate(() => window.ontvangen);
   ok(ontv.length === 1 && ontv[0][0] === 'geheim123' && ontv[0][1].startsWith('data:application/xml') && ontv[0][2] === 'CAMT053_camt.xml', 'bestand met de sleutel naar de app: ' + JSON.stringify(ontv));
   // Niet eindeloos blijven klikken

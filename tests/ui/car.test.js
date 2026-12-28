@@ -57,7 +57,7 @@ const { chromium } = require('playwright');
       // Skin: verjaardagen
       const skin = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme });
       const e2 = []; skin.on('pageerror', e => e2.push(e.message));
-      await skin.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await skin.waitForTimeout(500);
+      await skin.goto('file://' + path.join(__dirname, '..', '..', 'web', 'start.html')); await skin.rust();
       const txt = await skin.textContent('body');
       assert.match(txt, /Vandaag jarig: Oma \(88\)/);
       assert.match(txt, /Kees over 2 dagen/);

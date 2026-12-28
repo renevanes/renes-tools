@@ -4,8 +4,8 @@
 # Vereist: node + playwright (npm i playwright) met Chromium.
 #
 # Sneller en minder wankel:
-#  - tests draaien naast elkaar (UI_JOBS, standaard 3 per processorkern, hooguit 12): ze wachten vooral (vaste
-#    wachttijden), de processor doet weinig;
+#  - tests draaien naast elkaar (UI_JOBS, standaard 3 per processorkern, hooguit 12): ze wachten vooral,
+#    de processor doet weinig;
 #  - de langste tests beginnen eerst (tests/ui/duur.txt; bijwerken met UI_DUUR_BIJWERKEN=1), zodat er aan het eind
 #    niet nog één lange test in zijn eentje loopt; nieuwe tests tellen als 30 s;
 #  - mislukt een test, dan nog één keer, met alle vaste wachttijden twee keer zo lang (UI_WACHT). Slaagt hij dan,
@@ -33,6 +33,8 @@ if [ "$DEEL_K" = 1 ]; then
   python3 tests/modules/controle.py --zelftest && python3 tests/modules/controle.py || exit 1
   # De handleiding voor agents (AGENTS.md, docs/agents/) blijft klein, compleet en vindbaar
   python3 tests/handleiding/controle.py --zelftest && python3 tests/handleiding/controle.py || exit 1
+  # Interfacetests wachten tot de pagina klaar is, niet op een korte vaste tijd
+  python3 tests/wachten/controle.py --zelftest && python3 tests/wachten/controle.py || exit 1
   # Analyse van het foutlogboek (tools/logboek/analyse.py, AGENTS.md "Foutlogboek nalopen")
   python3 -m unittest discover -s tests/logboek -q || exit 1
 fi

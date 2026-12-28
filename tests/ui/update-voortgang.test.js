@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     const ok = (c, m) => { if (!c) errs.push('mislukt: ' + m); };
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     const until = (f, arg) => pg.waitForFunction(f, arg, { timeout: 5000 }).then(() => true, () => false);
 
     // Nieuwe versie beschikbaar: balk met knop, nog geen voortgang
@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
     ok(await until(() => document.querySelector('#upd-text').textContent.includes('Bevestig de installatie')), 'bevestigen in het venster van Android');
     ok(!(await pg.isVisible('#upd-prog')) && !(await pg.isDisabled('#upd-btn')), 'na bevestigen: knop weer te gebruiken');
     // Ook op het scherm Versie en updates
-    await pg.evaluate(() => show('info')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('info')); await pg.rust();
     ok((await pg.textContent('#upd-text2')).includes('Bevestig'), 'zelfde stand bij Versie en updates');
 
     // Geannuleerd: de download blijft bewaard; Installeren installeert alleen nog (geen tweede download)

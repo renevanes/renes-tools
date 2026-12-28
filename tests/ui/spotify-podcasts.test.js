@@ -40,7 +40,7 @@ const path=require('path');
   await p.click('#psp-pause');
   assert.equal(await p.evaluate(()=>!pspRunning&&!pspActive),true,'pauzeren tijdens de wachttijd laat geen vastgelopen opdracht achter');
   const calls=await p.evaluate(()=>Android._pc.calls.filter(x=>x[0]==='spotify-search').length);
-  await p.waitForTimeout(200);assert.equal(await p.evaluate(()=>Android._pc.calls.filter(x=>x[0]==='spotify-search').length),calls);
+  await p.rust();assert.equal(await p.evaluate(()=>Android._pc.calls.filter(x=>x[0]==='spotify-search').length),calls);
   await p.click('#psp-find');await p.evaluate(()=>onPauseApp());
   assert.equal(await p.evaluate(()=>!pspRunning&&!pspActive),true,'app verlaten pauzeert ook de nog niet begonnen zoekopdracht');
   await p.evaluate(()=>onResumeApp());assert.equal(await p.evaluate(()=>pspRunning),false,'terugkomen start de batch pas op verzoek');

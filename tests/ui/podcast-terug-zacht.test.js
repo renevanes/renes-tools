@@ -6,7 +6,7 @@ const path=require('path');
  const browser=await chromium.launch();const errors=[];
  for(const colorScheme of ['light','dark']){
   const p=await browser.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui','index.html'));await p.rust();
   const ep=(k,t)=>({key:'e00000000000000'+k,title:t,url:'https://voorbeeld.test/'+k+'.mp3',dur:1800});
   await p.evaluate(([a,b,c])=>{const pod={id:'p1',title:'Testpodcast',feed:'https://voorbeeld.test/feed'};window.__eps=[a,b,c];
     // snelheid 0 tijdens het klaarzetten: anders telt de tijd tussen podPlay en podPause (onder belasting een paar ms) mee in de plek

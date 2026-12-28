@@ -5,8 +5,8 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    await pg.click('#tile-spotify'); await pg.waitForTimeout(300);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
+    await pg.click('#tile-spotify'); await pg.rust();
     console.log('setup', await pg.isVisible('#sp-setup'), 'main hidden', !(await pg.isVisible('#sp-main')));
     await pg.screenshot({ path: __dirname + '/shots/sp-setup-' + scheme + '.png', fullPage: true });
     await pg.click('#sp-setup button:has-text("Kopiëren")'); console.log('copied', await pg.evaluate(() => Android._spCopied));
@@ -17,28 +17,28 @@ const { chromium } = require('playwright');
     console.log('last', await pg.textContent('#sp-last'));
     await pg.screenshot({ path: __dirname + '/shots/sp-main-' + scheme + '.png', fullPage: true });
     // Versies van Roadtrip → oudere versie → als nieuwe terugzetten
-    await pg.click('#sp-own .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(150);
+    await pg.click('#sp-own .srow:nth-child(1) .sbtn'); await pg.rust();
     console.log('versions', await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent)));
-    await pg.click('#sheet-acts button:nth-child(3)'); await pg.waitForTimeout(150);
+    await pg.click('#sheet-acts button:nth-child(3)'); await pg.rust();
     console.log('version acts', await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent)));
-    await pg.click('#sheet-acts button:has-text("als nieuwe playlist")'); await pg.waitForTimeout(400);
+    await pg.click('#sheet-acts button:has-text("als nieuwe playlist")'); await pg.rust();
     console.log('restored', JSON.stringify(await pg.evaluate(() => Android._spRestored)), 'toast', await pg.textContent('#toast'));
-    await pg.waitForTimeout(400); console.log('after', await pg.textContent('#sheet-title'), await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent)));
+    await pg.rust(); console.log('after', await pg.textContent('#sheet-title'), await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent)));
     await pg.evaluate(() => closeSheet());
     // Overschrijven vraagt eerst
-    await pg.click('#sp-own .srow:nth-child(1) .sbtn'); await pg.waitForTimeout(150);
-    await pg.click('#sheet-acts button:nth-child(2)'); await pg.waitForTimeout(150);
-    await pg.click('#sheet-acts button:has-text("precies zo")'); await pg.waitForTimeout(150);
-    console.log('confirm', await pg.textContent('#modal-title')); await pg.click('#modal-ok'); await pg.waitForTimeout(300);
+    await pg.click('#sp-own .srow:nth-child(1) .sbtn'); await pg.rust();
+    await pg.click('#sheet-acts button:nth-child(2)'); await pg.rust();
+    await pg.click('#sheet-acts button:has-text("precies zo")'); await pg.rust();
+    console.log('confirm', await pg.textContent('#modal-title')); await pg.click('#modal-ok'); await pg.rust();
     console.log('replace', JSON.stringify(await pg.evaluate(() => Android._spRestored)));
-    await pg.waitForTimeout(500); await pg.evaluate(() => closeSheet());
+    await pg.rust(); await pg.evaluate(() => closeSheet());
     // Gevolgde playlist: alleen openen
-    await pg.click('#sp-fol .srow .sbtn'); await pg.waitForTimeout(100);
+    await pg.click('#sp-fol .srow .sbtn'); await pg.rust();
     console.log('followed acts', await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent)));
     await pg.evaluate(() => closeSheet());
     await pg.selectOption('#sp-auto', 'week'); console.log('auto', await pg.evaluate(() => Android._sp.auto));
     await pg.click('#sp-log-wrap summary'); console.log('log', (await pg.textContent('#sp-log')).trim().split('\n')[1]);
-    await pg.evaluate(() => goBack()); await pg.waitForTimeout(200);
+    await pg.evaluate(() => goBack()); await pg.rust();
     console.log('back', await pg.evaluate(() => current), 'errors', errs);
     await pg.close();
   }

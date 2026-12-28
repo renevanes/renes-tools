@@ -7,9 +7,9 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
 
-    await pg.evaluate(() => show('info')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('info')); await pg.rust();
     ok(await pg.isVisible('#i-vz-aan'), 'schakelaar op Versie en updates');
     ok(await pg.getAttribute('#i-vz-aan', 'aria-checked') === 'true' && await pg.getAttribute('#i-vz-wifi', 'aria-checked') === 'true', 'standaard aan, alleen via wifi');
     const h = await pg.$eval('#i-vz-aan', e => e.getBoundingClientRect().height);
@@ -35,7 +35,7 @@ const { chromium } = require('playwright');
     ok(/Nieuwe versie 9\.9 is beschikbaar/.test(await pg.textContent('#upd-text2')), 'mislukt: weer beschikbaar');
 
     // Engels
-    await pg.evaluate(() => { rgSave({ lang: 'en' }); show('home'); show('info'); }); await pg.waitForTimeout(250);
+    await pg.evaluate(() => { rgSave({ lang: 'en' }); show('home'); show('info'); }); await pg.rust();
     ok(/Download new app automatically/.test(await pg.textContent('#i-vz')), 'Engels: ' + (await pg.textContent('#i-vz')).trim().slice(0, 60));
     await pg.evaluate(() => rgSave({ lang: 'nl' }));
 

@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 const open=async(opts)=>{
   const ctx=await b.newContext({viewport:{width:390,height:844},...opts});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   await p.evaluate(()=>{Android._cm.records=[{id:'owner',type:'persoon',label:'Rene',revision:1,fields:{naam:'van Es',voornamen:'Rene',nationaliteit:'Kaapverdiaans'}}];show('masterdata');});
   await p.click('#ts-open');await p.waitForFunction(()=>cmOpen()&&cm.recordsReady);
   return {p,ctx,T:require('./_stamtabs')(p)};
@@ -137,7 +137,7 @@ for(const [locale,zone,want] of [['nl-NL','Europe/Madrid','Nederlandse'],['en-US
 // 5. In het Engels: de lijst toont Engelse namen, opgeslagen blijft de Nederlandse tekst; het kaartje toont het Engels.
 {
   const {p,ctx,T}=await open({timezoneId:'Europe/Amsterdam',colorScheme:'light'});
-  await p.evaluate(()=>rgSave({lang:'en'}));await p.waitForTimeout(200);
+  await p.evaluate(()=>rgSave({lang:'en'}));await p.rust();
   await p.evaluate(()=>cmiNew('persoon'));await p.waitForFunction(()=>!!$('#cm-field-nationaliteit'));
   const o=await opties(p,'#cm-field-nationaliteit');
   assert.deepEqual(o[1],['Nederlandse','Dutch','Your region']);assert.ok(o.some(x=>x[0]==='Duitse'&&x[1]==='German'&&x[2]==='All nationalities'));
@@ -157,7 +157,7 @@ for(const [locale,zone,want] of [['nl-NL','Europe/Madrid','Nederlandse'],['en-US
 // al tussen staat: "staat er al". Een code uit de strook wordt de naam uit de lijst.
 for(const [nu,rij] of [['','nationaliteit:v'],['Nederlandse','nationaliteit:-'],['Nederlandse, Duitse','nationaliteit:vx'],['Belgische','nationaliteit:-']]){
   const ctx=await b.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Amsterdam'});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);const T=require('./_stamtabs')(p);await T.telefoonKiezer();
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);await T.telefoonKiezer();
   await p.evaluate(nu=>{Android._cm.records=[{id:'kid',type:'persoon',label:'Zoë',revision:1,fields:{naam:'Jansen',voornamen:'Zoë',nationaliteit:nu}}];
     Android._cm.herkend={document:{documentsoort:'paspoort',document:'NX7P41KD9',geldig:'2031-06-11',uitgifteland:'DEU'},persoon:{naam:'Jansen',nationaliteit:'Duitse'},soort:'TD3',zeker:true};show('masterdata');},nu);
   await p.click('#ts-open');await p.waitForFunction(()=>cmOpen()&&cm.recordsReady);

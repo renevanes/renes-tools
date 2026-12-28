@@ -9,56 +9,56 @@ const { chromium } = require('playwright');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     // Met taalmodel (ms gegeven): ook wachten tot het nagebootste antwoord helemaal binnen is (60 ms per woord), niet
     // alleen een vaste tijd: onder belasting (12 tests tegelijk) liep die soms af vóór het laatste woord.
     const ask = async (q, ms) => { await pg.fill('#ai-in', q); await pg.evaluate(() => aiGrow()); await pg.click('#ai-send'); await pg.waitForTimeout(ms || 200);
-      if (ms) { await pg.waitForFunction(() => !Android._ai.busy, null, { timeout: 15000 }); await pg.waitForTimeout(100); } };
+      if (ms) { await pg.waitForFunction(() => !Android._ai.busy, null, { timeout: 15000 }); await pg.rust(); } };
     const last = '#ai-msgs .aimsg:last-child';
 
     // ---- Zonder taalmodel: opdrachten en opzoeken werken al ----
-    await pg.evaluate(() => show('ai')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('ai')); await pg.rust();
     ok(await pg.isVisible('#ai-setup') && await pg.isVisible('#ai-in') && (await pg.getAttribute('#ai-in', 'placeholder')).includes('instellingen'), 'zonder taalmodel: vragen over de instellingen kan');
     await ask('Zet de nachtelijke backup aan');
     ok(await pg.evaluate(() => Android._ai.asked === undefined), 'opdracht: zonder taalmodel beantwoord');
     ok(await pg.isVisible(last + ' .setcard') && (await pg.textContent(last + ' .setcard')).includes('Elke nacht alles back-uppen') && (await pg.textContent(last + ' .setft')).includes('naar aan'), 'kaart: naam, scherm, van … naar …');
     ok(await pg.evaluate(() => Android._bk.auto === null), 'nog niets veranderd voor Toepassen');
     await pg.screenshot({ path: __dirname + '/shots/ai-app-instellingen-' + scheme + '.png' });
-    await pg.click(last + ' .setcard .mini.on'); await pg.waitForTimeout(150);
+    await pg.click(last + ' .setcard .mini.on'); await pg.rust();
     ok(await pg.evaluate(() => Android._bk.auto === true && Android._bk.charging === true), 'Toepassen: via backupSetAuto (zelfde functie als het scherm)');
     ok((await pg.textContent(last + ' .aiact.done')).includes('aan') && (await pg.textContent('#toast')).includes('Aangepast'), 'bevestiging met Ongedaan maken');
-    await pg.click(last + ' .aiact.done button:has-text("Ongedaan maken")'); await pg.waitForTimeout(150);
+    await pg.click(last + ' .aiact.done button:has-text("Ongedaan maken")'); await pg.rust();
     ok(await pg.evaluate(() => Android._bk.auto === false) && (await pg.textContent(last + ' .aiact.done')).includes('Teruggezet'), 'Ongedaan maken: weer uit');
     // Een instelling uit de interface zelf
     await ask('Zet de tekstgrootte op groot');
-    await pg.click(last + ' .setcard .mini.on'); await pg.waitForTimeout(150);
+    await pg.click(last + ' .setcard .mini.on'); await pg.rust();
     ok(await pg.evaluate(() => Android._zoom === 115 && $('#st-zoom').value === '115'), 'tekstgrootte via stZoom: groot');
     // Slaappraat: onopvallend luisteren. Uitzetten (melding op het vergrendelscherm) doet Rene zelf; aanzetten mag (via slSwitch)
     await ask('Zet onopvallend luisteren uit');
     ok(!(await pg.$(last + ' .setcard')) && (await pg.textContent(last + ' .aib')).includes('pas ik niet voor je aan') && await pg.evaluate(() => Android._sl.set.quiet === true), 'onopvallend luisteren uit: alleen uitleg en Openen');
     await pg.evaluate(() => { Android._sl.set.quiet = false; });
     await ask('Zet onopvallend luisteren aan');
-    await pg.click(last + ' .setcard .mini.on'); await pg.waitForTimeout(150);
+    await pg.click(last + ' .setcard .mini.on'); await pg.rust();
     ok(await pg.evaluate(() => Android._sl.set.quiet === true), 'onopvallend luisteren aan via slSwitch');
     // Annuleren
     await ask('Zet meldingen uit');
     ok((await pg.textContent(last + ' .setft')).includes('naar uit') && !!(await pg.$(last + ' .aiact.setcard .linkish:has-text("Openen")')), 'meldingen uit: kaart met Openen');
-    await pg.click(last + ' .setcard button:has-text("Annuleren")'); await pg.waitForTimeout(100);
+    await pg.click(last + ' .setcard button:has-text("Annuleren")'); await pg.rust();
     ok(await pg.evaluate(() => !Android._notifMuted) && (await pg.textContent(last + ' .aiact.no')).includes('niet veranderd'), 'Annuleren: niets veranderd');
     // Gevoelig: alleen uitleg en Openen
     await ask('Schakel het app-slot uit');
     ok(!(await pg.$(last + ' .setcard')) && (await pg.textContent(last + ' .aib')).includes('pas ik niet voor je aan'), 'app-slot: geen Toepassen, uitleg');
-    await pg.click(last + ' .setopen .aichip'); await pg.waitForTimeout(250);
+    await pg.click(last + ' .setopen .aichip'); await pg.rust();
     ok(await pg.evaluate(() => current === 'setlock' && !!Android._st && !Android._st.lockChanged), 'app-slot: Openen gaat naar App-slot');
-    await pg.evaluate(() => show('ai')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('ai')); await pg.rust();
     await ask('Zet de privé gesprekken van de assistent mee in de backup');
     ok(!(await pg.$(last + ' .setcard')) && await pg.evaluate(() => Android._bk.parts.ai !== true), 'privé mee in de backup: niet via de assistent');
     // Waar vind ik …: Openen naar het juiste scherm, met de instelling aangewezen
     await ask('Waar vind ik de tekstgrootte?');
     ok((await pg.textContent(last + ' .aib')).includes('Instellingen → Weergave') && (await pg.textContent(last + ' .aib')).includes('Groot'), 'waar vind ik: plek en stand');
-    await pg.click(last + ' .setopen .aichip'); await pg.waitForTimeout(250);
+    await pg.click(last + ' .setopen .aichip'); await pg.rust();
     ok(await pg.evaluate(() => current === 'setlook' && !!document.querySelector('#s-setlook .setflash')), 'Openen: Weergave, tekstgrootte aangewezen');
-    await pg.evaluate(() => show('ai')); await pg.waitForTimeout(150);
+    await pg.evaluate(() => show('ai')); await pg.rust();
     // Wat kan ik instellen bij …
     await ask('Wat kan ik instellen bij Slaappraat?');
     ok((await pg.textContent(last + ' .aib')).includes('Slaappraat: gevoeligheid') && (await pg.$$(last + ' .aib li')).length >= 6, 'wat kan ik instellen bij Slaappraat: lijst met standen');
@@ -68,7 +68,7 @@ const { chromium } = require('playwright');
     // Wat heb je veranderd
     await ask('Wat heb je allemaal veranderd?');
     ok((await pg.$$(last + ' .setlogrow')).length === 3 && (await pg.textContent(last + ' .setlog')).includes('Tekstgrootte'), 'wat heb je veranderd: het logboek');
-    await pg.click(last + ' .setlogrow:has-text("Tekstgrootte") button'); await pg.waitForTimeout(150);
+    await pg.click(last + ' .setlogrow:has-text("Tekstgrootte") button'); await pg.rust();
     ok(await pg.evaluate(() => Android._zoom === 0), 'logboek: Ongedaan maken zet de tekstgrootte terug');
     // Opdrachten die geen instelling van de app zijn: geen kaart voor iets anders
     for (const q of ['zet de radio uit', 'zet de radio aan', 'zet de muziek uit', 'zet het licht uit', 'zet de backup op 3 uur']) {
@@ -97,14 +97,14 @@ const { chromium } = require('playwright');
     ok((await pg.textContent(last + ' .aib')).includes('taalmodel nodig'), 'gewone vraag zonder taalmodel: uitleg dat er een model nodig is');
 
     // ---- Met taalmodel ----
-    await pg.evaluate(() => { Android._ai.st.klein35 = { state: 'ready' }; Android._ai.chat = 'klein35'; aiLoad(); aiNew(); }); await pg.waitForTimeout(150);
+    await pg.evaluate(() => { Android._ai.st.klein35 = { state: 'ready' }; Android._ai.chat = 'klein35'; aiLoad(); aiNew(); }); await pg.rust();
     ok(await pg.isVisible('#ai-chat') && !(await pg.isVisible('#ai-setup')), 'model klaar');
     // Uitleg met de instellingen erbij; het model stelt een wijziging voor
     await pg.evaluate(() => { Android._ai.reply = 'Kortere antwoorden stel je in bij Lengte. Ik zet hem voor je op Kort.\n[[instelling: ai.style = kort]]'; });
     await ask('Hoe zet ik de antwoorden korter? Welke instelling is dat?', 1400);
     ok(await pg.evaluate(() => Array.isArray(Android._ai.last.settings) && Android._ai.last.settings.some(s => s.id === 'ai.style' && s.cur === 'normaal' && s.vals.length === 3)), 'het model krijgt de instellingen met de stand van nu');
     ok(!(await pg.textContent(last + ' .aib')).includes('[[') && await pg.isVisible(last + ' .setcard'), 'regel uit het antwoord, kaart eronder');
-    await pg.click(last + ' .setcard .mini.on'); await pg.waitForTimeout(150);
+    await pg.click(last + ' .setcard .mini.on'); await pg.rust();
     ok(await pg.evaluate(() => Android._ai.cfg.style === 'kort'), 'Toepassen: via aicSet');
     // Ongeldige id of waarde, of gevoelig: geen kaart
     await pg.evaluate(() => { Android._ai.reply = 'Dat doe ik.\n[[instelling: ai.style = superkort]]\n[[instelling: bestaat.niet = aan]]'; });
@@ -154,9 +154,9 @@ const { chromium } = require('playwright');
   const pg = await b.newPage({ viewport: { width: 390, height: 844 } });
   pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript(() => { window.__testSolo = 'ai'; });
-  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-  await pg.evaluate(() => show('ai')); await pg.waitForTimeout(150);
-  await pg.fill('#ai-in', 'Zet de nachtelijke backup aan'); await pg.evaluate(() => aiGrow()); await pg.click('#ai-send'); await pg.waitForTimeout(200);
+  await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
+  await pg.evaluate(() => show('ai')); await pg.rust();
+  await pg.fill('#ai-in', 'Zet de nachtelijke backup aan'); await pg.evaluate(() => aiGrow()); await pg.click('#ai-send'); await pg.rust();
   ok((await pg.textContent('#ai-msgs .aimsg:last-child .aib')).includes('losse app') && !(await pg.$('#ai-msgs .setcard')), 'losse app: geen instellingen');
   // Een oud voorstel uit Tools (zelfde gesprekken) in de losse app: alleen de stand, geen knoppen, en de functies doen niets
   await pg.evaluate(() => {
@@ -165,7 +165,7 @@ const { chromium } = require('playwright');
     store.set('aiSetLog', [{ n: 1, id: 'weergave.tekstgrootte', label: 'Tekstgrootte', from: '0', to: '115', t: Date.now() }]);
     Android._zoom = 115;
     aiChat = aiChatObj(JSON.parse(Android.aiChatGet('oud'))); show('ai');
-  }); await pg.waitForTimeout(200);
+  }); await pg.rust();
   ok(!(await pg.$('#ai-msgs .setcard')) && !(await pg.$('#ai-msgs .aimsg:last-child .aiact button')) && !(await pg.$('#ai-msgs .setopen')) && (await pg.textContent('#ai-msgs .aimsg:last-child')).includes('Tools zelf'), 'losse app: oud voorstel zonder knoppen');
   await pg.evaluate(() => { setDo(1, 0); setUndo(1, 1); setLogUndo(1, 1); setPick(1, 0); setChoose(1, 'aan'); setOpen('backup.nacht'); });
   ok(await pg.evaluate(() => Android._bk.auto === null && Android._zoom === 115 && current === 'ai'), 'losse app: toepassen, ongedaan maken, kiezen en openen doen niets');

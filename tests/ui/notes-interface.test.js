@@ -69,9 +69,9 @@ const {noteList,noteChildren,noteExtra}=require('./note-navigation');
       assert.equal(await p.textContent('#note-rem-summary'),'1 herinnering ingesteld');
       await noteExtra(p,'pins');await p.check('#note-pin-app');assert.match(await p.textContent('#note-pin-summary'),/Vastgezet/);
       await p.evaluate(()=>{$('#undo').classList.remove('on');$('#toast').classList.remove('on');document.querySelectorAll('.note-option-group').forEach(e=>e.open=false);});
-      await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(300);
+      await p.evaluate(()=>scrollTo(0,0));await p.rust();
       await p.screenshot({path:__dirname+'/shots/notes-interface-extra-'+scheme+'.png',fullPage:true});
-      await noteList(p);await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(300);
+      await noteList(p);await p.evaluate(()=>scrollTo(0,0));await p.rust();
       await p.screenshot({path:__dirname+'/shots/notes-interface-list-'+scheme+'.png',fullPage:true});
       await p.setViewportSize({width:320,height:740});
       for(const tab of ['list','children','extra']){

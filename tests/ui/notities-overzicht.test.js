@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
     const s = scheme + ' ' + w + ': ';
     const pg = await b.newPage({ viewport: { width: w, height: h }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     await pg.evaluate(() => {
       const n = Date.now();
       Android._notes = JSON.stringify([
@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
         { id: 'a3', title: 'Vakantie', text: '', updated: n - 2e5, items: [{ id: 'j1', text: 'Paspoort', done: false }, { id: 'j2', text: 'Opladers', done: false }] }]);
       notes = null; show('notes');
     });
-    await pg.waitForTimeout(250);
+    await pg.rust();
     ok((await pg.textContent('#notes-tel')) === '1 notitie · 2 lijsten · 3 open items', s + 'één regel met de aantallen: ' + await pg.textContent('#notes-tel'));
     const r = await pg.evaluate(() => $('#notes-list .nrow').getBoundingClientRect().bottom);
     ok(r <= h, s + 'de eerste notitie staat zonder scrollen in beeld (' + Math.round(r) + ' van ' + h + ')');
@@ -27,11 +27,11 @@ const { chromium } = require('playwright');
     // Kop: Inspreken en het menu ⋯ met Backup maken; geen losse knoppen meer onderaan
     ok(await pg.isVisible('#notes-voice') && await pg.isVisible('#notes-menu'), s + 'Inspreken en ⋯ in de kop');
     ok(await pg.evaluate(() => [...document.querySelectorAll('#s-notes .hdr .icon-btn')].filter(x => x.offsetParent).every(x => { const q = x.getBoundingClientRect(); return q.width >= 44 && q.height >= 44; })), s + 'kopknoppen minstens 44 px');
-    await pg.click('#notes-voice'); await pg.waitForTimeout(150);
+    await pg.click('#notes-voice'); await pg.rust();
     ok(await pg.evaluate(() => !!document.querySelector('#voice.on')), s + 'Inspreken opent het inspreekvenster');
-    await pg.keyboard.press('Escape'); await pg.evaluate(() => { try { voiceClose && voiceClose(); } catch (e) { } }); await pg.waitForTimeout(150);
+    await pg.keyboard.press('Escape'); await pg.evaluate(() => { try { voiceClose && voiceClose(); } catch (e) { } }); await pg.rust();
     await pg.evaluate(() => { if (current !== 'notes') show('notes'); });
-    await pg.click('#notes-menu'); await pg.waitForTimeout(150);
+    await pg.click('#notes-menu'); await pg.rust();
     const sheet = await pg.evaluate(() => { const el = document.querySelector('#sheet'); return el ? el.textContent : ''; });
     ok(/Backup maken/.test(sheet) && /1 notitie/.test(sheet), s + 'menu ⋯: Backup maken, met de aantallen');
     await pg.evaluate(() => closeSheet());
@@ -45,10 +45,10 @@ const { chromium } = require('playwright');
     await ctx.addInitScript(() => { window.__testSolo = 'notes'; });
     const pg = await ctx.newPage();
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(400);
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
     const solo = await pg.evaluate(() => typeof SOLO !== 'undefined' && SOLO);
     await pg.evaluate(() => { if (current !== 'notes') show('notes'); });
-    await pg.click('#notes-menu'); await pg.waitForTimeout(150);
+    await pg.click('#notes-menu'); await pg.rust();
     ok(solo === 'notes' && /Backup maken/.test(await pg.evaluate(() => $('#sheet').classList.contains('on') ? $('#sheet-acts').textContent : '')), 'losse app (' + solo + '): menu ⋯ toont Backup maken');
     await ctx.close();
   }

@@ -8,12 +8,12 @@ const path = require('path');
     // Vandaag
     let ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, hasTouch: true });
     let pg = await ctx.newPage(); let errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(url + '#today'); await pg.waitForTimeout(400);
+    await pg.goto(url + '#today'); await pg.rust();
     console.log('today: mode', await pg.evaluate(() => MODE), 'dock hidden', !(await pg.isVisible('#dock')), 'pinned hidden', !(await pg.isVisible('#pinned')),
       'weather', await pg.isVisible('#weather'), 'notes', await pg.isVisible('#snotes'));
     await pg.evaluate(() => openDrawer()); console.log('today: drawer goes native', await pg.evaluate(() => Android._openDrawer === true && !document.body.classList.contains('drawer-on')));
     const pt = await pg.evaluate(() => { for (let y = 830; y > 0; y -= 10) for (const x of [380, 10, 195]) { const e = document.elementFromPoint(x, y); if (e && e.id === 'home') return [x, y]; } return [380, 830]; });
-    await pg.mouse.move(pt[0], pt[1]); await pg.mouse.down(); await pg.waitForTimeout(700); await pg.mouse.up();
+    await pg.mouse.move(pt[0], pt[1]); await pg.mouse.down(); await pg.waitForTimeout(700); await pg.mouse.up();  // vast: zo lang ingedrukt
     console.log('today: long press → native menu', await pg.evaluate(() => Android._homeMenu === true));
     await pg.click('#sbar'); console.log('today: search bar opens native search', await pg.evaluate(() => Android._dsearch === true));
     console.log('today: order without apps', await pg.evaluate(() => [...document.querySelectorAll('#home > *')].map(e => e.id).filter(x => x).join(',')));
@@ -21,19 +21,19 @@ const path = require('path');
     // Overlay
     ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, hasTouch: true });
     pg = await ctx.newPage(); errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(url + '#overlay'); await pg.waitForTimeout(400);
+    await pg.goto(url + '#overlay'); await pg.rust();
     console.log('overlay: home hidden', !(await pg.isVisible('#home')), 'dock hidden', !(await pg.isVisible('#dock')));
-    await pg.evaluate(() => openDrawer()); await pg.waitForTimeout(300);
+    await pg.evaluate(() => openDrawer()); await pg.rust();
     console.log('overlay: drawer on', await pg.evaluate(() => document.body.classList.contains('drawer-on')));
     const sp = await pg.$('#dlist .app[aria-label="Spotify"]'); await sp.scrollIntoViewIfNeeded(); const bb = await sp.boundingBox();
-    await pg.mouse.move(bb.x + 20, bb.y + 20); await pg.mouse.down(); await pg.waitForTimeout(650); await pg.mouse.up(); await pg.waitForTimeout(100);
+    await pg.mouse.move(bb.x + 20, bb.y + 20); await pg.mouse.down(); await pg.waitForTimeout(650); await pg.mouse.up(); await pg.rust();  // vast: zo lang ingedrukt
     console.log('overlay: sheet', await pg.$$eval('#sacts button', x => x.map(e => e.textContent).join(' | ')));
     await pg.click('#sacts button:has-text("Op het startscherm zetten")'); await pg.click('#sacts button', { timeout: 300 }).catch(() => {});
     console.log('overlay: added natively', await pg.evaluate(() => Android._ws.pinned.includes('com.spotify.music/.Main')));
-    await pg.evaluate(() => closeDrawer()); await pg.waitForTimeout(200);
+    await pg.evaluate(() => closeDrawer()); await pg.rust();
     console.log('overlay: done after close', await pg.evaluate(() => Android._ovDone >= 1));
     // native menu + map hernoemen
-    await pg.evaluate(() => nativeSheet({ title: 'Map Reizen', uid: '17', glyph: '📁', acts: [['Openen', 'open'], ['Naam wijzigen', 'rename']] })); await pg.waitForTimeout(100);
+    await pg.evaluate(() => nativeSheet({ title: 'Map Reizen', uid: '17', glyph: '📁', acts: [['Openen', 'open'], ['Naam wijzigen', 'rename']] })); await pg.rust();
     await pg.click('#sacts button:has-text("Naam wijzigen")'); console.log('overlay: sheet action', await pg.evaluate(() => Android._sheet));
     await pg.evaluate(() => askFolderName({ uid: '17', name: 'Reizen' })); await pg.fill('#askin', 'Vakantie'); await pg.click('#askok');
     console.log('overlay: rename', await pg.evaluate(() => Android._ren));
@@ -69,7 +69,7 @@ const path = require('path');
   }
   // Klassieke skin: "In een map…" werkt nog (de launcher-haak heet anders)
   { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto(url); await pg.waitForTimeout(400);
+    await pg.goto(url); await pg.rust();
     await pg.evaluate(() => appSheet('com.spotify.music/.Main', 'drawer')); await pg.click('#sacts button:has-text("In een map")');
     console.log('legacy: folder ask', await pg.textContent('#asktitle'));
     await pg.fill('#askin', 'Muziek'); await pg.click('#askok');
@@ -78,11 +78,11 @@ const path = require('path');
     // Apps in de skin: verbergen + blokkeren (met bevestiging)
     await pg.evaluate(() => { cfg.pinned = ['com.whatsapp/.Main', 'com.spotify.music/.Main']; saveAll(); pickApps('drawer'); });
     await pg.click('#pk-list button.pk:has(.nm:text-is("WhatsApp"))'); await pg.click('#pk-list .tg');
-    await pg.click('#pick .done'); await pg.waitForTimeout(80);
+    await pg.click('#pick .done'); await pg.rust();
     console.log('legacy: blocked after auth', await pg.evaluate(() => cfg.lockHidden === true && cfg.hidden.includes('com.whatsapp/.Main') && !$('#pinned').textContent.includes('WhatsApp')));
-    await pg.evaluate(() => { Android._authNo = true; unhide('com.whatsapp/.Main'); }); await pg.waitForTimeout(80);
+    await pg.evaluate(() => { Android._authNo = true; unhide('com.whatsapp/.Main'); }); await pg.rust();
     console.log('legacy: unhide refused without auth', await pg.evaluate(() => cfg.hidden.includes('com.whatsapp/.Main')));
-    await pg.evaluate(() => { Android._authNo = false; unhide('com.whatsapp/.Main'); }); await pg.waitForTimeout(80);
+    await pg.evaluate(() => { Android._authNo = false; unhide('com.whatsapp/.Main'); }); await pg.rust();
     console.log('legacy: unhide with auth', await pg.evaluate(() => !cfg.hidden.includes('com.whatsapp/.Main') && $('#pinned').textContent.includes('WhatsApp')));
     console.log('legacy: folder made', await pg.evaluate(() => (cfg.folders.Muziek || []).includes('com.spotify.music/.Main')));
     console.log('errors', errs); await ctx.close(); }

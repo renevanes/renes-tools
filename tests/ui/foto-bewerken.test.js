@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const path = require('path');
   for (const scheme of ['light', 'dark']) {
     const pg = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
+    await pg.goto('file://' + path.join(__dirname, 'ui', 'index.html')); await pg.rust();
     const until = (f, arg, ms) => pg.waitForFunction(f, arg, { timeout: ms || 8000 }).then(() => true, () => false);
 
     // ---------- 1. Rekenwerk ----------
@@ -64,7 +64,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await pg.mouse.move(greep[0], greep[1]); await pg.mouse.down(); await pg.mouse.move(greep[0] + 30, greep[1] + 20, { steps: 4 }); await pg.mouse.up();
     const na = await pg.evaluate(() => fb.ops.q[0].slice());
     ok(na[0] > voor[0] && na[1] > voor[1], 'hoek gesleept');
-    await pg.waitForTimeout(120); // na het loslaten tekent de bewerker de hoeken opnieuw en zet hij de focus terug: daarna pas verder
+    await pg.rust(); // na het loslaten tekent de bewerker de hoeken opnieuw en zet hij de focus terug: daarna pas verder
     await pg.focus('#fb-vlak .fb-greep[data-i="1"]'); const k0 = await pg.evaluate(() => fb.ops.q[1][0]); await pg.keyboard.press('ArrowLeft');
     ok(await pg.evaluate(k => Math.abs(fb.ops.q[1][0] - (k - 0.01)) < 1e-6, k0), 'hoek met de pijltjes');
     await pg.click('#fb-tab-draai'); await pg.click('#fb-p-draai button:has-text("Kwartslag naar rechts")');
@@ -74,7 +74,7 @@ const { chromium } = require('playwright'); const path = require('path');
     ok(await pg.evaluate(() => fb.hoek === 10 && fb.ops.q.every(p => p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1)), 'rechtzetten: het vlak draait en blijft binnen de foto');
     await pg.click('#fb-tab-licht'); await pg.click('#fb-grijs');
     ok(await pg.evaluate(() => fb.ops.grijs && $('#fb-grijs').getAttribute('aria-checked') === 'true'), 'zwart-wit');
-    await pg.click('#fb-tab-vlak'); await pg.waitForTimeout(400);
+    await pg.click('#fb-tab-vlak'); await pg.rust();
     const vb = await pg.$eval('#fb-vlak', e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
     await pg.mouse.move(vb[0] + vb[2] * 0.2, vb[1] + vb[3] * 0.3); await pg.mouse.down(); await pg.mouse.move(vb[0] + vb[2] * 0.5, vb[1] + vb[3] * 0.5, { steps: 4 }); await pg.mouse.up();
     ok(await pg.evaluate(() => fb.ops.vlakken.length === 1 && document.querySelectorAll('#fb-vlak .fb-zwart').length >= 1), 'zwart vlak getrokken');
@@ -124,9 +124,9 @@ const { chromium } = require('playwright'); const path = require('path');
     await pg.click('#modal-ok'); ok(await until(() => window.__fb2 === null && !$('#fbdlg').classList.contains('on')), 'gestopt: niets terug');
 
     // ---------- 3. De tool ----------
-    await pg.evaluate(() => show('foto')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => show('foto')); await pg.rust();
     ok(await pg.isVisible('#fob-leeg button') && !(await pg.isVisible('#fob-kaart')), 'leeg: één knop om een foto te kiezen');
-    await pg.click('#fob-leeg button'); await pg.waitForTimeout(150);
+    await pg.click('#fob-leeg button'); await pg.rust();
     if (await pg.isVisible('#sheet')) await pg.locator('#sheet-acts button', { hasText: 'Bestand op de telefoon' }).first().click();
     ok(await until(() => $('#fbdlg').classList.contains('on') && /Voorstel:/.test($('#fb-status').textContent)), 'na kiezen meteen de bewerker, met een voorstel');
     await pg.click('#fb-ok');
@@ -195,7 +195,7 @@ const { chromium } = require('playwright'); const path = require('path');
     await pg.click('#fb-tab-draai'); await pg.click('#fb-p-draai button:has-text("Kwartslag naar links")'); await pg.click('#fb-ok');
     await until(() => !$('#fb-verg').hidden && !$('#fb-ok').disabled); await pg.click('#fb-ok');
     ok(await until(() => (Android._cm.bewerkt || []).length === 3 && !cm.mutating && Android._cm.bewerkt[2].ops.draai === 270 && !$('#cmi-front-paper').hidden), 'bewaard vanaf het bewerkscherm; de foto staat er weer');
-    await pg.evaluate(() => cmLock()); await pg.waitForTimeout(100);
+    await pg.evaluate(() => cmLock()); await pg.rust();
 
     // ---------- 5. ID-kopie ----------
     await pg.evaluate(() => { Android._idc.scene = () => Android._foBeeld(); window.__testIdPages = 1; show('idcopy'); });

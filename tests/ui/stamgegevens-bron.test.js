@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);const T=require('./_stamtabs')(p);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();const T=require('./_stamtabs')(p);
   const kid='00000000-0000-0000-0000-000000000001',doc='00000000-0000-0000-0000-000000000002';
   await p.evaluate(([kid,doc])=>{
     Android._cm.records=[{id:kid,type:'persoon',label:'Zoë',revision:1,fields:{naam:'Jansen',voornamen:'Zoë'}},
@@ -40,7 +40,7 @@ for(const colorScheme of ['light','dark']){
   assert.equal(await p.getAttribute('#cmh-wacht .upd-prog','aria-valuenow'),'50');
   await p.evaluate(()=>onVoortgang({soort:'kaartfoto',stap:'omzetten',gedaan:0,totaal:0}));
   assert.equal(await p.textContent('#cmh-wacht .ui-wacht-t'),'Foto\'s uit het document halen…');
-  await p.waitForTimeout(500);assert.equal(await p.isVisible('#vg'),false,'geen tweede balk onderin');
+  await p.rust();assert.equal(await p.isVisible('#vg'),false,'geen tweede balk onderin');
   // Annuleren: venster dicht, niets meer verwerkt, Stamgegevens blijft open
   await p.click('#modal-cancel');await p.waitForFunction(()=>!$('#modal.on')&&!cmi.photoRequest&&!cm.mutating);
   assert.equal(await p.evaluate(()=>cmOpen()),true);assert.equal(await p.isVisible('#modal-ok'),false,'venster dicht');

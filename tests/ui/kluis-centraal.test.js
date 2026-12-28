@@ -4,7 +4,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{const b=await chromium.launch(),errors=[];
 for(const colorScheme of ['light','dark']){
   const p=await b.newPage({viewport:{width:390,height:844},colorScheme});p.on('pageerror',e=>errors.push(e.message));
-  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.waitForTimeout(300);
+  await p.goto('file://'+path.join(__dirname,'ui/index.html'));await p.rust();
   // De kluis vraagt het centrale slotscherm; daarna gaat het bewaren verder
   const rust=async()=>{
     for(let i=0;i<4;i++){
@@ -24,9 +24,9 @@ for(const colorScheme of ['light','dark']){
     await p.waitForFunction(()=>current==='kluis'&&$('#kl-open').style.display==='block');
   };
   // 1. Plaatjes naar PDF: de kluis is op slot, ontgrendelen gaat vanzelf; daarna staat de PDF in de kluis en niet meer onder Gemaakt
-  await p.evaluate(()=>{Android._kl.open=false;Android._kl.docs=[];openTool('pdf');});await p.waitForTimeout(150);
-  await p.click('#pdf-t-img');await p.click('text=＋ Plaatjes kiezen');await (async()=>{if(await p.isVisible('#sheet.on'))await p.click('#sheet-acts >> text=Bestand op de telefoon');})();await p.waitForTimeout(150);
-  await p.fill('#pdf-img-name','Bonnetjes');await p.click('#pdf-img-make');await rust();await p.waitForTimeout(60);
+  await p.evaluate(()=>{Android._kl.open=false;Android._kl.docs=[];openTool('pdf');});await p.rust();
+  await p.click('#pdf-t-img');await p.click('text=＋ Plaatjes kiezen');await (async()=>{if(await p.isVisible('#sheet.on'))await p.click('#sheet-acts >> text=Bestand op de telefoon');})();await p.rust();
+  await p.fill('#pdf-img-name','Bonnetjes');await p.click('#pdf-img-make');await rust();await p.rust();
   let kl=await p.evaluate(()=>JSON.parse(JSON.stringify(Android._kl)));
   assert.equal(kl.docs.length,1,'in de kluis');assert.equal(kl.docs[0].name,'Bonnetjes.pdf');assert.equal(kl.docs[0].category,'PDF');assert.equal(kl.docs[0].source,'pdf');
   assert.ok(!await p.evaluate(()=>Android._pdf.outs.some(o=>o.name==='Bonnetjes.pdf')),'niet meer leesbaar onder Gemaakt');
@@ -44,15 +44,15 @@ for(const colorScheme of ['light','dark']){
   await p.click('.pdfres[data-scr="pdfimg"] .trip');await p.getByRole('button',{name:'Delen (bijv. mailen of WhatsApp)',exact:true}).click();await doorSlot();
   await p.waitForFunction(v=>JSON.stringify(Android._kl.shared)===JSON.stringify(v),{id:kl.docs[0].id,version:0});
   // 2. Schakelaar uit: dan blijft het onder Gemaakt, en daar staat de knop om het alsnog te bewaren
-  await p.evaluate(()=>show('pdfmade'));await p.waitForTimeout(80);
+  await p.evaluate(()=>show('pdfmade'));await p.rust();
   assert.equal(await p.getAttribute('#kc-aan','aria-checked'),'true');
   await p.click('#kc-aan');assert.equal(await p.getAttribute('#kc-aan','aria-checked'),'false');assert.equal(await p.evaluate(()=>store.get('pdfKluisVanzelf',true)),false);
   await p.evaluate(()=>show('pdftext'));await p.fill('#pdf-text','Hallo');await p.fill('#pdf-text-title','Brief');
-  await p.evaluate(()=>pdfFromText());await rust();await p.waitForTimeout(80);
+  await p.evaluate(()=>pdfFromText());await rust();await p.rust();
   assert.equal(await p.evaluate(()=>Android._kl.docs.length),1,'uit: niet in de kluis');
-  await p.evaluate(()=>show('pdfmade'));await p.waitForTimeout(80);
+  await p.evaluate(()=>show('pdfmade'));await p.rust();
   assert.equal(await p.isVisible('#kc-alles'),true);
-  await p.click('#kc-alles');await rust();await p.waitForTimeout(80);
+  await p.click('#kc-alles');await rust();await p.rust();
   assert.deepEqual(await p.evaluate(()=>Android._kl.docs.map(d=>d.name)),['Bonnetjes.pdf','Brief.pdf'],'alles van Gemaakt in de kluis');
   assert.equal(await p.evaluate(()=>Android._pdf.outs.length),0,'Gemaakt is leeg');assert.equal(await p.isVisible('#kc-alles'),false);
   await p.click('#kc-aan');assert.equal(await p.getAttribute('#kc-aan','aria-checked'),'true');
@@ -74,7 +74,7 @@ for(const colorScheme of ['light','dark']){
   await meer();await p.locator('#sheet-acts').getByRole('button',{name:'Bewerken en ondertekenen',exact:true}).click();
   await p.waitForFunction(id=>current==='pdfedit'&&pdfIn.kluis===id&&pdfEd.revision&&!pdfEd.loading&&pdfEd.meta[0],id);
   await p.evaluate(()=>pdfEditDate());
-  await p.click('#pdf-edit-save');await rust();await p.waitForTimeout(80);
+  await p.click('#pdf-edit-save');await rust();await p.rust();
   kl=await p.evaluate(()=>JSON.parse(JSON.stringify(Android._kl)));
   const d=kl.docs.find(x=>x.id===id);
   assert.equal(kl.docs.length,2,'geen nieuw document');assert.equal((d.versions||[]).length,1,'oude versie bewaard');assert.equal(d.vnote,'Bewerkt');
@@ -117,7 +117,7 @@ for(const colorScheme of ['light','dark']){
   assert.match(await p.textContent('#modal-text'),/eerdere versies/);await p.click('#modal-cancel');
   // 5. Ontgrendelen geweigerd: dan blijft de PDF onder Gemaakt, met een melding
   await p.evaluate(()=>{Android.kluisClose();window._u=Android.kluisUnlock;Android.kluisUnlock=()=>setTimeout(()=>onKluis('Niet ontgrendeld'),20);show('pdftext');});
-  await p.fill('#pdf-text','Tweede');await p.fill('#pdf-text-title','Memo');await p.evaluate(()=>pdfFromText());await rust();await p.waitForTimeout(60);
+  await p.fill('#pdf-text','Tweede');await p.fill('#pdf-text-title','Memo');await p.evaluate(()=>pdfFromText());await rust();await p.rust();
   assert.ok(await p.evaluate(()=>Android._pdf.outs.some(o=>o.name==='Memo.pdf')),'blijft onder Gemaakt');
   assert.match(await p.textContent('#s-pdftext .pdfkeep'),/Niet in de documentenkluis gezet \(Niet ontgrendeld\)/);
   await p.evaluate(()=>{Android.kluisUnlock=window._u;});

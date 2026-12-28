@@ -10,8 +10,8 @@ const { chromium } = require('playwright');
     const s = scheme + ' ' + w + (en ? ' (Engels)' : '') + ': ';
     const pg = await b.newPage({ viewport: { width: w, height: h }, colorScheme: scheme });
     pg.on('pageerror', e => errs.push(e.message));
-    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.waitForTimeout(300);
-    if (en) { await pg.evaluate(() => show('setregio')); await pg.selectOption('#rg-lang', 'en'); await pg.waitForTimeout(200); }
+    await pg.goto('file://' + require('path').join(__dirname, 'ui', 'index.html')); await pg.rust();
+    if (en) { await pg.evaluate(() => show('setregio')); await pg.selectOption('#rg-lang', 'en'); await pg.rust(); }
     await pg.evaluate(() => {
       const n = Date.now();
       Android._notes = JSON.stringify([
@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
         { id: 'a2', title: 'Onder', text: '', updated: n - 1e5, parentNoteId: 'a1', items: [{ id: 'j1', text: 'Thee', done: false }] }]);
       notes = null; show('notes'); openNote('a1');
     });
-    await pg.waitForTimeout(300);
+    await pg.rust();
     const r = await pg.evaluate(() => ({ add: $('#note-add').getBoundingClientRect().bottom, item: $('#note-open li').getBoundingClientRect().bottom }));
     ok(r.add <= h && r.item <= h, s + 'items en Nieuw item staan zonder scrollen in beeld (' + Math.round(r.add) + ' van ' + h + ')');
     ok(await pg.evaluate(() => $('#note-list-location').hidden), s + 'een losse lijst heeft geen regel "Losse lijst"');
@@ -29,15 +29,15 @@ const { chromium } = require('playwright');
     ok(!klein.length, s + 'kop, tabbladen, titel en invoer minstens 44 px (' + klein.join(', ') + ')');
     ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), s + 'de pagina schuift niet opzij');
     // Snelkoppeling: een schakelaar van 44 px hoog
-    await pg.click('#note-tab-extra'); await pg.click('#note-extra-pins summary'); await pg.waitForTimeout(100);
+    await pg.click('#note-tab-extra'); await pg.click('#note-extra-pins summary'); await pg.rust();
     const pin = await pg.evaluate(() => { const i = $('#note-pin-app'), l = i.closest('label'); return { rol: i.getAttribute('role'), hoog: l.getBoundingClientRect().height, hr: $('#note-rem').getBoundingClientRect().height }; });
     ok(pin.rol === 'switch' && pin.hoog >= 44 && pin.hr >= 44, s + 'Op het startscherm van Tools is een schakelaar en de datum van een herinnering minstens 44 px ' + JSON.stringify(pin));
-    await pg.click('#note-pin-app'); await pg.waitForTimeout(100);
+    await pg.click('#note-pin-app'); await pg.rust();
     ok(await pg.evaluate(() => $('#note-pin-app').checked && notePins('app').includes('a1')), s + 'schakelaar zet de lijst op het startscherm');
     ok(/Vastgezet|Pinned/.test(await pg.textContent('#note-pin-summary')), s + 'stand in de kop van de groep: ' + await pg.textContent('#note-pin-summary'));
-    await pg.click('#note-pin-app'); await pg.waitForTimeout(100);
+    await pg.click('#note-pin-app'); await pg.rust();
     // Een sublijst toont wel waar hij onder hangt (een knop terug naar de bovenliggende lijst)
-    await pg.evaluate(() => openNote('a2')); await pg.waitForTimeout(200);
+    await pg.evaluate(() => openNote('a2')); await pg.rust();
     ok(await pg.evaluate(() => !$('#note-list-location').hidden && !!$('#note-list-location button')), s + 'een sublijst toont de bovenliggende lijst');
     if (w === 360 && !en) await pg.screenshot({ path: __dirname + '/shots/notitie-scherm-' + scheme + '.png' });
     await pg.close();
