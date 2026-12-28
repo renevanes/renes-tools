@@ -49,7 +49,7 @@ artikelen uit RSS-, Atom- en RDF-feeds.
   verlopen. **Ingelogd blijven** (wens van Rene, 28-11-2026): stuurt Tools cookies van de inlog mee (`InlogKoekjes.terug`: alleen
   naar `inlogSites`, met de User-Agent van de WebView, niet bij een antwoord 4xx/5xx), dan zet `Nieuws.koekjesTerug` wat de
   site terugstuurt (Set-Cookie: een vernieuwde inlog) in de cookies van de WebView, zoals een browser. Bank en Betalen wissen
-  na afloop alle sessiecookies; `Nieuws.wisSessiesBehalveInlog` zet daarna alleen de weggehaalde cookies van de sites van een
+  na afloop alle sessiecookies (`BankVenster`, via de haak `NieuwsHaak`); `Nieuws.wisSessiesBehalveInlog` zet daarna alleen de weggehaalde cookies van de sites van een
   bron met inloggen terug (nooit op een site van de bank, `bankSite`; `terugZetten`: HttpOnly behalve tegen-CSRF-cookies, en
   stond hij op site.nl én www.site.nl, één keer met Domain). **Uitgelogd melden** (`inlogStand`, drie standen): na een ronde
   geen cookies meer (`heeftKoekjes`) of geen artikelpagina gelezen en zeker de helft stuurde door of weigerde

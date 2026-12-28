@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "bankvenster",
+  "naam": "Website van de bank",
+  "soort": "bibliotheek",
+  "uitleg": "De website van je bank in een eigen venster (Bankzaken en Betalen): welke banken, welke adressen en apps, en het opruimen na afloop.",
+  "tools": [],
+  "nodig": [],
+  "web": [],
+  "java": [
+    "BankLink",
+    "BankVenster"
+  ],
+  "play": false
+}

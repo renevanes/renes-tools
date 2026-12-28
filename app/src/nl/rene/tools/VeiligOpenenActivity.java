@@ -25,7 +25,6 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
-import android.webkit.GeolocationPermissions;
 import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
@@ -35,7 +34,6 @@ import android.webkit.ServiceWorkerController;
 import android.webkit.ServiceWorkerWebSettings;
 import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -172,20 +170,10 @@ public class VeiligOpenenActivity extends Activity {
             wv.clearCache(true);
             wv.clearHistory();
         } catch (Throwable ignored) { }
-        WebSettings s = wv.getSettings();
-        s.setJavaScriptEnabled(js);
+        WebSettings s = SiteVenster.streng(wv, false);
+        s.setJavaScriptEnabled(js); // staat uit tot Rene het zelf aanzet
         s.setDomStorageEnabled(js);
-        s.setSupportMultipleWindows(false);
-        s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setSaveFormData(false);
-        s.setGeolocationEnabled(false);
-        s.setMediaPlaybackRequiresUserGesture(true);
-        s.setUserAgentString(s.getUserAgentString().replace("; wv)", ")").replaceAll("Version/[0-9.]+ ", ""));
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false);
+        SiteVenster.alsBrowser(s);
         wv.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         wv.setWebViewClient(new Client(this));
         wv.setWebChromeClient(new Chrome(this));
@@ -209,12 +197,7 @@ public class VeiligOpenenActivity extends Activity {
     }
 
     private void bouw() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setOnApplyWindowInsetsListener((v, ins) -> {
-            v.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(), ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
-            return ins.consumeSystemWindowInsets();
-        });
+        LinearLayout root = SiteVenster.wortel(this);
         int p = dp(12);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -253,13 +236,12 @@ public class VeiligOpenenActivity extends Activity {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         root.addView(status);
         wv = new Kijker(this);
-        root.addView(wv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(root);
+        SiteVenster.toon(this, root, wv);
         jsTekst();
         status.setText(Taal.tx(this, Taal.T("Afgeschermd: niets van Tools, geen downloads of andere apps, niet inloggen of betalen. Wat je hier doet, is weg zodra je sluit.")));
     }
 
-    int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + .5f); }
+    int dp(int v) { return SiteVenster.dp(this, v); }
 
     private void jsTekst() {
         jsKnop.setText(Taal.tx(this, js ? Taal.T("JavaScript aan") : Taal.T("JavaScript uit")));
@@ -364,8 +346,7 @@ public class VeiligOpenenActivity extends Activity {
                 try { wv.clearCache(true); wv.clearHistory(); wv.clearFormData(); } catch (Throwable ignored) { }
                 try { CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData(); } catch (Throwable ignored) { }
             }
-            try { ((ViewGroup) wv.getParent()).removeView(wv); } catch (Throwable ignored) { }
-            try { wv.destroy(); } catch (Throwable ignored) { }
+            SiteVenster.weg(wv);
             wv = null;
         }
         super.onDestroy();
@@ -485,7 +466,7 @@ public class VeiligOpenenActivity extends Activity {
         }
 
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-            try { ((ViewGroup) v.getParent()).removeView(v); v.destroy(); } catch (Throwable ignored) { }
+            SiteVenster.weg(v);
             if (v == a.wv) a.wv = null;
             a.finish();
             return true;
@@ -502,24 +483,23 @@ public class VeiligOpenenActivity extends Activity {
         }
     }
 
-    static final class Chrome extends WebChromeClient {
+    static final class Chrome extends SiteVenster.Chrome {
         final VeiligOpenenActivity a;
         Chrome(VeiligOpenenActivity a) { this.a = a; }
         @Override public void onPermissionRequest(PermissionRequest r) {
-            r.deny();
+            super.onPermissionRequest(r);
             a.meld(Taal.T("De website vroeg om de camera, de microfoon of iets anders van de telefoon; Tools gaf geen toestemming."));
         }
-        @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) { cb.invoke(origin, false, false); }
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-            cb.onReceiveValue(null);
+            super.onShowFileChooser(v, cb, p);
             a.meld(Taal.T("Een bestand kiezen kan niet in Veilig openen."));
             return true;
         }
         @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gebaar, android.os.Message msg) { return false; }
         // Meldingen en vragen van de website niet tonen: oplichters gebruiken ze om je bang te maken of iets te laten bevestigen
-        @Override public boolean onJsAlert(WebView v, String url, String m, JsResult r) { r.confirm(); stil(); return true; }
-        @Override public boolean onJsConfirm(WebView v, String url, String m, JsResult r) { r.cancel(); stil(); return true; }
-        @Override public boolean onJsPrompt(WebView v, String url, String m, String d, JsPromptResult r) { r.cancel(); stil(); return true; }
+        @Override public boolean onJsAlert(WebView v, String url, String m, JsResult r) { stil(); return super.onJsAlert(v, url, m, r); }
+        @Override public boolean onJsConfirm(WebView v, String url, String m, JsResult r) { stil(); return super.onJsConfirm(v, url, m, r); }
+        @Override public boolean onJsPrompt(WebView v, String url, String m, String d, JsPromptResult r) { stil(); return super.onJsPrompt(v, url, m, d, r); }
         @Override public boolean onJsBeforeUnload(WebView v, String url, String m, JsResult r) { r.confirm(); return true; }
         private void stil() { a.meld(Taal.T("De website wilde een melding of vraag tonen; Tools liet hem weg.")); }
     }

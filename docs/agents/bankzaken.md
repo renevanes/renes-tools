@@ -1,5 +1,5 @@
 # Bankzaken (afschriften analyseren, alles op de telefoon)
-<!-- modules: bank | paden: web/bank-* -->
+<!-- modules: bank bankvenster | paden: web/bank-* -->
 
 Bankzaken (scherm `s-bank`, `web/src/script/64-bankzaken.js` en `65-bankzaken-ai.js`, `Bank*.java`) maakt rapportages over
 Rene's inkomsten en uitgaven. **Niets mag de telefoon verlaten** (wens van Rene): houd dat bij elke wijziging vast.
@@ -16,7 +16,8 @@ Rene's inkomsten en uitgaven. **Niets mag de telefoon verlaten** (wens van Rene)
 - **Inlezen:** `BankImport` (zuiver, getest in `BankTest`): CSV met kopregel (ING, Rabobank, Knab, bunq, algemeen), zonder
   kopregel (ABN AMRO TXT, ASN/SNS/RegioBank, Triodos), MT940 en CAMT.053/052/054 (XML zonder DOCTYPE: XXE). Dubbele
   boekingen: id = rekening|datum|bedrag|volgnummer op die dag. Nieuwe bank = herkenning erbij + een test met een voorbeeld.
-- **Automatisch ophalen:** `BankLinkActivity` + `web/bank-robot.js` + `web/bank-banken.json` (in de APK). Alleen https en
+- **Automatisch ophalen:** `BankLinkActivity` (het deel dat Bankzaken en Betalen delen, zoals de domeinen, de app van de bank en het
+  opruimen, zit in `BankVenster`, module `bankvenster`) + `web/bank-robot.js` + `web/bank-banken.json` (in de APK). Alleen https en
   alleen de domeinen van de bank; de robot logt nooit zelf in (Rene doet dat met de app van de bank) en zoekt daarna
   "Transacties downloaden"; het bestand gaat in het geheugen rechtstreeks naar `Bank.importeer`. Na afloop cookies en
   websitegegevens van de bank weg. Eerste bank: Rabobank. Nieuwe bank = een blok met `robot: true`, `domeinen`, `apps`

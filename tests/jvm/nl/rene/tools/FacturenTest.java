@@ -242,7 +242,7 @@ public class FacturenTest {
         check(!Planning.aanDeBeurt(Facturen.normaal(new JSONObject(basis.toString()).put("schema", "uit")), 0, 0, nu, ams), "uit: nooit vanzelf");
 
         // ---------- evaluateJavascript-uitkomst ----------
-        check(FacturenRun.str("\"{\\\"a\\\":1}\"").equals("{\"a\":1}") && FacturenRun.str("null").isEmpty() && FacturenRun.str(null).isEmpty() && FacturenRun.str("12").equals("12"), "uitkomst van de robot lezen");
+        check(SiteVenster.str("\"{\\\"a\\\":1}\"").equals("{\"a\":1}") && SiteVenster.str("null").isEmpty() && SiteVenster.str(null).isEmpty() && SiteVenster.str("12").equals("12"), "uitkomst van de robot lezen");
 
         // ---------- hele periode inhalen ----------
         {

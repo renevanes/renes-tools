@@ -2,33 +2,21 @@ package nl.rene.tools;
 
 import nl.rene.kern.Taal;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Bitmap;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.JsPromptResult;
-import android.webkit.JsResult;
 import android.webkit.RenderProcessGoneDetail;
-import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
-import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.io.ByteArrayInputStream;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,7 +44,6 @@ public class NieuwsCookiesActivity extends Activity {
     /** De namen van de cookies van de site toen de toestemmingspagina er stond: pas met nieuwe namen is de keuze echt bewaard. */
     private String koekjesVoor = null;
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle b) {
         setTheme(android.R.style.Theme_DeviceDefault_DayNight);
@@ -68,59 +55,19 @@ public class NieuwsCookiesActivity extends Activity {
         start = cfg[2];
 
         requestWindowFeature(android.view.Window.FEATURE_NO_TITLE); // de eigen balk zegt al waar je bent
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setOnApplyWindowInsetsListener((v, ins) -> {
-            v.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(), ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
-            return ins.consumeSystemWindowInsets();
-        });
-        int p = dp(12);
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(p, p / 2, p / 2, p / 2);
-        LinearLayout tekst = new LinearLayout(this);
-        tekst.setOrientation(LinearLayout.VERTICAL);
-        TextView titel = new TextView(this);
-        titel.setText(Taal.t(this, "Cookiekeuze voor {naam}", "naam", cfg[1]));
-        titel.setTypeface(Typeface.DEFAULT_BOLD);
-        titel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        status = new TextView(this);
-        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        status.setText(Taal.t(this, "Kies op de pagina welke cookies je toestaat. Log hier niet in. Daarna sluit dit venster vanzelf."));
-        status.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        tekst.addView(titel);
-        tekst.addView(status);
-        bar.addView(tekst, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        Button knop = new Button(this);
-        knop.setText(Taal.t(this, "Klaar"));
-        knop.setOnClickListener(v -> sluit());
-        bar.addView(knop);
-        root.addView(bar);
+        SiteVenster.Balk balk = new SiteVenster.Balk(this, Taal.t(this, "Cookiekeuze voor {naam}", "naam", cfg[1]),
+                Taal.t(this, "Kies op de pagina welke cookies je toestaat. Log hier niet in. Daarna sluit dit venster vanzelf."));
+        status = balk.status;
+        balk.knop(Taal.t(this, "Klaar"), v -> sluit());
         wv = new WebView(this);
-        root.addView(wv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(root);
-
-        WebSettings s = wv.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setSupportMultipleWindows(false);
-        s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setSaveFormData(false);
-        s.setGeolocationEnabled(false);
-        CookieManager.getInstance().setAcceptCookie(true);
+        SiteVenster.toon(this, balk.wortel, wv);
         // De site bewaart de keuze zelf (via /privacy-gate/…); geen cookies van derden, zodat DPG Media je niet over sites heen volgt
-        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false);
+        SiteVenster.streng(wv, false);
         wv.setWebViewClient(new Client(this, bron));
-        wv.setWebChromeClient(new Chrome());
+        wv.setWebChromeClient(new SiteVenster.Chrome());
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, (android.window.OnBackInvokedCallback) this::terug);
         wv.loadUrl(cfg[2]);
     }
-
-    int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + .5f); }
 
     void zet(String s) { h.post(() -> { if (status != null) status.setText(s); }); }
 
@@ -193,12 +140,8 @@ public class NieuwsCookiesActivity extends Activity {
     protected void onDestroy() {
         h.removeCallbacksAndMessages(null);
         try { CookieManager.getInstance().flush(); } catch (Throwable ignored) { }
-        if (wv != null) {
-            try { wv.stopLoading(); } catch (Throwable ignored) { }
-            try { ((ViewGroup) wv.getParent()).removeView(wv); } catch (Throwable ignored) { }
-            try { wv.destroy(); } catch (Throwable ignored) { }
-            wv = null;
-        }
+        SiteVenster.weg(wv);
+        wv = null;
         // Opgeslagen websitegegevens weg; de cookies met de keuze blijven
         for (String o : new ArrayList<>(origins)) try { WebStorage.getInstance().deleteOrigin(o); } catch (Throwable ignored) { }
         super.onDestroy();
@@ -219,7 +162,7 @@ public class NieuwsCookiesActivity extends Activity {
                 }
                 if (req.isForMainFrame()) a.geblokkeerd();
             } catch (Throwable ignored) { }
-            return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+            return SiteVenster.leeg();
         }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             String u = req.getUrl().toString();
@@ -243,16 +186,9 @@ public class NieuwsCookiesActivity extends Activity {
         }
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             a.zet(Taal.t(a, "De website liep vast. Probeer het opnieuw."));
-            try { ((ViewGroup) v.getParent()).removeView(v); v.destroy(); } catch (Throwable ignored) { }
+            SiteVenster.weg(v);
             a.wv = null;
             return true;
         }
-    }
-
-    /** Geen vensters van de pagina die ongezien iets bevestigen. */
-    static final class Chrome extends WebChromeClient {
-        @Override public boolean onJsAlert(WebView v, String url, String m, JsResult res) { res.confirm(); return true; }
-        @Override public boolean onJsConfirm(WebView v, String url, String m, JsResult res) { res.cancel(); return true; }
-        @Override public boolean onJsPrompt(WebView v, String url, String m, String d, JsPromptResult res) { res.cancel(); return true; }
     }
 }

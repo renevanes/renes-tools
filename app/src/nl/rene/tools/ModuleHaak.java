@@ -65,6 +65,13 @@ abstract class ModuleHaak {
     /** Loopt er iets wat niet tegelijk met terugzetten mag? Dan een korte omschrijving erbij ("een backup"). */
     void bezig(java.util.List<String> wat) { }
 
+    /** Is een website-venster van deze toepassing bezig, met een inlog die moet blijven? Dan blijven de sessiecookies staan. */
+    boolean websiteBezig() { return false; }
+
+    /** Na een bezoek aan de bank ({@link BankVenster}): alle sessiecookies weg, op de eigen inlog van deze toepassing na, maar
+     *  nooit iets terugzetten van {@code sites} (de bank). True = gedaan; doet niemand het, dan gaat alles weg. */
+    boolean sessiesWissen(Context c, android.webkit.CookieManager cm, java.util.Collection<String> sites) { return false; }
+
     /** Dagelijks onderhoud ({@link Care}): wat eens per dag, week of maand moet gebeuren (kijkt zelf of het aan de beurt is). */
     void dagelijks(Context c) throws Exception { }
 

@@ -1,5 +1,5 @@
 # Beveiliging
-<!-- modules:  | paden: app/AndroidManifest.xml tests/manifest/* tests/adressen/* app/res/xml/* docs/klembord/* .github/workflows/* -->
+<!-- modules:  | paden: app/src/nl/rene/tools/SiteVenster.java app/src/nl/rene/tools/BankVenster.java app/AndroidManifest.xml tests/manifest/* tests/adressen/* app/res/xml/* docs/klembord/* .github/workflows/* -->
 
 De app kan bellen en heeft toegang tot sms'jes, oproepen, contacten, agenda, locatie, microfoon, camera, alle bestanden,
 meldingen en VPN-sleutels; hij kan apps installeren, boven andere apps tekenen en heeft toegankelijkheidsdiensten en
@@ -27,7 +27,9 @@ kijkt per gebied naar de hele app, ook naar code die al lang bestaat.
   Vaste adressen in de code van de app (`app/`, `web/`) zijn https: `tests/adressen/controle.py` (vanuit `run-ui.sh`)
   faalt op elk vast onversleuteld adres (`http://`, `ws://`, `ftp://`, `rtsp://` e.d.) met een naam die niet met een reden in `tests/adressen/lijst.json`
   staat (XML-namespaces; 127.0.0.1 per plek, zodat een nieuwe lokale server opvalt). Adressen die Rene zelf kiest, vallen er niet onder.
-- **WebView-instellingen**: geen `file://`- of `content://`-toegang, geen mixed content; `setWebContentsDebuggingEnabled`
+- **WebView-instellingen**: elk venster met een website van buiten gebruikt `SiteVenster` (basis): `streng` voor de instellingen,
+  `Chrome` voor wat een website vraagt (standaard alles nee), `Vensters` voor nieuwe vensters (alleen het adres opvangen). Wat een
+  venster meer mag, staat zichtbaar in dat venster met de reden; `SiteVensterTest` (`tests/android`) bewaakt dit. Geen `file://`- of `content://`-toegang, geen mixed content; `setWebContentsDebuggingEnabled`
   alleen zoals bij Meekijken in Nieuws (na een waarschuwing, zichtbaar, en vanzelf weer uit). Vensters met websites van buiten (Bank, Facturen, Nieuws-inloggen) krijgen nooit de brug
   `Android`, hooguit een eigen kleine brug (`BrBrug`, `FrBrug`) die alleen doet wat dat venster nodig heeft, en laden
   alleen toegestane adressen.
@@ -44,7 +46,7 @@ is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken 
 1. Tekst van buiten in de interface: `web/src/script` in delen van ongeveer tien scriptbestanden, en `web/start.html`.
 2. Brugfuncties, per bestand: `MainActivity` en de `*Bridge.java`-klassen, de brug `Android` van de skin (`HomeActivity`),
    `BrBrug` en `FrBrug`.
-3. Vensters met websites van buiten: `BankLinkActivity`, `BetaalLinkActivity`, `FacturenRun`, `FacturenActivity`,
+3. Vensters met websites van buiten: `SiteVenster`, `BankVenster` met `BankLinkActivity`, `BetaalLinkActivity`, `FacturenRun`, `FacturenActivity`,
    `NieuwsInlogActivity` (met het videoscript `NieuwsVideo`), `NieuwsCookiesActivity`, `VeiligOpenenActivity`; en de
    WebView-instellingen van alle vensters.
 4. Onderdelen die andere apps kunnen aanroepen: geëxporteerde activities, ontvangers, diensten en providers, intent-filters

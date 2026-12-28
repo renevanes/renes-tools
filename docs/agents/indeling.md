@@ -40,7 +40,7 @@
   met Aanzetten (`tpLosUit`): nooit een leeg scherm of het startscherm.
   **Haken** (`ModuleHaak`, veld `haak` in het moduleblad): wekkers, opstarten na een herstart, een andere tijdzone,
   terugzetten en aan/uit gaan in de basis (`AlarmReceiver`, `Herstel`) via de haak van elke toepassing, niet meer met
-  een rechtstreekse aanroep. Nieuwe wekker of taak die daar opnieuw gezet moet worden = in de haak van die toepassing
+  een rechtstreekse aanroep. Zo ook het opruimen na de bank (`websiteBezig`, `sessiesWissen`). Nieuwe wekker of taak die daar opnieuw gezet moet worden = in de haak van die toepassing
   (de lijst `ModuleHaken` maakt `tools/modules-haken.py` bij het bouwen); zie `modules/LEESMIJ.md`.
 - **Iedere nieuwe schermtool ondersteunt standaard losse apps.** Registreer hem in `web/src/script/00-tools.js`: het
   openen, het overzicht Losse apps en het native register volgen daaruit. Subschermen krijgen een `BACK`-verwijzing

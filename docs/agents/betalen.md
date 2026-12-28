@@ -1,5 +1,5 @@
 # Betalen (een rekening wordt een betaling die Rene zelf ondertekent)
-<!-- modules: betalen | paden: web/betaal-robot.js -->
+<!-- modules: betalen bankvenster | paden: web/betaal-robot.js -->
 
 Betalen (schermen `s-betalen`, `s-betaling`, `s-betalenset`; `web/src/script/80-betalen.js`, `Betal*.java`, `BetaalLink*.java`) maakt
 van een foto, PDF of afbeelding van een rekening een betaling. **Tools betaalt nooit zelf**: het zet een voorstel klaar dat
@@ -26,7 +26,7 @@ Rene controleert en bij zijn bank zelf verstuurt en ondertekent. Houd dat bij el
   en gaat voor de gelezen tekst; een betaallink mag alleen https met een gewone domeinnaam zijn (`BetalenHerken.link`). De
   domeinen van bekende betaaldiensten staan in `web/bank-banken.json` (`betaallinks`); een ander domein krijgt een zichtbare
   waarschuwing. De link opent alleen via `betalenOpenLink` (de bewaarde, gecontroleerde link), na een vraag met het adres.
-- **Klaarzetten bij de bank** (`BetaalLinkActivity` + `web/betaal-robot.js` + het blok `betalen` per bank in
+- **Klaarzetten bij de bank** (`BetaalLinkActivity`, op `BankVenster` van module `bankvenster`, + `web/betaal-robot.js` + het blok `betalen` per bank in
   `web/bank-banken.json`; eerste bank: Rabobank): alleen https en alleen de domeinen van de bank, FLAG_SECURE, geen brug
   naar de app. De robot logt nooit in, klikt alleen op navigatie (nooit op een knop in een formulier of een verstuurknop),
   vult naam, IBAN, bedrag en kenmerk of omschrijving in en stopt dan; zodra het formulier in beeld is geweest klikt hij

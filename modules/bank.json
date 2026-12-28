@@ -6,7 +6,9 @@
   "tools": [
     "bank"
   ],
-  "nodig": [],
+  "nodig": [
+    "bankvenster"
+  ],
   "web": [
     "bankzaken.css",
     "schermen/40-bankzaken.html",
@@ -18,9 +20,10 @@
     "Bank",
     "BankBridge",
     "BankCrypt",
+    "BankHaak",
     "BankImport",
-    "BankLink",
     "BankLinkActivity"
   ],
+  "haak": "BankHaak",
   "play": false
 }

@@ -15,5 +15,6 @@
   "java": [
     "Nieuws*"
   ],
+  "haak": "NieuwsHaak",
   "play": false
 }

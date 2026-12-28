@@ -28,7 +28,6 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
-import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -41,7 +40,6 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayInputStream;
 import java.net.URL;
 import java.util.List;
 import java.util.Locale;
@@ -102,12 +100,7 @@ public class NieuwsInlogActivity extends Activity {
         // Geen titelbalk van Android: de eigen balk zegt al waar je bent (scheelt bij het lezen een hele balk)
         requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         boolean lezen = soort.equals(LEZEN);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setOnApplyWindowInsetsListener((v, ins) -> {
-            v.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(), ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
-            return ins.consumeSystemWindowInsets();
-        });
+        LinearLayout root = SiteVenster.wortel(this);
         int p = dp(12);
         LinearLayout bar = new LinearLayout(this);
         balk = bar;
@@ -185,24 +178,12 @@ public class NieuwsInlogActivity extends Activity {
         }
         root.addView(bar);
         wv = new WebView(this);
-        root.addView(wv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(root);
+        SiteVenster.toon(this, root, wv);
         // Lezen: de balk gaat weg als je verder leest (naar beneden scrolt) en komt terug als je terug scrolt of bovenaan bent
         if (lezen) wv.setOnScrollChangeListener((v, x, y, ox, oy) -> balkBijScrollen(y, oy));
 
-        WebSettings s = wv.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setSupportMultipleWindows(false);
-        s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setSaveFormData(false);
-        s.setGeolocationEnabled(false);
-        CookieManager.getInstance().setAcceptCookie(true);
         // Cookies van andere sites alleen als dat bij deze bron aan staat (nodig als het inloggen via een andere dienst loopt)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, derden);
+        SiteVenster.streng(wv, derden);
         wv.setWebViewClient(new Client(this));
         wv.setWebChromeClient(new Chrome(this));
         // het script voor video's alvast klaarzetten, niet op de hoofdthread (NieuwsVideo)
@@ -236,7 +217,7 @@ public class NieuwsInlogActivity extends Activity {
         else if (zichtbaar && gescrold > drempel && y > 2 * drempel) { balk.setVisibility(android.view.View.GONE); gescrold = 0; }
     }
 
-    int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + .5f); }
+    int dp(int v) { return SiteVenster.dp(this, v); }
 
     /** Een melding in de balk: altijd zichtbaar en helemaal leesbaar, ook bij het lezen (waar de balk weg kan zijn). */
     void zet(String t) {
@@ -517,12 +498,8 @@ public class NieuwsInlogActivity extends Activity {
         h.removeCallbacksAndMessages(null);
         meekijken(false);
         try { CookieManager.getInstance().flush(); } catch (Throwable ignored) { }
-        if (wv != null) {
-            try { wv.stopLoading(); } catch (Throwable ignored) { }
-            try { ((ViewGroup) wv.getParent()).removeView(wv); } catch (Throwable ignored) { }
-            try { wv.destroy(); } catch (Throwable ignored) { }
-            wv = null;
-        }
+        SiteVenster.weg(wv);
+        wv = null;
         super.onDestroy();
     }
 
@@ -549,14 +526,14 @@ public class NieuwsInlogActivity extends Activity {
                 // de pagina zelf via http op een site van de inlog: via https (zoals een browser)
                 if (req.isForMainFrame() && "GET".equalsIgnoreCase(req.getMethod()) && Nieuws.httpsVersie(a.sites, u) != null) {
                     a.h.post(() -> a.naarHttps(u));
-                    return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+                    return SiteVenster.leeg();
                 }
                 // iets wat de pagina nodig heeft, maar niet mag (http): zeggen wat, zodat een hangende pagina te verklaren is
                 if (!req.isForMainFrame()) a.h.post(() -> a.tegengehouden(u));
                 // een doorverwijzing naar een andere site (de pagina zelf): zeggen welke, of in de browser bij lezen
                 if (req.isForMainFrame() && u.regionMatches(true, 0, "https://", 0, 8)) a.h.post(() -> a.andereSite(u));
             } catch (Throwable ignored) { }
-            return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+            return SiteVenster.leeg();
         }
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             String u = req.getUrl().toString();
@@ -592,26 +569,27 @@ public class NieuwsInlogActivity extends Activity {
             a.verlaatVolscherm(false); // een video op volledig scherm gaat mee weg
             a.log("FOUT", "website vastgelopen" + (d != null && d.didCrash() ? " (crash)" : ""));
             a.zet(Taal.t(a, "De website liep vast. Probeer het opnieuw."));
-            try { ((ViewGroup) v.getParent()).removeView(v); v.destroy(); } catch (Throwable ignored) { }
+            SiteVenster.weg(v);
             a.wv = null;
             return true;
         }
     }
 
     /** Geen vensters van de pagina die ongezien iets bevestigen (wel in het logboek, zodat te zien is dat het gebeurde). */
-    static final class Chrome extends WebChromeClient {
+    static final class Chrome extends SiteVenster.Chrome {
         final NieuwsInlogActivity a;
         Chrome(NieuwsInlogActivity a) { this.a = a; }
-        @Override public boolean onJsAlert(WebView v, String url, String m, JsResult res) { a.log("venster", "alert weggeklikt: " + m); res.confirm(); return true; }
-        @Override public boolean onJsConfirm(WebView v, String url, String m, JsResult res) { a.log("venster", "vraag geweigerd: " + m); res.cancel(); return true; }
-        @Override public boolean onJsPrompt(WebView v, String url, String m, String d, JsPromptResult res) { a.log("venster", "invoervraag geweigerd: " + m); res.cancel(); return true; }
+        @Override public boolean onJsAlert(WebView v, String url, String m, JsResult res) { a.log("venster", "alert weggeklikt: " + m); return super.onJsAlert(v, url, m, res); }
+        @Override public boolean onJsConfirm(WebView v, String url, String m, JsResult res) { a.log("venster", "vraag geweigerd: " + m); return super.onJsConfirm(v, url, m, res); }
+        @Override public boolean onJsPrompt(WebView v, String url, String m, String d, JsPromptResult res) { a.log("venster", "invoervraag geweigerd: " + m); return super.onJsPrompt(v, url, m, d, res); }
         // Video op volledig scherm: zonder deze twee doet de volschermknop van een videospeler niets
         @Override public void onShowCustomView(android.view.View v, CustomViewCallback terug) { a.toonVolscherm(v, terug); }
         @Override public void onHideCustomView() { a.verlaatVolscherm(false); }
         // Geen grijze afspeelknop (en geen fout in het logboek) voordat de video een eigen beeld heeft
         @Override public android.graphics.Bitmap getDefaultVideoPoster() { return LEEG_BEELD; }
         @Override public void onPermissionRequest(PermissionRequest r) {
-            try { a.log("venster", "toestemming geweigerd: " + java.util.Arrays.toString(r.getResources())); r.deny(); } catch (Throwable ignored) { }
+            a.log("venster", "toestemming geweigerd: " + java.util.Arrays.toString(r.getResources()));
+            super.onPermissionRequest(r);
         }
         @Override public boolean onConsoleMessage(ConsoleMessage m) {
             if (m == null) return false;

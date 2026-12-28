@@ -13,10 +13,8 @@ import android.os.Message;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
-import android.webkit.JsPromptResult;
 import android.webkit.JsResult;
 import android.webkit.RenderProcessGoneDetail;
-import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -90,7 +88,8 @@ final class FacturenRun {
     /** Alle domeinen waar de leverancier op zit (bijv. ziggo.nl en vodafone.nl voor het inloggen). */
     final String[] domeinen;
     final Set<String> codeGezien = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
-    final java.util.List<WebView> kinderen = new java.util.ArrayList<>();
+    /** Vensters die de website opent (vaak de PDF zelf). */
+    final SiteVenster.Vensters vensters;
     volatile String paginaUrl = "";
     /** Facturen uit de mail (FacturenMail) in plaats van van een website. */
     final boolean mail;
@@ -109,6 +108,7 @@ final class FacturenRun {
         this.zichtbaar = zicht != null && !mail;
         this.eigenWv = zicht == null && !mail;
         this.wv = mail ? null : zicht != null ? zicht : new WebView(this.c); // mail: geen website, geen WebView
+        this.vensters = new SiteVenster.Vensters(this.c, h, new Opvang(this));
         this.klaar = k;
         this.maxDuur = zichtbaar ? 15 * 60_000L : 9 * 60_000L;
         this.lijst = new FacturenLijst(lev.optInt("max", 50), start);
@@ -182,24 +182,12 @@ final class FacturenRun {
             try { Facturen.werkBij(c, id, new JSONObject().put("lijstPogingVersie", Facturen.LIJST_VERSIE).put("heelPogingen", 0)); } catch (Exception ignored) { }
         }
         if (mail) { startMail(); return; }
-        WebSettings s = wv.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setSupportMultipleWindows(true);
-        s.setJavaScriptCanOpenWindowsAutomatically(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setMediaPlaybackRequiresUserGesture(true);
-        s.setSaveFormData(false); // nooit formuliergegevens (gebruikersnaam) in de WebView bewaren
+        // Cookies van derden: het inloggen loopt bij veel leveranciers via een ander domein
+        WebSettings s = SiteVenster.streng(wv, true);
+        SiteVenster.nieuweVensters(s);
         // Onzichtbaar inloggen: Android-autofill (wachtwoordbeheer) mag de ingevulde gegevens niet zien of opslaan
         if (eigenWv) wv.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        // Als gewone Chrome: sommige inlogpagina's weigeren een "WebView"
-        ua = s.getUserAgentString().replace("; wv)", ")").replaceAll("Version/[0-9.]+ ", "");
-        s.setUserAgentString(ua);
-        CookieManager cm = CookieManager.getInstance();
-        cm.setAcceptCookie(true);
-        cm.setAcceptThirdPartyCookies(wv, true);
+        ua = SiteVenster.alsBrowser(s);
         wv.setWebViewClient(new Client(this));
         wv.setWebChromeClient(new Chrome(this));
         wv.setDownloadListener((url, agent, cd, mime, len) -> opDownload(url, cd));
@@ -391,7 +379,7 @@ final class FacturenRun {
         }
         js("__fr.menu(" + JSONObject.quote(lev.optString("menu", "facturen")) + ")", r -> {
             if (fase != NAAR) return;
-            if (str(r).isEmpty()) {
+            if (SiteVenster.str(r).isEmpty()) {
                 if (++menuPogingen >= 5) einde(fout("Kan de facturenpagina niet vinden. Vul bij Geavanceerd het adres van de facturenpagina in.", false, "facturenpagina niet gevonden"));
                 return;
             }
@@ -653,8 +641,7 @@ final class FacturenRun {
         stop.set(true);
         h.removeCallbacksAndMessages(null);
         try { CookieManager.getInstance().flush(); } catch (Throwable ignored) { }
-        for (WebView k : kinderen) { try { k.destroy(); } catch (Throwable ignored) { } }
-        kinderen.clear();
+        vensters.dicht();
         if (wv != null && eigenWv) { try { wv.stopLoading(); wv.removeJavascriptInterface("FrBrug"); wv.destroy(); } catch (Throwable ignored) { } }
         else if (wv != null) { try { wv.removeJavascriptInterface("FrBrug"); } catch (Throwable ignored) { } }
         final java.util.List<Facturen.Pdf> lijst;
@@ -729,15 +716,8 @@ final class FacturenRun {
         if (wv == null || (fase == KLAAR && cb != null)) return;
         try {
             wv.evaluateJavascript(robot(c).replace("__SLEUTEL__", sleutel).replace("__DOWNLOAD_TOKEN__", String.valueOf(lijst.downloadToken)) + "\n;" + expr,
-                    v -> { if (cb != null) cb.onReceiveValue(str(v)); });
+                    v -> { if (cb != null) cb.onReceiveValue(SiteVenster.str(v)); });
         } catch (Throwable e) { if (cb != null) cb.onReceiveValue(""); }
-    }
-
-    /** Uitkomst van evaluateJavascript (een JSON-waarde) als gewone tekst. */
-    static String str(String v) {
-        if (v == null || v.equals("null") || v.isEmpty()) return "";
-        if (!v.startsWith("\"")) return v;
-        try { return new JSONArray("[" + v + "]").optString(0, ""); } catch (Exception e) { return ""; }
     }
 
     static final class Client extends WebViewClient {
@@ -752,46 +732,28 @@ final class FacturenRun {
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
             r.einde(r.fout("De website liep vast", false, "website liep vast"));
             if (!r.eigenWv) { // meekijken: deze WebView is onbruikbaar en moet weg
-                try { android.view.ViewGroup p = (android.view.ViewGroup) v.getParent(); if (p != null) p.removeView(v); v.destroy(); } catch (Throwable ignored) { }
+                SiteVenster.weg(v);
             }
             return true; // anders stopt de hele app
         }
     }
 
     /** Vensters die de website opent (vaak de PDF zelf): het adres opvangen en het venster weer sluiten. */
-    static final class Chrome extends WebChromeClient {
+    static final class Chrome extends SiteVenster.Chrome {
         final FacturenRun r;
         Chrome(FacturenRun r) { this.r = r; }
-        @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gebaar, Message msg) {
-            if (r.fase == KLAAR) return false;
-            WebView kind = new WebView(r.c);
-            r.kinderen.add(kind);
-            kind.getSettings().setJavaScriptEnabled(false);
-            kind.getSettings().setAllowFileAccess(false);    // het venster vangt alleen het adres op: geen bestanden of content:-adressen
-            kind.getSettings().setAllowContentAccess(false);
-            kind.setWebViewClient(new Kind(r));
-            kind.setDownloadListener((url, agent, cd, mime, len) -> { r.opDownload(url, cd); r.h.post(kind::destroy); });
-            ((WebView.WebViewTransport) msg.obj).setWebView(kind);
-            msg.sendToTarget();
-            r.h.postDelayed(kind::destroy, 30_000);
-            return true;
-        }
-        @Override public boolean onJsAlert(WebView v, String url, String m, JsResult res) { res.confirm(); return true; }
+        @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gebaar, Message msg) { return r.fase != KLAAR && r.vensters.nieuw(msg); }
+        // De robot werkt zonder toeschouwer: een vraag van de website ("Weet je het zeker?") houdt het ophalen niet op
         @Override public boolean onJsConfirm(WebView v, String url, String m, JsResult res) { res.confirm(); return true; }
-        @Override public boolean onJsPrompt(WebView v, String url, String m, String d, JsPromptResult res) { res.cancel(); return true; }
         @Override public boolean onJsBeforeUnload(WebView v, String url, String m, JsResult res) { res.confirm(); return true; }
     }
 
-    static final class Kind extends WebViewClient {
-        final FacturenRun r;
-        Kind(FacturenRun r) { this.r = r; }
-        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) { vang(v, req.getUrl().toString()); return true; }
-        @Override public void onPageStarted(WebView v, String url, Bitmap fav) { if (url != null && !url.startsWith("about:")) { v.stopLoading(); vang(v, url); } }
-        private void vang(WebView v, String url) { r.opDownload(url, null); r.h.post(v::destroy); }
-        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-            try { r.kinderen.remove(v); v.destroy(); } catch (Throwable ignored) { }
-            return true; // nooit de hele app laten stoppen
-        }
+    /** Een nieuw venster is bijna altijd de factuur zelf: downloaden. */
+    private static final class Opvang implements SiteVenster.Opvang {
+        private final FacturenRun r;
+        Opvang(FacturenRun r) { this.r = r; }
+        @Override public void adres(String url) { r.opDownload(url, null); }
+        @Override public void bestand(String url, String cd) { r.opDownload(url, cd); }
     }
 
     /** Alleen voor de robot in de pagina: PDF's die de pagina zelf maakt (blob:/data:). */

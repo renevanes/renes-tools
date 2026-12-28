@@ -3,16 +3,12 @@ package nl.rene.tools;
 import nl.rene.kern.Taal;
 
 import android.app.Activity;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,38 +36,11 @@ public class FacturenActivity extends Activity {
         JSONObject lev = id == null ? null : Facturen.leverancier(this, id);
         if (lev == null) { finish(); return; }
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setOnApplyWindowInsetsListener((v, ins) -> {
-            v.setPadding(ins.getSystemWindowInsetLeft(), ins.getSystemWindowInsetTop(), ins.getSystemWindowInsetRight(), ins.getSystemWindowInsetBottom());
-            return ins.consumeSystemWindowInsets();
-        });
-        int p = dp(12);
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(p, p / 2, p / 2, p / 2);
-        LinearLayout tekst = new LinearLayout(this);
-        tekst.setOrientation(LinearLayout.VERTICAL);
-        TextView titel = new TextView(this);
-        titel.setText("Facturen · " + lev.optString("naam"));
-        titel.setTypeface(Typeface.DEFAULT_BOLD);
-        titel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        status = new TextView(this);
-        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        status.setText("Starten…");
-        status.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        tekst.addView(titel);
-        tekst.addView(status);
-        bar.addView(tekst, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        knop = new Button(this);
-        knop.setText("Stoppen");
-        knop.setOnClickListener(v -> { if (klaar || run == null) finish(); else run.stoppen(); });
-        bar.addView(knop);
-        root.addView(bar);
+        SiteVenster.Balk balk = new SiteVenster.Balk(this, Taal.t(this, "Facturen · {naam}", "naam", lev.optString("naam")), Taal.t(this, "Starten…"));
+        status = balk.status;
+        knop = balk.knop(Taal.t(this, "Stoppen"), v -> { if (klaar || run == null) finish(); else run.stoppen(); });
         wv = new WebView(this);
-        root.addView(wv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(root);
+        SiteVenster.toon(this, balk.wortel, wv);
 
         String err = FacturenRun.begin(this, id, wv, r -> h.post(() -> afgelopen(r)));
         if (!err.isEmpty()) { Toast.makeText(this, Taal.tx(this, err), Toast.LENGTH_LONG).show(); finish(); return; }
@@ -89,7 +58,7 @@ public class FacturenActivity extends Activity {
         if (isFinishing() || isDestroyed()) return;
         klaar = true;
         status.setText((r.optBoolean("ok") ? "✓ " : "") + r.optString("msg"));
-        knop.setText("Sluiten");
+        knop.setText(Taal.t(this, "Sluiten"));
         if (r.optBoolean("ok")) h.postDelayed(this::finish, 2500);
     }
 
@@ -112,6 +81,4 @@ public class FacturenActivity extends Activity {
         }
         super.onDestroy();
     }
-
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 }
