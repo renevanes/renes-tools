@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.470",
+    "date": "2026-12-28",
+    "changes": [
+      "Radio: na het wisselen van zender verschijnt niet meer even de titel van de vorige zender",
+      "Chromecast: snel achter elkaar op volume of spoelen drukken komt nu in de goede volgorde aan",
+      "Radio: lukt het bewaren van een stukje niet, dan blijft er geen half bestand meer in de backup-map staan",
+      "Websites van je bank, leveranciers en nieuwsbronnen openen nu allemaal in hetzelfde veilige venster, met dezelfde strenge instellingen; de meldingen bij het ophalen van je bank zijn er ook in het Engels"
+    ]
+  },
+  {
     "version": "1.469",
     "date": "2026-12-28",
     "changes": [
