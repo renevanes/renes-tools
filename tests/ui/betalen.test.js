@@ -38,9 +38,9 @@ const QR_EPC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQAAAAAVtj
     await page.click('#bt-nieuw'); await page.rust();
     const keuzes = await page.evaluate(() => [...document.querySelectorAll('#sheet-acts button')].map(b => b.textContent));
     ok(keuzes[0] === 'Foto maken' && keuzes[1] === 'Zelf invullen' && keuzes.includes('Bestand op de telefoon'), 'toevoegen: foto, zelf invullen of een bestand: ' + keuzes);
-    await sheet('Bestand op de telefoon'); await page.rust();
-    ok((await tekst('#bt-stand')).includes('lezen'), 'tijdens het lezen staat er wat er gebeurt');
-    await page.waitForFunction(() => current === 'betaling'); await page.rust();
+    await page.evaluate(() => { Android._bt.traag = 1500; }); await sheet('Bestand op de telefoon');
+    ok((await tekst('#bt-stand')).includes('lezen') && await page.evaluate(() => current !== 'betaling'), 'tijdens het lezen staat er wat er gebeurt');
+    await page.evaluate(() => { Android._bt.traag = 60; }); await page.waitForFunction(() => current === 'betaling'); await page.rust();
     ok(await page.inputValue('#btd-naam') === 'Energie Voorbeeld B.V.' && await page.inputValue('#btd-iban') === 'NL91 ABNA 0417 1643 00' && await page.inputValue('#btd-bedrag') === '123,45'
       && await page.inputValue('#btd-omschrijving') === 'Factuur F2026-0042' && (await page.inputValue('#btd-verval')).length === 10, 'het voorstel staat in de velden');
     ok(await page.isVisible('#btd-bron') && (await tekst('#btd-bron')).includes('Kijk elk veld na'), 'zichtbaar: gelezen uit een bestand, nakijken');

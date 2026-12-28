@@ -86,9 +86,9 @@ const { chromium } = require('playwright');
     await pg.screenshot({ path: __dirname + '/shots/pl-bar-pod-' + scheme + '.png' });
     // Waar speelt het: Chromecast zoeken en casten, dan terug naar de telefoon
     await pg.click('#plbar-open'); await pg.rust();
-    await pg.click('#pl-out'); await pg.waitForTimeout(80); // vast: terwijl hij nog zoekt
-    if (!/Zoeken naar Chromecasts/.test(await pg.textContent('#sheet-sub'))) errs.push('geen Zoeken naar Chromecasts te zien');
-    console.log('out sheet', await pg.textContent('#sheet-title'), '|', await pg.textContent('#sheet-sub'));
+    const zoekt = await pg.evaluate(() => { $('#pl-out').click(); return $('#sheet-sub').textContent; }); // meteen, voordat hij klaar is met zoeken
+    if (!/Zoeken naar Chromecasts/.test(zoekt)) errs.push('geen Zoeken naar Chromecasts te zien');
+    console.log('out sheet', await pg.textContent('#sheet-title'), '|', zoekt);
     await pg.rust();
     console.log('out options', await pg.$$eval('#sheet-acts button', x => x.map(e => e.textContent)), 'sub', await pg.textContent('#sheet-sub'));
     await pg.click('#sheet-acts button:has-text("Bluetooth")'); await pg.rust();

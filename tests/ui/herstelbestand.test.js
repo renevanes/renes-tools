@@ -20,7 +20,7 @@ const WEB = path.join(__dirname, '..', '..', 'web');
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme, locale });
     const pg = await ctx.newPage(); pg.on('pageerror', e => errs.push(e.message));
     const buiten = []; pg.on('request', r => { if (!/^(file|data):/.test(r.url())) buiten.push(r.url()); });
-    await pg.clock.install({ time: new Date(1111111109000) });
+    await pg.clock.install({ time: new Date(1111111085000) }); // de klok loopt door: nog 25 s in dezelfde halve minuut als 1111111109
     await pg.goto(goed);
     const nl = locale === 'nl-NL';
     assert.equal(await pg.textContent('#go'), nl ? 'Openen' : 'Open');
@@ -43,7 +43,7 @@ const WEB = path.join(__dirname, '..', '..', 'web');
     assert.match(await rij('Zeldzaam 512').locator('.nu').textContent(), /^2509 1201/);
     assert.equal(await pg.$$eval('#lijst b', l => l.filter(x => x.children.length).length), 0, 'namen als tekst');
     assert(await rij('koffie').locator('b').textContent() === 'Écht: "thee" & <b>koffie</b> </script>');
-    await pg.clock.runFor(2000);
+    await pg.clock.runFor(27000);
     assert.match(await rij('Voorbeeldwinkel').locator('.nu').textContent(), /^050 471/, 'volgende code');
     // Uitgeklapt: sleutel, herstelcodes (gebruikte doorgestreept) en een QR-code voor een andere authenticator
     await rij('Voorbeeldwinkel').locator('summary').click();
