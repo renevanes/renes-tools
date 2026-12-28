@@ -61,9 +61,9 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity implements Voortgang.Uit {
 
     static final String ACTION_INSTALL_STATUS = "nl.rene.tools.INSTALL_STATUS";
-    static final int REQ_PERMS = 11;
-    static final int REQ_CONTACT = 12;
-    static final int REQ_TREE = 13;
+    private static final int REQ_PERMS = 11;
+    private static final int REQ_CONTACT = 12;
+    private static final int REQ_TREE = 13;
     static final int REQ_CONTACTS = 15;
     static final int REQ_LOCATION = 16;
     static final int REQ_SMS = 17;

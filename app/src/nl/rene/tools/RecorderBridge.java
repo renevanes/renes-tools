@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
@@ -20,12 +19,7 @@ public class RecorderBridge extends BrugDeel {
 
     // ----- Handmatige microfoonopname -----
     @JavascriptInterface public String recorderState() { return CallRecordings.state(ctx); }
-    @JavascriptInterface public void recorderCallAccessSettings() {
-        a.h.post(() -> {
-            try { a.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            catch (Exception e) { a.openAppSettings(); }
-        });
-    }
+    @JavascriptInterface public void recorderCallAccessSettings() { Rechten.toegankelijkheid(a); }
     @JavascriptInterface public void recorderRequestPermissions() {
         a.h.post(() -> {
             java.util.ArrayList<String> permissions = new java.util.ArrayList<>();

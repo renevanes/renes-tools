@@ -152,7 +152,10 @@ public class PlayerBridge extends BrugDeel {
     // ---------- waar het speelt: telefoon, Bluetooth (via Android) of Chromecast ----------
 
     /** Afspelen/pauze van wat er nu in de speler staat (ook op een Chromecast). */
-    @JavascriptInterface public void playerPlayPause() { if (Cast.active()) Cast.opdracht(Cast::playPause); else Cast.opdracht(() -> Player.playPause(ctx)); }
+    @JavascriptInterface public void playerPlayPause() {
+        // Pas op zijn beurt kijken of er gecast wordt: net "terug naar deze telefoon" gekozen = dan speelt de telefoon al
+        Cast.opdracht(() -> { if (Cast.active()) Cast.playPause(); else Player.playPause(ctx); });
+    }
 
     /** Chromecasts zoeken (ca. 4 s); antwoord via onCastDevices({devices:[{id,name,model}]}). */
     @JavascriptInterface public void castScan() {

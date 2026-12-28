@@ -44,7 +44,7 @@ kijkt per gebied naar de hele app, ook naar code die al lang bestaat.
 **Gebieden voor de wekelijkse ronde.** Om de week een deel van gebied 1 of 2 (om en om; het logboek zegt waar het gebleven
 is), de andere weken het gebied van 3 tot en met 10 dat het langst niet bekeken is:
 1. Tekst van buiten in de interface: `web/src/script` in delen van ongeveer tien scriptbestanden, en `web/start.html`.
-2. Brugfuncties, per bestand: `MainActivity` en de `*Bridge.java`-klassen, de brug `Android` van de skin (`HomeActivity`),
+2. Brugfuncties, per bestand: de `*Bridge.java`-klassen, de brug `Android` van de skin (`HomeActivity`),
    `BrBrug` en `FrBrug`.
 3. Vensters met websites van buiten: `SiteVenster`, `BankVenster` met `BankLinkActivity`, `BetaalLinkActivity`, `FacturenRun`, `FacturenActivity`,
    `NieuwsInlogActivity` (met het videoscript `NieuwsVideo`), `NieuwsCookiesActivity`, `VeiligOpenenActivity`; en de
