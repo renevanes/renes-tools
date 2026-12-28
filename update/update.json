@@ -1,15 +1,25 @@
 {
   "app": "Tools",
-  "versionName": "1.469",
-  "versionCode": 470,
-  "nativeLevel": 395,
+  "versionName": "1.470",
+  "versionCode": 471,
+  "nativeLevel": 396,
   "web": "index.html",
-  "webSha256": "9230bf268c87a77c748d5c6cf04e1bff3fb2eb3d3ba6cef57ca9451db73b313e",
+  "webSha256": "dfbcba95e8321bd55e52cb822d740000de721c647aef297d61f5e646d6e250c2",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "98828177ab3be49ecbd3fea759ff8f4d4febbb44c8f97b03624d337bd55df202",
+  "apkSha256": "ff3ebff5c64389d34c6032774cb5fa79a2bb7d022070cb364c8122c534d6a111",
   "apkBytes": 25078780,
   "changelog": [
+    {
+      "version": "1.470",
+      "date": "2026-12-28",
+      "changes": [
+        "Radio: na het wisselen van zender verschijnt niet meer even de titel van de vorige zender",
+        "Chromecast: snel achter elkaar op volume of spoelen drukken komt nu in de goede volgorde aan",
+        "Radio: lukt het bewaren van een stukje niet, dan blijft er geen half bestand meer in de backup-map staan",
+        "Websites van je bank, leveranciers en nieuwsbronnen openen nu allemaal in hetzelfde veilige venster, met dezelfde strenge instellingen; de meldingen bij het ophalen van je bank zijn er ook in het Engels"
+      ]
+    },
     {
       "version": "1.469",
       "date": "2026-12-28",
@@ -164,17 +174,8 @@
       "changes": [
         "Volumeknoppen: elke druk verandert het volume nu standaard met zo'n 1 dB, zodat je elke druk hoort. Op een telefoon met veel volumestappen waren de fijne stapjes te klein om te horen (Stap per druk → Hoorbaar)."
       ]
-    },
-    {
-      "version": "1.450",
-      "date": "2026-12-22",
-      "changes": [
-        "Assistent: al je koppelingen zitten nu onder één knop Connector boven het invoerveld; per gesprek kies je er een",
-        "Assistent: met Connector kun je ook Internet aanzetten, per gesprek. Dan zoekt Tools je vraag op via Exa (zonder account) en maakt het taalmodel op je telefoon het antwoord, met de links eronder. Standaard uit; de eerste keer vraagt Tools het",
-        "Een knop onderin aantikken terwijl je nog in een tekstveld stond, werkt nu meteen (de onderbalk schoof er soms net voor)"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-470-98828177ab3b.apk",
-  "webSig2": "rf3Mjog4alyP0+xdOaAeTrqoq2B1bzuB3/P8LmZF+a9W1UN44MEjIZWGl84dtiUGFcrZz9jb4WNsYD7Nz3oA0ed/gnX4Q2TFOV25StPgqiHiOVm6M/3mLmjDJ3OVeQDruQnDG5sL1zb/3lgKxNxOdg4JPj6TYYwsc5Kwfl+zfN/PbL3ovK0V2urDKR1CcU0QTl+tQHMBbdTmqq/ZPEKyLT0JtqqsF72Umyd5PuMa4l3y75PZ5Z14EvT2sNAl5lHjiFcc0JZYZbFxREQEjyDrOO378G+UpZklZZOdx2L/HxPhHbuXf80BnN/6hGCFQOQiZDdxbNIzWtzQo55KXNitP8Cg3rNRlgNcmhKWZJ3NE/N75vgeR8FOOSOKZRB/8cBA7nky3xWSfMValAyNzMkHLrQs/XrL9hTRYvITv/QcHx0uDFgJcR/+nvkMedV+lzSPYWCKQjXF7QJ+/dAAjd1Rg0+TIL4+fvmX6a58TPO+oiqHs728huEqMfyktSwxwi3x"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-471-ff3ebff5c643.apk",
+  "webSig2": "Ny43PVknZtgacvpgDChXqE6ZR/G97q4QddVZuqoMBv4ufiB/GJdhedi7YD24x1qMN87VM1afgjfGApkSIp96jYoCdxhytoXxXRyWcY4PKWKJXbAipH5ajD2BpEUHmwg1NDAyBwv3l3DJgYF+pseexd8mvbYP+vK29OeJ7ONrYhmx9q24wyS9jRHTW5Ns0aWsmT0ND5oo/bTnYYNfeNLg97jjYN28XzV2RjF3aZZMzpQQM//CWPIixKWDLFGZ9McHElJAfbzsQ9SwhqCwO2rUbWt+wWZyg7ilAIvy/4wzYJfmfe1PjMGtyqQFlm0cvn6Iau/Dm9JPYSY1ibLu6vc4IslnRoseFHRXrzugKR/yX+fWbojW32v/Ug36wHd9BmhwlMNVL90ybC0AMLRuGlNw9jgXahPIy2hBcSTw3tLXrPdgC6n7SDdMBVBdnO/vu7HVcBMdyxtJwNEldFBSQ+Nmxa/xZ7w27WACE9fVSc3BkAg6IGvtWaynqQjyA+gffoCU"
 }
