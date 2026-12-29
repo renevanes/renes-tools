@@ -15,7 +15,7 @@ import org.json.JSONObject;
  * Facturen, waar de koppeling begon, zodat ze in dezelfde back-up blijven.
  */
 final class CloudKoppeling implements AutoCloseable {
-    /** De cloud antwoordt met een fout; de tekst is de uitleg van de cloud zelf. */
+    /** De cloud antwoordt met een fout; de tekst is de uitleg van de cloud zelf. Code 0: hij is op dit adres niet te vinden. */
     static final class Fout extends Exception {
         final int code;
         Fout(int code, String tekst) { super(tekst); this.code = code; }
@@ -43,7 +43,7 @@ final class CloudKoppeling implements AutoCloseable {
     static CloudKoppeling open(Context c) throws Exception {
         String s = geheim(c).getString("ec", null), pw = null;
         try { if (s != null) pw = AppData.open(Secure.deviceKey(), s); } catch (Exception ignored) { } // na terugzetten op een andere telefoon
-        if (!gekoppeld(c) || pw == null) throw new Exception("Koppel eerst Eigen Cloud (bovenaan in Facturen)");
+        if (!gekoppeld(c) || pw == null) throw new Fout(401, "Koppel eerst Eigen Cloud (bovenaan in Facturen)");
         return login(prefs(c).getString("ecUrl", ""), prefs(c).getString("ecGebruiker", ""), pw);
     }
 
@@ -71,7 +71,7 @@ final class CloudKoppeling implements AutoCloseable {
             int code = h.getResponseCode();
             InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
             String t = in == null ? "" : new String(Begrensd.lees(in, 5_000_000), StandardCharsets.UTF_8);
-            if (code >= 300 && code < 400) throw new Exception("Eigen Cloud stuurt door naar een ander adres: controleer het adres");
+            if (code >= 300 && code < 400) throw new Fout(0, "Eigen Cloud stuurt door naar een ander adres: controleer het adres");
             Object v;
             try { v = t.trim().isEmpty() ? new JSONObject() : new org.json.JSONTokener(t).nextValue(); }
             catch (org.json.JSONException e) { if (code < 400) throw e; v = null; } // een foutpagina die geen JSON is

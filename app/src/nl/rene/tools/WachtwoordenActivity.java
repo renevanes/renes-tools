@@ -124,6 +124,10 @@ public final class WachtwoordenActivity extends Activity {
     private java.util.function.Consumer<Intent> naKiezer;
     /** Wat er na de schermvergrendeling nog moet gebeuren (de kiezer stond te lang open). */
     private Runnable naOpnieuw;
+    /** Uitkomsten van werk op een draad die binnenkwamen terwijl dit venster verborgen was (zie {@link #alsOpen}). */
+    private final java.util.ArrayDeque<Runnable> wachtend = new java.util.ArrayDeque<>();
+    /** Een import wordt bewaard: de kluis in het geheugen is zolang nog de oude. */
+    private boolean importBewaart;
     private boolean afdrukken;
     private int lengte = 20;
     private boolean genCijfers = true, genTekens = true;
@@ -185,6 +189,7 @@ public final class WachtwoordenActivity extends Activity {
                 if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
                 wacht();
                 if (uri != null) exportLezen(uri); else bronnen();
+                weerOpen();
             } else {
                 // Lang weg in de kiezer: eerst weer de schermvergrendeling, dan pas het bestand lezen.
                 exportWacht = uri;
@@ -202,6 +207,7 @@ public final class WachtwoordenActivity extends Activity {
                 if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
                 wacht();
                 naBron();
+                weerOpen();
             } else {
                 // Weggegaan uit het bronvenster (andere app, scherm uit): eerst weer de schermvergrendeling.
                 gepauzeerd = true;
@@ -216,11 +222,12 @@ public final class WachtwoordenActivity extends Activity {
             h.removeCallbacks(slot);
             if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
             wacht();
-            Uri wachtend = exportWacht;
+            Uri bestand = exportWacht;
             exportWacht = null;
             Runnable na = naOpnieuw;
             naOpnieuw = null;
-            if (wachtend != null) exportLezen(wachtend); else if (na != null) na.run();
+            if (bestand != null) exportLezen(bestand); else if (na != null) na.run();
+            weerOpen();
             return;
         }
         if (requestCode != CONFIRM) return;
@@ -344,9 +351,7 @@ public final class WachtwoordenActivity extends Activity {
                 gepauzeerd = false;
                 if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
                 wacht();
-                Runnable na = naOpnieuw;
-                naOpnieuw = null;
-                if (na != null) na.run();
+                weerOpen();
                 return;
             }
             if (!gepauzeerd) { finish(); return; }
@@ -382,7 +387,7 @@ public final class WachtwoordenActivity extends Activity {
         return true;
     }
 
-    void afdrukkenMislukt() { inBron = false; afdrukken = false; }
+    void afdrukkenMislukt() { inBron = false; afdrukken = false; weerOpen(); }
 
     /** Terug uit de kiezer, de scanner of het afdrukvenster ({@code data} = null: niets gekozen). */
     private void terugVanKiezer(Intent data) {
@@ -395,6 +400,7 @@ public final class WachtwoordenActivity extends Activity {
             if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
             wacht();
             if (r != null) r.run();
+            weerOpen();
             return;
         }
         // Lang weg: eerst weer de schermvergrendeling, daarna pas verder met wat er gekozen is.
@@ -405,12 +411,21 @@ public final class WachtwoordenActivity extends Activity {
 
     /**
      * De uitkomst van werk op een draad: meteen als dit venster open staat. Is het verborgen (even weg, of er wordt om de
-     * schermvergrendeling gevraagd), dan pas na het ontgrendelen: een nieuw scherm zou anders al te zien zijn.
+     * schermvergrendeling gevraagd), dan pas na het ontgrendelen: een nieuw scherm zou anders al te zien zijn. Ook niet
+     * terwijl een import bewaard wordt: dan ging de uitkomst in de oude kluis.
      */
     void alsOpen(Runnable r) {
         if (kluis == null || isFinishing() || isDestroyed()) return;
-        if (gepauzeerd || vraagt || inBron || evenTot > 0) { naOpnieuw = r; return; }
-        if (nogOpen()) r.run(); else finish();
+        wachtend.add(r);
+        weerOpen();
+    }
+
+    /** Dit venster is weer te zien (of was dat al): wat er intussen klaar kwam, op volgorde. Als laatste, na een nieuw scherm. */
+    private void weerOpen() {
+        while (!wachtend.isEmpty() && !gepauzeerd && !vraagt && !inBron && evenTot == 0 && !importBewaart) {
+            if (!nogOpen()) { finish(); return; }
+            wachtend.poll().run();
+        }
     }
 
     /** De lijst van de Authenticator: mag even verborgen blijven staan (instelling evenWegSec), net als de gewone lijst. */
@@ -467,6 +482,7 @@ public final class WachtwoordenActivity extends Activity {
         exportRoot = null;
         exportWacht = null;
         naOpnieuw = null; naKiezer = null;
+        wachtend.clear();
         auth.vergeet();
         delen.vergeet();
         letOpVan = null; letOp = new java.util.HashSet<>();
@@ -3568,6 +3584,7 @@ public final class WachtwoordenActivity extends Activity {
         // Het sluitbericht mag de bevestigde bewerking niet als Annuleren behandelen.
         importVenster = null;
         versie++;
+        importBewaart = true;
         LinearLayout p = pagina();
         label(p, tr("Wijzigingen opslaan…", "Saving changes…"), 18, ink);
         terug = this::finish;
@@ -3593,13 +3610,15 @@ public final class WachtwoordenActivity extends Activity {
             } finally { klaar.run(); }
             final boolean bewaard = opgeslagen, vanzelf = automatisch;
             h.post(() -> {
+                importBewaart = false;
+                if (bewaard && kluis != null) kluis = kandidaat; // ook als dit venster nu verborgen is: anders zet het volgende opslaan de oude terug
+                weerOpen();
                 if (!nogOpen() || gepauzeerd || vraagt) return;
                 if (!bewaard) {
                     bronnen(tr("Opslaan is niet gelukt. Je bestaande wachtwoorden zijn niet gewijzigd.",
                             "Saving failed. Your existing passwords were not changed."));
                     return;
                 }
-                kluis = kandidaat;
                 lijst(uitkomst(bron, u));
                 if (!vanzelf) toast(tr("Automatisch bijwerken kon niet worden aangezet.", "Automatic updates could not be enabled."));
             });
@@ -3607,6 +3626,7 @@ public final class WachtwoordenActivity extends Activity {
         try { draad.start(); }
         catch (Throwable e) {
             klaar.run();
+            importBewaart = false;
             bronnen(tr("Opslaan is niet gelukt. Je bestaande wachtwoorden zijn niet gewijzigd.",
                     "Saving failed. Your existing passwords were not changed."));
         }

@@ -204,4 +204,63 @@ public final class WachtwoordDelenTest extends Toestel {
         assertEquals(1, a.kluis.gedeeld.size());
         wacht("stand", () -> zoek("staat niet meer op je Eigen Cloud") != null);
     }
+
+    private Object veld(String naam, Object zet) throws Exception {
+        Field f = WachtwoordenActivity.class.getDeclaredField(naam);
+        f.setAccessible(true);
+        if (zet != null) f.set(a, zet);
+        return f.get(a);
+    }
+
+    @Test public void eenNieuweLinkNaHetOverzicht() throws Exception {
+        koppel();
+        item();
+        a.delen.item(a.kluis.items.get(0).id, () -> { });
+        tik("Link maken");
+        wacht("eerste", () -> zoek("Je link is klaar") != null);
+        a.delen.overzicht();
+        wacht("stand", () -> zoek("0 van 1 keer geopend") != null);
+        a.delen.item(a.kluis.items.get(0).id, () -> { });
+        tik("Link maken");
+        wacht("tweede", () -> zoek("Je link is klaar") != null);
+        assertEquals(2, a.kluis.gedeeld.size());
+        assertNotNull(zoek(a.kluis.gedeeld.get(0).code));
+        assertNotNull(zoek("Link delen"));
+    }
+
+    @Test public void deLinkKomtBinnenTerwijlHetVensterVerborgenIs() throws Exception {
+        koppel();
+        a.delen.item(item().id, () -> { });
+        tik("Link maken");
+        a.weg(new Intent("proef.kiezer"), x -> { });
+        assertEquals(true, veld("inBron", null));
+        java.util.Collection<?> wachtend = (java.util.Collection<?>) veld("wachtend", null);
+        wacht("binnen", () -> !wachtend.isEmpty());
+        assertNull("niets te zien zolang hij verborgen is", zoek("Je link is klaar"));
+        shadowOf(a).receiveResult(new Intent("proef.kiezer"), Activity.RESULT_CANCELED, null);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, a.kluis.gedeeld.size());
+        assertNotNull(zoek("Je link is klaar"));
+        // Intussen naar een ander scherm, en er wordt net een import bewaard: pas daarna in de kluis.
+        a.delen.item(a.kluis.items.get(0).id, () -> { });
+        tik("Link maken");
+        a.delen.instellingen();
+        veld("importBewaart", true);
+        wacht("binnen", () -> !wachtend.isEmpty());
+        assertEquals(1, a.kluis.gedeeld.size());
+        veld("importBewaart", false);
+        a.alsOpen(() -> { });
+        assertEquals(2, a.kluis.gedeeld.size());
+    }
+
+    @Test public void neemtDeCloudDeKoppelingNietMeerAan() throws Exception {
+        koppel();
+        weiger = 401;
+        a.delen.item(item().id, () -> { });
+        tik("Link maken");
+        wacht("uitleg", () -> zoek("Koppel opnieuw bij") != null);
+        a.delen.instellingen();
+        tik("Eigen Cloud opnieuw koppelen");
+        assertNotNull(zoek("Wachtwoord van Eigen Cloud"));
+    }
 }

@@ -137,6 +137,9 @@ final class WachtwoordDelen {
     private String fout(Throwable e) {
         if (e instanceof CloudKoppeling.Fout) {
             int code = ((CloudKoppeling.Fout) e).code;
+            if (code == 0) return e.getMessage();
+            if (code == 401 && CloudKoppeling.gekoppeld(app())) return tr("Je Eigen Cloud neemt de koppeling niet meer aan. Koppel opnieuw bij ⋯ → Instellingen → Veilig delen.",
+                    "Your Eigen Cloud no longer accepts the connection. Connect again under ⋯ → Settings → Share securely.");
             if (code == 404) return tr("Je Eigen Cloud kent Veilig delen nog niet. Werk hem eerst bij.", "Your Eigen Cloud does not support this yet. Update it first.");
             return tr("Je Eigen Cloud zegt: ", "Your Eigen Cloud says: ") + e.getMessage();
         }
@@ -284,6 +287,7 @@ final class WachtwoordDelen {
 
     private void bewaar(WachtwoordLink l) {
         geldig().add(0, l);
+        if (geopend != null) geopend.put(l.id, 0); // het overzicht was al opgehaald, vóór deze link er was
         a.opslaan();
     }
 
@@ -419,5 +423,7 @@ final class WachtwoordDelen {
         a.keuze(c, tr("Te openen", "Can be opened"), WachtwoordInstellingen.DEEL_KEER, this::keerTekst, this::instellingen);
         a.schakel(c, tr("Met een code", "With a code"), tr("De ontvanger moet ook een code invullen die je apart doorgeeft", "The recipient also has to enter a code you pass on separately"),
                 WachtwoordInstellingen.DEEL_CODE, null);
+        a.actie(p, CloudKoppeling.gekoppeld(app()) ? tr("Eigen Cloud opnieuw koppelen", "Connect Eigen Cloud again") : tr("Eigen Cloud koppelen", "Connect Eigen Cloud"), false,
+                () -> koppelen(this::instellingen, () -> { a.toast(tr("Gekoppeld.", "Connected.")); instellingen(); }));
     }
 }
