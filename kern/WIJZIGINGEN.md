@@ -1,5 +1,10 @@
 # Wijzigingen van de kern
 
+## 3.1.0 (29-12-2026)
+- Nieuw: `Geheimlink`, een geheime tekst versleutelen voor achter een link (formaat `eigen-geheim-1`), met vaste voorbeelden in
+  `kern/tests/geheimlink.json` die elke implementatie moet kunnen lezen (Rene, 29-12-2026: implementaties moeten gedeeld kunnen
+  worden). Kwam met Veilig delen in Tools. Alleen een toevoeging: het contract blijft.
+
 ## 3.0.0 (28-12-2026)
 - **minSdk 33** (was 24): Android 7 tot en met 12 vervalt (keuze van Rene, 28-12-2026). Alle controles op oudere versies en de
   eigen vervangers voor `java.util.Base64` zijn weg. Wat een app moet doen: minSdk op 33 zetten, en

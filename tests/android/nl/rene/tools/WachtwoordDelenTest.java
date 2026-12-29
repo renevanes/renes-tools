@@ -7,6 +7,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import nl.rene.kern.Geheimlink;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.KeyguardManager;
@@ -46,6 +48,7 @@ public final class WachtwoordDelenTest extends Toestel {
     private HttpServer server;
     private final List<String> gevraagd = new CopyOnWriteArrayList<>();
     private volatile JSONObject bewaard;
+    private volatile String uitleg = "{\"error\":\"Delen met een link staat uit.\"}";
     private volatile int geopend, weiger, login;
     private ActivityController<WachtwoordenActivity> venster;
     private WachtwoordenActivity a;
@@ -76,12 +79,12 @@ public final class WachtwoordDelenTest extends Toestel {
             else if (pad.equals("POST /api/login")) uit = "{\"token\":\"t\"}";
             else if (pad.startsWith("POST /api/logout")) uit = "";
             else if (!"Bearer t".equals(x.getRequestHeaders().getFirst("Authorization"))) code = 401;
-            else if (weiger > 0) { code = weiger; uit = "{\"error\":\"Delen met een link staat uit.\"}"; }
-            else if (pad.equals("POST /api/geheimen")) {
+            else if (weiger > 0) { code = weiger; uit = uitleg; }
+            else if (pad.equals("POST /api/kluis/geheimlinks")) {
                 bewaard = new JSONObject(in);
-                uit = new JSONObject().put("plek", "https://cloud.voorbeeld.test").put("tot", System.currentTimeMillis() + bewaard.getInt("uren") * 3600_000L).toString();
-            } else if (pad.equals("GET /api/geheimen"))
-                uit = new JSONObject().put("links", bewaard == null ? new JSONArray() : new JSONArray().put(new JSONObject().put("id", bewaard.getString("id")).put("geopend", geopend))).toString();
+                uit = new JSONObject().put("id", bewaard.getString("id")).put("adres", "https://cloud.voorbeeld.test/d/geheim/").put("tot", System.currentTimeMillis() + bewaard.getInt("uren") * 3600_000L).toString();
+            } else if (pad.equals("GET /api/kluis/geheimlinks"))
+                uit = new JSONObject().put("items", bewaard == null ? new JSONArray() : new JSONArray().put(new JSONObject().put("id", bewaard.getString("id")).put("geopend", geopend))).toString();
         } catch (org.json.JSONException e) { code = 500; }
         byte[] b = uit.getBytes(StandardCharsets.UTF_8);
         x.sendResponseHeaders(code, b.length == 0 ? -1 : b.length);
@@ -141,14 +144,22 @@ public final class WachtwoordDelenTest extends Toestel {
         wacht("link", () -> zoek("Je link is klaar") != null);
         WachtwoordLink l = a.kluis.gedeeld.get(0);
         assertEquals(8, l.code.length());
-        assertEquals("https://cloud.voorbeeld.test/d/geheim/" + l.id + "#" + l.geheim, l.adres());
+        assertEquals("https://cloud.voorbeeld.test/d/geheim/" + l.token + "#" + l.geheim, l.adres());
         assertNotNull(zoek(l.code));
         // Wat de ontvanger ermee te zien krijgt, en wat de cloud niet te zien krijgt.
         byte[] g = Base64.getUrlDecoder().decode(l.geheim);
-        JSONObject o = WachtwoordLink.open(bewaard.getString("inhoud"), l.code, g);
+        JSONObject o = Geheimlink.open(bewaard.getString("kop"), l.code, g);
         assertEquals("zomer-2026", o.getString("tekst"));
-        assertEquals("Wifi", o.getString("naam"));
-        assertTrue(bewaard.getBoolean("code") && bewaard.getInt("keer") == 1 && bewaard.getInt("uren") == 24 && bewaard.length() == 6);
+        assertFalse(o.getBoolean("verberg"));
+        // Precies de velden die Eigen Cloud verwacht (src/geheimlink/index.ts); een ander veld of een ander type weigert hij.
+        assertEquals(l.id, bewaard.getString("id"));
+        assertEquals(4, java.util.UUID.fromString(l.id).version());
+        assertEquals(l.token, bewaard.getString("token"));
+        assertEquals("tekst", bewaard.getString("soort"));
+        assertEquals("Uit Tools", bewaard.getString("naam"));
+        assertEquals(Geheimlink.bewijs(g, l.code), bewaard.getString("bewijs"));
+        assertTrue(bewaard.getBoolean("slot") && bewaard.getBoolean("toon") && bewaard.getInt("delen") == 0);
+        assertTrue(bewaard.getInt("keer") == 1 && bewaard.getInt("uren") == 24 && bewaard.length() == 11);
         String alles = gevraagd.toString();
         for (String geheim : new String[]{l.geheim, l.code, "zomer-2026", "Wifi"}) assertFalse(alles.contains(geheim));
         assertTrue(gevraagd.get(gevraagd.size() - 1).startsWith("POST /api/logout"));
@@ -171,7 +182,19 @@ public final class WachtwoordDelenTest extends Toestel {
         ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         wacht("weg", () -> zoek("De link is weg") != null);
         assertTrue(a.kluis.gedeeld.isEmpty());
-        assertTrue(gevraagd.toString().contains("DELETE /api/geheimen/" + l.id));
+        assertTrue(gevraagd.toString().contains("DELETE /api/kluis/geheimlinks/" + l.id));
+    }
+
+    @Test public void zoVaakAlsNodigZonderCodeEnZonderNaam() throws Exception {
+        koppel();
+        c.getSharedPreferences("wachtwoorden", Context.MODE_PRIVATE).edit().putInt("deelKeer", 0).putInt("deelCode", 0).putInt("deelNaam", 0).putInt("deelVerberg", 1).apply();
+        a.delen.item(item().id, () -> { });
+        tik("Link maken");
+        wacht("link", () -> zoek("Je link is klaar") != null);
+        WachtwoordLink l = a.kluis.gedeeld.get(0);
+        assertTrue(bewaard.has("keer") && bewaard.isNull("keer") && !bewaard.getBoolean("slot") && !bewaard.getBoolean("toon"));
+        assertTrue(l.keer == 0 && l.code.isEmpty());
+        assertTrue(Geheimlink.open(bewaard.getString("kop"), "", Base64.getUrlDecoder().decode(l.geheim)).getBoolean("verberg"));
     }
 
     @Test public void weigertDeCloudHetDanStaatDatErbij() throws Exception {
@@ -183,7 +206,10 @@ public final class WachtwoordDelenTest extends Toestel {
         assertTrue(a.kluis.gedeeld.isEmpty());
         weiger = 404;
         tik("Link maken");
-        wacht("uitleg", () -> zoek("kent Veilig delen nog niet") != null);
+        wacht("uitleg", () -> zoek("Delen met een link staat uit.") != null);
+        uitleg = "{\"message\":\"Route POST:/api/kluis/geheimlinks not found\",\"error\":\"Not Found\",\"statusCode\":404}";
+        tik("Link maken");
+        wacht("uitleg", () -> zoek("kent Geheim versturen nog niet") != null);
     }
 
     @Test public void eerstKoppelenEnAlleenHttps() {
@@ -200,7 +226,7 @@ public final class WachtwoordDelenTest extends Toestel {
         koppel();
         java.security.SecureRandom r = new java.security.SecureRandom();
         for (long tot : new long[]{System.currentTimeMillis() - 1, System.currentTimeMillis() + 3600_000L})
-            a.kluis.gedeeld.add(new WachtwoordLink(WachtwoordLink.nieuwId(r), WachtwoordLink.url64(WachtwoordLink.nieuwGeheim(r)), "Oud", "", "https://cloud.voorbeeld.test", 1, tot, 1));
+            a.kluis.gedeeld.add(new WachtwoordLink(java.util.UUID.randomUUID().toString(), WachtwoordLink.nieuwToken(r), Geheimlink.b64(Geheimlink.nieuweSleutel(r)), "Oud", "", "https://cloud.voorbeeld.test", 1, tot, 1));
         a.delen.overzicht();
         assertEquals(1, a.kluis.gedeeld.size());
         wacht("stand", () -> zoek("staat niet meer op je Eigen Cloud") != null);

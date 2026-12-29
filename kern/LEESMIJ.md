@@ -114,6 +114,9 @@ Keuze van Rene (21-12-2026): de techniek onder de weergave delen, maar elke app 
   klaargezette update zonder tik installeren (niet met de app in beeld). Standaard uit; Tools zet het nooit aan.
 - `WachtzinKluis`: een bestand versleuteld met een wachtwoordzin (PBKDF2 + AES-GCM), met openen via een bewaarde
   sleutel voor de vingerafdruk.
+- `Geheimlink` (sinds 3.1.0): een geheime tekst versleutelen voor een link die in een browser opengaat (formaat
+  `eigen-geheim-1`: AES-GCM, HKDF, eventueel een wachtwoord). Alleen het rekenwerk; versturen, tellen en verlopen doet de app
+  met zijn eigen server. `kern/tests/geheimlink.json` heeft vaste voorbeelden waarmee ook een JavaScript-kant te controleren is.
 - `Embedden` (sinds 2.2.0): teksten omzetten naar vectoren met één model voor al je apps. De app met het model zet
   `Embedden.aanbieden(motor, mag)` en per toegelaten app `Embedden.toestaan(pakket, sha256)`, en in zijn manifest
   `<provider android:name="nl.rene.kern.EmbedAanbieder" android:authorities="<pakket>.kern.embedden" android:exported="true" />`.

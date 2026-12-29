@@ -1,5 +1,6 @@
 package nl.rene.tools;
 
+import nl.rene.kern.Geheimlink;
 import nl.rene.kern.LijstPagina;
 import nl.rene.kern.Regio;
 
@@ -23,6 +24,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -32,11 +34,12 @@ import org.json.JSONObject;
 
 /**
  * Veilig delen (wens van Rene, 29-12-2026): een wachtwoord of ander geheim aan iemand anders geven met een link die vanzelf
- * verloopt, "een soort eigen Bitwarden Send". De schermen in {@link WachtwoordenActivity}; versleutelen in
- * {@link WachtwoordLink}. De versleutelde tekst staat op Rene's Eigen Cloud ({@link CloudKoppeling}), die hem niet kan lezen, de
- * links laat verlopen en telt hoe vaak ze geopend zijn. Link en code staan in de kluis zelf, de gedeelde inhoud niet.
+ * verloopt, "een soort eigen Bitwarden Send". De schermen in {@link WachtwoordenActivity}; versleutelen in {@link Geheimlink}
+ * (kern). De versleutelde tekst staat op Rene's Eigen Cloud ({@link CloudKoppeling}), in het onderdeel Geheim versturen: die kan hem
+ * niet lezen, laat de links verlopen en telt hoe vaak ze geopend zijn. Link en code staan in de kluis zelf, de gedeelde inhoud niet.
  */
 final class WachtwoordDelen {
+    private static final String PAD = "/api/kluis/geheimlinks";
     private final WachtwoordenActivity a;
     WachtwoordDelen(WachtwoordenActivity a) { this.a = a; }
 
@@ -148,7 +151,8 @@ final class WachtwoordDelen {
             if (code == 0) return tr("Je Eigen Cloud stuurt door naar een ander adres. Controleer het adres.", "Your Eigen Cloud redirects to another address. Check the address.");
             if (code == 401 && !koppelen) return tr("Je Eigen Cloud neemt de koppeling niet meer aan. Koppel opnieuw bij ⋯ → Instellingen → Veilig delen.",
                     "Your Eigen Cloud no longer accepts the connection. Connect again under ⋯ → Settings → Share securely.");
-            if (code == 404 && !koppelen) return tr("Je Eigen Cloud kent Veilig delen nog niet. Werk hem eerst bij.", "Your Eigen Cloud does not support this yet. Update it first.");
+if (code == 404 && !koppelen && "Not Found".equals(e.getMessage())) return tr("Je Eigen Cloud kent Geheim versturen nog niet. Werk hem eerst bij.", // een adres dat er niet is
+                    "Your Eigen Cloud does not have Send a secret yet. Update it first.");
             return tr("Je Eigen Cloud zegt: ", "Your Eigen Cloud says: ") + e.getMessage();
         }
         if (e instanceof java.io.IOException) return tr("Geen verbinding met je Eigen Cloud. Probeer het opnieuw.", "No connection to your Eigen Cloud. Try again.");
@@ -192,7 +196,7 @@ final class WachtwoordDelen {
                     | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, false, WachtwoordLink.MAX_TEKST);
             vrij.setMaxLines(5);
         }
-        final EditText naam = a.invoer(p, tr("Naam (die ziet de ontvanger ook)", "Name (the recipient sees it too)"),
+        final EditText naam = a.invoer(p, tr("Naam (alleen voor jou)", "Name (only for you)"),
                 i == null ? "" : WachtwoordLink.korteNaam(i.titel), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, false, 100);
         naam.setSingleLine(true);
 
@@ -216,7 +220,7 @@ final class WachtwoordDelen {
             if (tekst.length() > WachtwoordLink.MAX_TEKST) { m.setText(teLang()); return; }
             if (geldig().size() >= WachtwoordLink.MAX_LINKS) { m.setText(tr("Je hebt al heel veel links. Trek er eerst een in.", "You already have many links. Revoke one first.")); return; }
             String nm = naam.getText().toString().trim();
-            maak(nm.isEmpty() ? tr("Gedeeld geheim", "Shared secret") : nm, tekst, metCode.isChecked(), uren[0], keer[0], m);
+            maak(nm, tekst, metCode.isChecked(), uren[0], keer[0], m);
         });
         a.label(p, tr("Tools versleutelt dit op je telefoon. Je Eigen Cloud bewaart alleen onleesbare tekst; de sleutel zit in de link zelf.",
                 "Tools encrypts this on your phone. Your Eigen Cloud only stores unreadable text; the key is in the link itself."), 13, a.muted);
@@ -268,19 +272,22 @@ final class WachtwoordDelen {
     private void maak(String naam, String tekst, boolean metCode, int uren, int keer, TextView m) {
         m.setText(tr("De link wordt gemaakt…", "Creating the link…"));
         final Context app = app();
+        final boolean verberg = WachtwoordInstellingen.aan(a, WachtwoordInstellingen.DEEL_VERBERG), toon = WachtwoordInstellingen.aan(a, WachtwoordInstellingen.DEEL_NAAM);
+        final String label = tr("Uit Tools", "From Tools"); // dit kan de cloud lezen, dus nooit de naam uit de kluis
         this.<WachtwoordLink>werk("link maken", () -> {
             SecureRandom r = new SecureRandom();
-            String code = metCode ? WachtwoordLink.nieuweCode(r) : "", id = WachtwoordLink.nieuwId(r);
-            byte[] geheim = WachtwoordLink.nieuwGeheim(r);
-            WachtwoordLink.Pakket pak = WachtwoordLink.dicht(naam, tekst, code, geheim, r);
+            String code = metCode ? WachtwoordLink.nieuweCode(r) : "", id = UUID.randomUUID().toString(), token = WachtwoordLink.nieuwToken(r);
+            byte[] sleutel = Geheimlink.nieuweSleutel(r);
             WachtwoordLink l;
             try (CloudKoppeling ec = CloudKoppeling.open(app)) {
-                JSONObject o = ec.vraag("POST", "/api/geheimen", new JSONObject().put("id", id).put("bewijs", pak.bewijsHash).put("inhoud", pak.inhoud)
-                        .put("code", metCode).put("uren", uren).put("keer", keer), null);
-                String plek = o.optString("plek");
+                Geheimlink g = Geheimlink.dicht(tekst, verberg, code, sleutel, r);
+                JSONObject o = ec.vraag("POST", PAD, new JSONObject().put("id", id).put("token", token).put("soort", "tekst").put("naam", label)
+                        .put("kop", g.kop).put("bewijs", g.bewijs).put("slot", metCode).put("toon", toon).put("delen", 0)
+                        .put("uren", uren).put("keer", keer == 0 ? JSONObject.NULL : (Object) keer), null);
+                String plek = WachtwoordLink.plekVan(o.optString("adres"));
                 if (!WachtwoordLink.goedePlek(plek)) plek = WachtwoordLink.plekVan(ec.url);
-                l = new WachtwoordLink(id, WachtwoordLink.url64(geheim), WachtwoordLink.korteNaam(naam), code, plek, System.currentTimeMillis(), o.getLong("tot"), keer);
-            } finally { Arrays.fill(geheim, (byte) 0); }
+                l = new WachtwoordLink(id, token, Geheimlink.b64(sleutel), WachtwoordLink.korteNaam(naam), code, plek, System.currentTimeMillis(), o.getLong("tot"), keer);
+            } finally { Arrays.fill(sleutel, (byte) 0); }
             App.log(app, "WACHTWOORDEN", "delen: link gemaakt (" + uren + " uur, " + keer + " keer" + (metCode ? ", met code" : "") + ")");
             return l;
         }, l -> { bewaar(l); toon(l, true); }, m::setText); // mislukt: niemand kent het geheim, dus een link die toch bleef staan is waardeloos en verloopt
@@ -371,7 +378,7 @@ final class WachtwoordDelen {
         m.setText(tr("Bezig…", "Working…"));
         final Context app = app();
         this.<Boolean>werk("intrekken", () -> {
-            try (CloudKoppeling ec = CloudKoppeling.open(app)) { ec.vraag("DELETE", "/api/geheimen/" + l.id, null, null); }
+            try (CloudKoppeling ec = CloudKoppeling.open(app)) { ec.vraag("DELETE", PAD + "/" + l.id, null, null); }
             catch (CloudKoppeling.Fout e) { if (e.code != 404) throw e; } // al weg (verlopen of elders ingetrokken)
             App.log(app, "WACHTWOORDEN", "delen: link ingetrokken");
             return true;
@@ -388,7 +395,7 @@ final class WachtwoordDelen {
         this.<Map<String, Integer>>werk("links ophalen", () -> {
             Map<String, Integer> m = new HashMap<>();
             try (CloudKoppeling ec = CloudKoppeling.open(app)) {
-                JSONArray l = ec.vraag("GET", "/api/geheimen", null, null).getJSONArray("links");
+                JSONArray l = ec.vraag("GET", PAD, null, null).getJSONArray("items");
                 for (int n = 0; n < l.length(); n++) m.put(l.getJSONObject(n).getString("id"), l.getJSONObject(n).optInt("geopend"));
             }
             return m;
@@ -425,12 +432,16 @@ final class WachtwoordDelen {
     void instellingen() {
         if (!open()) return;
         LinearLayout p = a.instScherm(tr("Veilig delen", "Share securely"), a::instellingen);
-        a.label(p, tr("Zo begint een nieuwe link. Bij het delen kun je het per link anders kiezen.", "This is how a new link starts. You can choose differently per link when sharing."), 14, a.muted);
+        a.label(p, tr("Zo begint een nieuwe link. Hoe lang, hoe vaak en de code kies je bij het delen ook per link.", "This is how a new link starts. How long, how often and the code can also be chosen per link when sharing."), 14, a.muted);
         LinearLayout c = a.kaart(p, null);
         a.keuze(c, tr("Werkt nog", "Works for"), WachtwoordInstellingen.DEEL_UREN, this::urenTekst, this::instellingen);
         a.keuze(c, tr("Te openen", "Can be opened"), WachtwoordInstellingen.DEEL_KEER, this::keerTekst, this::instellingen);
         a.schakel(c, tr("Met een code", "With a code"), tr("De ontvanger moet ook een code invullen die je apart doorgeeft", "The recipient also has to enter a code you pass on separately"),
                 WachtwoordInstellingen.DEEL_CODE, null);
+        a.schakel(c, tr("Mijn naam laten zien", "Show my name"), tr("De ontvanger ziet van wie de link komt", "The recipient sees who the link is from"),
+                WachtwoordInstellingen.DEEL_NAAM, null);
+        a.schakel(c, tr("Tekst eerst verbergen", "Hide the text first"), tr("De ontvanger ziet hem pas na nog een tik", "The recipient only sees it after another tap"),
+                WachtwoordInstellingen.DEEL_VERBERG, null);
         a.actie(p, CloudKoppeling.gekoppeld(app()) ? tr("Eigen Cloud opnieuw koppelen", "Connect Eigen Cloud again") : tr("Eigen Cloud koppelen", "Connect Eigen Cloud"), false,
                 () -> koppelen(this::instellingen, () -> { a.toast(tr("Gekoppeld.", "Connected.")); instellingen(); }));
     }

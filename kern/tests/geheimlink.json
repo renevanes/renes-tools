@@ -1,0 +1,33 @@
+{
+ "formaat": "eigen-geheim-1",
+ "uitleg": "Vaste voorbeelden voor elke implementatie van Geheimlink, gemaakt met WebCrypto. kop = [nonce 12][AES-256-GCM], base64url.",
+ "voorbeelden": [
+  {
+   "naam": "zonder wachtwoord",
+   "sleutel": "AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK-2vcTL0tk",
+   "wachtwoord": "",
+   "tekst": "zomer-2026",
+   "verberg": false,
+   "bewijs": "7c4TA15MKitqDqSMhxw6pynaT0eKHCykePqm-5UWMwg",
+   "kop": "ExMTExMTExMTExMTaRIVBqj2X5k4T4dBY0uddFy6Mz3bJT3sNBVD7AR-O_xfaXz7oFWvbxHuqDyY0wVx8JaV3nx3B16GOntCT-IeclZPGld5jzzhoo72Rv43Pon87s40H14ITFJqa6V9xGVCb0xAo1wWgiLTpIBkIRZrgFzE4HO_Is3GwmN5npRiFCvICPzSjjNMpSvRTUiVREy4OiPkRuR7ujf0k0I2VThRFwnGkz_L_2i8UWbDywQH_EH9WvDvEqT1FdAdAZM22-YetPb-bJw1rsdOdr1okju8NrmtHkSWv6aT8OWwRQGogDIUKlnQSh8HzOTHlwHX4gP1x5lkndg3YU58yZOlwv-fBSxkAHfxCqx-ebCH5nX-fPE"
+  },
+  {
+   "naam": "met wachtwoord, en spaties eromheen",
+   "sleutel": "HyYtNDtCSVBXXmVsc3qBiI-WnaSrsrnAx87V3OPq8fg",
+   "wachtwoord": " abcd2345 ",
+   "tekst": "Gebruikersnaam: rené\nWachtwoord: p@ss \"/\\ 🔑",
+   "verberg": true,
+   "bewijs": "meRZbXRW0yyUXlypt3KFHp3EKF8sKZuNzMcGvxDZli8",
+   "kop": "IyMjIyMjIyMjIyMjgBkHHpcithN_1W7-vIMHJYRLsltArndXQsLPx497rUZQtHLvEk-P3POjDZgxqT1QkcYLh2eEDtwhiBIfGKQaredTKILE0wUJX_BoYMYQRsN-j6pD_-qG3yIQbOZVNLrPxCMJCze8gApsZcsX96Iowqr2i230N6XDOHECcVkQgYiz4jInHR-UQFAzNveLmeuGuyPJ3hTYWib3xOsAyXFMf0d6f_rlsf4s1bbXHXe78itvERho9y8P0Y_1-dXii_a_MCOAw8yC8Vu14i6BrRh1fQimRrUVaY-_OIP7xI1w00bM7HVHOIMAW8XClybA3BFFaaErQiRdJRTr3HJmDhEZSlT0dlpvRw-anOY9B8Y9_CU"
+  },
+  {
+   "naam": "wachtwoord met een los accent (NFC)",
+   "sleutel": "PkVMU1phaG92fYSLkpmgp661vMPK0djf5u30-wIJEBc",
+   "wachtwoord": "Café 🔑",
+   "tekst": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "verberg": false,
+   "bewijs": "F3SDXdgwzv23Wp1ulSrzQoKSaIXGUtY8ilxbcYpDVug",
+   "kop": "MzMzMzMzMzMzMzMzhckO5sdn3BmEbxU7vsSg5xQ6f6fd7vejbDZkfE_X25THVgFQ7kCnqYQpOAvB4W_l6LvSGJGFN8fn_v3G-xHl4M5mwURnzr_v_xZoLLqna6SPo3A6Nw-G10xZ5Tw9yw_9aiG7CAd1K4i2Ju5wSbFNRNiooGb-iD4xIISVN0pHkBiLtdgA1GtXSXLs9cLiph4xsKhOqU76yQFhwT98aUfNghJECeEExa4aOJ6I7HNcSDnIbYh2gVsrEO9T45X-677Ou8Pw0yx9X1JtmYyiXvJ3ZWLt43J_vFYI48XzSDl4p1BYi2qNr4uV7chYhWe8zsO1AldSepL3OnV3GX6ZgPQe53YHlTTqUFIfygeEv0Q9GHYIy-HIKhLRW0lIJPUwc6hqJpxJJ7MuQvFZtH69ARhAK-Yv5fInHspEv83CRBaXqPBxRKPQWzLeAE6seEfpf2-soEvE4VpbuwY_RaOCImigL7ZMTkgm_TmuYhniuCWpTfelcjcAXPVMwIY0DY9RhlPzP5X4-gScXiolB4raZpM3LlI0Oc0h7tapGzRkdw6NDbEUr9urn86nQhh4LLP4Wqks7grx_EQsNIgt2Dn92WheObsvFZkJsSxPcJ1x5grjN5mZIGRTx3sgn7u_1DSuKtIG-aMbEUY9PbD5aYbfzxyzqrzFMtIEwmOEpvMm1LU1_CjiXF-ZTQvqDPBthzXWiCot"
+  }
+ ]
+}

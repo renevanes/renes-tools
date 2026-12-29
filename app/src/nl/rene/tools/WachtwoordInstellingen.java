@@ -125,13 +125,15 @@ final class WachtwoordInstellingen {
 
     // ---------- veilig delen (29-12-2026) ----------
 
-    /** Zoveel uur werkt een nieuwe link (hooguit 30 dagen). */
-    static final Keuze DEEL_UREN = new Keuze("deelUren", 24, 1, 24, 72, 168, 720);
+    /** Zoveel uur werkt een nieuwe link (Eigen Cloud mag een kortere grens hebben). */
+    static final Keuze DEEL_UREN = new Keuze("deelUren", 24, 1, 24, 72, 168, 336, 720, 2160);
     /** Zo vaak is een nieuwe link te openen; 0 = zo vaak als nodig. */
     static final Keuze DEEL_KEER = new Keuze("deelKeer", 1, 1, 3, 10, 0);
     static final Keuze DEEL_CODE = new Keuze("deelCode", 1, 0, 1);
+    /** De ontvanger ziet van wie het komt; en de tekst pas na nog een tik. */
+    static final Keuze DEEL_NAAM = new Keuze("deelNaam", 1, 0, 1), DEEL_VERBERG = new Keuze("deelVerberg", 0, 0, 1);
 
-    static final Keuze[] GEDRAG = {DEEL_UREN, DEEL_KEER, DEEL_CODE, AUTH_TIK, AUTH_VERBERG, AUTH_VOLGENDE, AUTH_VOLGORDE, AUTH_CODES, NIEUW, GEN_LENGTE, GEN_CIJFERS, GEN_TEKENS, GEN_LIJKEND, EVEN_WEG, GZ_ZWAK, GZ_DUBBEL, GZ_OUD, GZ_LIJST};
+    static final Keuze[] GEDRAG = {DEEL_UREN, DEEL_KEER, DEEL_CODE, DEEL_NAAM, DEEL_VERBERG, AUTH_TIK, AUTH_VERBERG, AUTH_VOLGENDE, AUTH_VOLGORDE, AUTH_CODES, NIEUW, GEN_LENGTE, GEN_CIJFERS, GEN_TEKENS, GEN_LIJKEND, EVEN_WEG, GZ_ZWAK, GZ_DUBBEL, GZ_OUD, GZ_LIJST};
 
     static int lees(Context c, Keuze k) { return kies(prefs(c).getInt(k.sleutel, k.std), k.waarden, k.std); }
     static boolean aan(Context c, Keuze k) { return lees(c, k) == 1; }
