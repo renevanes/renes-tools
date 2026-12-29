@@ -62,6 +62,8 @@ final class WachtwoordKluis {
     /** Herstelcodes van de authenticator ({@link WachtwoordHerstel}): de sleutel van het herstelbestand en per code een
      *  versleutelde kopie daarvan, nooit de codes zelf. null = nog niet gemaakt. */
     JSONObject herstel;
+    /** De links van Veilig delen, nieuwste eerst (nooit de gedeelde inhoud); een link verandert na het maken niet meer. */
+    final List<WachtwoordLink> gedeeld = new ArrayList<>();
     /** Hoeveel er bij {@link #laad} uit de prullenbak definitief weg ging (dan moet de kluis bewaard worden). */
     int opgeruimd;
     static final long DAG = 86_400_000L;
@@ -191,6 +193,7 @@ final class WachtwoordKluis {
         for (Item i : prullenbak) k.prullenbak.add(i.kopie());
         k.weg.addAll(weg); k.kpMappen = kpMappen; k.eigenMappen.addAll(eigenMappen);
         k.hernoemd.putAll(hernoemd); k.dagen = dagen; k.maxVersies = maxVersies; k.opgeruimd = opgeruimd;
+        k.gedeeld.addAll(gedeeld);
         k.herstel = herstel; // wordt na het maken nooit veranderd, alleen vervangen
         return k;
     }
@@ -262,6 +265,11 @@ final class WachtwoordKluis {
             JSONObject uit = new JSONObject().put("format", FORMAT).put("items", a).put("prullenbak", pb).put("weg", new JSONArray(weg)).put("kpMappen", kpMappen)
                     .put("mappen", new JSONArray(new ArrayList<>(eigenMappen))).put("hernoemd", new JSONObject(hernoemd));
             if (herstel != null) uit.put("herstel", herstel);
+            if (!gedeeld.isEmpty()) {
+                JSONArray gd = new JSONArray();
+                for (WachtwoordLink l : gedeeld) gd.put(l.json());
+                uit.put("gedeeld", gd);
+            }
             return uit.toString();
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
@@ -352,6 +360,11 @@ final class WachtwoordKluis {
         if (hn != null) for (java.util.Iterator<String> it = hn.keys(); it.hasNext() && k.hernoemd.size() < MAX_EIGEN_MAPPEN; ) {
             String sleutel = it.next(), van = schoneMap(sleutel), naar = schoneMap(hn.optString(sleutel, ""));
             if (!van.isEmpty()) k.hernoemd.put(van.toLowerCase(Locale.ROOT), naar);
+        }
+        JSONArray gd = root.optJSONArray("gedeeld");
+        for (int n = 0; gd != null && n < gd.length() && k.gedeeld.size() < WachtwoordLink.MAX_LINKS; n++) {
+            WachtwoordLink l = WachtwoordLink.lees(gd.optJSONObject(n));
+            if (l != null) k.gedeeld.add(l);
         }
         JSONObject hs = root.optJSONObject("herstel");
         if (WachtwoordHerstel.goedeStaat(hs)) k.herstel = hs;

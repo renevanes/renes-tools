@@ -183,3 +183,21 @@ de 2FA-code; Tools opent dan Klembord delen. Koppel daar met de pagina op je com
 die browser. Het gaat niet via het klembord van de telefoon. Een 2FA-code wordt pas bij versturen gemaakt, zodat hij nog
 geldig is. Wat klaarstaat blijft hooguit vijf minuten in het geheugen en is weg zodra je Klembord delen verlaat of op
 **Niet versturen** tikt.
+
+## Veilig delen
+
+Een wachtwoord aan iemand anders geven, zonder dat het in een chat of mail blijft staan. Op een item (en bij lang drukken op
+een rij) staat **Veilig delen**; iets wat niet in je kluis staat deel je met ⋯ → **Veilig delen** → **Iets anders delen**.
+
+1. Vink aan wat je deelt. Kies hoe lang de link werkt (1 uur tot 30 dagen) en hoe vaak hij te openen is (1 keer is de
+   standaard). De 2FA-sleutel kun je niet delen: daarmee zou de ander voor altijd codes kunnen maken.
+2. **Link maken**, en dan **Link delen** naar de ontvanger. Die heeft alleen een browser nodig.
+3. Staat **Met een code** aan (standaard), geef de code dan langs een andere weg door, bijvoorbeeld per telefoon. Wie alleen het
+   bericht met de link ziet, heeft er dan niets aan. Een verkeerde code telt niet als openen.
+
+Bij ⋯ → **Veilig delen** staan je links die nog niet verlopen zijn: hoe vaak ze geopend zijn, de link en de code, en
+**Intrekken**. Heeft iemand de link al geopend, dan kan die de inhoud bewaard hebben; verander dan ook het wachtwoord.
+
+Het geheim staat zolang op je eigen Eigen Cloud, versleuteld op je telefoon: de cloud kan het niet lezen. Je koppelt hem één keer
+(dezelfde koppeling als bij Facturen), en in Eigen Cloud moet delen met een link aan staan. De standaardkeuzes voor een nieuwe
+link staan bij ⋯ → Instellingen → **Veilig delen**.

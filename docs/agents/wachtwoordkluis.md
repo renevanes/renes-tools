@@ -185,7 +185,18 @@ bewerkt, een kiezer open), dan komt dat venster terug (`komtTerug`). Staat de to
   is toestand van deze installatie. Logsoort `WACHTWOORDEN`, alleen aantallen en vaste woorden.
   Tests ook: `tests/ui/authenticator.test.js`, `authenticator-scan.test.js`, `herstelbestand.test.js` (het bestand in een echte
   browser) en `tests/telefoon/authenticator-test.sh` (de schermen in de emulator, met afbeeldingen in het artifact van de Play-controle).
+- **Veilig delen** (Rene, 29-12-2026: "een veilige manier van delen van secrets", en op het voorstel om Bitwarden Send te gebruiken: "Ik wil
+  een soort eigen bitwarden send hebben"): `WachtwoordDelen` (schermen), `WachtwoordLink` (formaat `rt-geheim-1`, zuiver, en de link
+  in de kluis, lijst `gedeeld`) en `CloudKoppeling` (basis; ook voor Facturen, één koppeling). De telefoon versleutelt; Eigen Cloud
+  (`/api/geheimen`, `/d/geheim/<id>`) bewaart alleen de onleesbare tekst en de hash van een bewijs, telt en laat verlopen. Het
+  geheim staat achter `#` en gaat dus nooit naar de server. De code (PBKDF2) zit in de sleutel én in het bewijs: een verkeerde code
+  verbruikt geen keer. De naam die de ontvanger ziet zit in de versleutelde tekst, en de tekst is aangevuld tot 256 bytes zodat de
+  lengte van een wachtwoord niet te zien is. **Een ander formaat = Java, de pagina in Eigen Cloud en de vaste voorbeelden in beide
+  tests samen.** Bewust: de 2FA-sleutel is niet te delen; de code gaat nooit mee in het deelvenster met de link; de gedeelde inhoud
+  staat niet nog eens in `gedeeld`; mislukt maken laat hooguit een waardeloze tekst achter (niemand kent het geheim). Een uitkomst van een
+  draad komt pas op het scherm als het venster ontgrendeld is (`alsOpen`). Wat dit niet oplost: wie de server beheert kan de pagina
+  aanpassen, zoals bij elke webpagina die ontsleutelt; daarom staat hij op Rene's eigen server.
 - Niet: HOTP en Steam-codes, bijlagen, kaarten en identiteiten, terugschrijven naar KeePass of Bitwarden, accounts zonder hoofdwachtwoord, een KeePass-kluis met een bewust leeg
   wachtwoord plus sleutelbestand (leeg = alleen het sleutelbestand, zoals KeePassXC).
-- Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `WachtwoordKluisTest`, `TotpTest`, `tests/ui/wachtwoordkluis.test.js`.
+- Tests: `BitwardenReplicaTest`, `BitwardenKluisTest`, `BitwardenBackupTest`, `KeePassInvoerTest`, `WachtwoordKluisTest`, `WachtwoordLinkTest`, `TotpTest`, `tests/ui/wachtwoordkluis.test.js`.
   Uitleg voor Rene: `docs/wachtwoordkluis.md`.

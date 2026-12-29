@@ -1,0 +1,207 @@
+package nl.rene.tools;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.KeyguardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.robolectric.Robolectric;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowDialog;
+
+import java.lang.reflect.Field;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
+
+/** Veilig delen in de wachtwoordmanager, met een nagebootste Eigen Cloud: maken, delen, terugzien en intrekken. */
+public final class WachtwoordDelenTest extends Toestel {
+    private HttpServer server;
+    private final List<String> gevraagd = new CopyOnWriteArrayList<>();
+    private volatile JSONObject bewaard;
+    private volatile int geopend, weiger;
+    private ActivityController<WachtwoordenActivity> venster;
+    private WachtwoordenActivity a;
+
+    @Before public void klaar() throws Exception {
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", this::antwoord);
+        server.start();
+        shadowOf((KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE)).setIsDeviceSecure(true);
+        venster = Robolectric.buildActivity(WachtwoordenActivity.class).create();
+        a = venster.get();
+        a.kluis = new WachtwoordKluis();
+        Field f = WachtwoordenActivity.class.getDeclaredField("confirmed");
+        f.setAccessible(true);
+        f.setBoolean(a, true);
+        assertTrue(a.nogOpen());
+    }
+
+    @After public void dicht() { server.stop(0); }
+
+    private void antwoord(HttpExchange x) throws java.io.IOException {
+        String pad = x.getRequestMethod() + " " + x.getRequestURI(), uit = "{\"ok\":true}";
+        int code = 200;
+        String in = new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        gevraagd.add(pad + " " + in);
+        try {
+            if (pad.equals("POST /api/login")) uit = "{\"token\":\"t\"}";
+            else if (pad.startsWith("POST /api/logout")) uit = "";
+            else if (!"Bearer t".equals(x.getRequestHeaders().getFirst("Authorization"))) code = 401;
+            else if (weiger > 0) { code = weiger; uit = "{\"error\":\"Delen met een link staat uit.\"}"; }
+            else if (pad.equals("POST /api/geheimen")) {
+                bewaard = new JSONObject(in);
+                uit = new JSONObject().put("plek", "https://cloud.voorbeeld.test").put("tot", System.currentTimeMillis() + bewaard.getInt("uren") * 3600_000L).toString();
+            } else if (pad.equals("GET /api/geheimen"))
+                uit = new JSONObject().put("links", bewaard == null ? new JSONArray() : new JSONArray().put(new JSONObject().put("id", bewaard.getString("id")).put("geopend", geopend))).toString();
+        } catch (org.json.JSONException e) { code = 500; }
+        byte[] b = uit.getBytes(StandardCharsets.UTF_8);
+        x.sendResponseHeaders(code, b.length == 0 ? -1 : b.length);
+        x.getResponseBody().write(b);
+        x.close();
+    }
+
+    private void koppel() throws Exception { CloudKoppeling.bewaar(c, "http://127.0.0.1:" + server.getAddress().getPort(), "rene", "cloudwachtwoord"); }
+
+    private static void alle(View v, List<View> uit) {
+        uit.add(v);
+        if (v instanceof ViewGroup) for (int n = 0; n < ((ViewGroup) v).getChildCount(); n++) alle(((ViewGroup) v).getChildAt(n), uit);
+    }
+
+    private List<View> alle() {
+        List<View> l = new ArrayList<>();
+        alle(a.findViewById(android.R.id.content), l);
+        return l;
+    }
+
+    private TextView zoek(String tekst) {
+        for (View v : alle()) if (v instanceof TextView && ((TextView) v).getText().toString().contains(tekst)) return (TextView) v;
+        return null;
+    }
+
+    private void tik(String tekst) {
+        View v = zoek(tekst);
+        assertNotNull("niet gevonden: " + tekst, v);
+        while (v != null && !v.hasOnClickListeners()) v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        assertNotNull(v);
+        v.performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private void wacht(String wat, BooleanSupplier klaar) throws Exception {
+        for (int n = 0; n < 400; n++) {
+            shadowOf(Looper.getMainLooper()).idle();
+            if (klaar.getAsBoolean()) return;
+            Thread.sleep(25);
+        }
+        throw new AssertionError("duurt te lang: " + wat);
+    }
+
+    private WachtwoordKluis.Item item() {
+        WachtwoordKluis.Item i = new WachtwoordKluis.Item();
+        i.titel = "Wifi"; i.gebruiker = "gast"; i.wachtwoord = "zomer-2026"; i.totp = "JBSWY3DPEHPK3PXP";
+        a.kluis.items.add(i);
+        return i;
+    }
+
+    @Test public void eenWachtwoordDelenEnIntrekken() throws Exception {
+        koppel();
+        a.delen.item(item().id, () -> { });
+        assertNull("de 2FA-sleutel is niet te delen", zoek("2FA"));
+        for (View v : alle()) if (v instanceof CheckBox && ((CheckBox) v).getText().toString().equals("Gebruikersnaam")) ((CheckBox) v).setChecked(false);
+        tik("Link maken");
+        wacht("link", () -> zoek("Je link is klaar") != null);
+        WachtwoordLink l = a.kluis.gedeeld.get(0);
+        assertEquals(8, l.code.length());
+        assertEquals("https://cloud.voorbeeld.test/d/geheim/" + l.id + "#" + l.geheim, l.adres());
+        assertNotNull(zoek(l.code));
+        // Wat de ontvanger ermee te zien krijgt, en wat de cloud niet te zien krijgt.
+        byte[] g = Base64.getUrlDecoder().decode(l.geheim);
+        JSONObject o = WachtwoordLink.open(bewaard.getString("inhoud"), l.code, g);
+        assertEquals("zomer-2026", o.getString("tekst"));
+        assertEquals("Wifi", o.getString("naam"));
+        assertTrue(bewaard.getBoolean("code") && bewaard.getInt("keer") == 1 && bewaard.getInt("uren") == 24 && bewaard.length() == 6);
+        String alles = gevraagd.toString();
+        for (String geheim : new String[]{l.geheim, l.code, "zomer-2026", "Wifi"}) assertFalse(alles.contains(geheim));
+        assertTrue(gevraagd.get(gevraagd.size() - 1).startsWith("POST /api/logout"));
+
+        tik("Link delen");
+        Intent kies = shadowOf((Activity) a).getNextStartedActivity();
+        String tekst = kies.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class).getStringExtra(Intent.EXTRA_TEXT);
+        assertEquals("alleen de link, nooit de code erbij", l.adres(), tekst);
+
+        geopend = 1;
+        a.delen.overzicht();
+        wacht("stand", () -> zoek("1 van 1 keer geopend") != null);
+        assertNotNull(zoek("werkt niet meer"));
+        geopend = 0;
+        a.delen.overzicht();
+        wacht("stand", () -> zoek("0 van 1 keer geopend") != null);
+        tik("Wifi");
+        assertNotNull(zoek(l.code));
+        tik("Intrekken");
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        wacht("weg", () -> zoek("De link is weg") != null);
+        assertTrue(a.kluis.gedeeld.isEmpty());
+        assertTrue(gevraagd.toString().contains("DELETE /api/geheimen/" + l.id));
+    }
+
+    @Test public void weigertDeCloudHetDanStaatDatErbij() throws Exception {
+        koppel();
+        weiger = 403;
+        a.delen.item(item().id, () -> { });
+        tik("Link maken");
+        wacht("uitleg", () -> zoek("Delen met een link staat uit.") != null);
+        assertTrue(a.kluis.gedeeld.isEmpty());
+        weiger = 404;
+        tik("Link maken");
+        wacht("uitleg", () -> zoek("kent Veilig delen nog niet") != null);
+    }
+
+    @Test public void eerstKoppelenEnAlleenHttps() {
+        a.delen.overzicht();
+        assertNotNull(zoek("Koppel die één keer"));
+        for (View v : alle()) if (v instanceof EditText) { ((EditText) v).setText("http://cloud.voorbeeld.test"); break; }
+        tik("Koppelen");
+        assertNotNull(zoek("moet beginnen met https://"));
+        assertTrue(gevraagd.isEmpty());
+        assertFalse(CloudKoppeling.gekoppeld(c));
+    }
+
+    @Test public void verlopenLinksGaanUitDeKluis() throws Exception {
+        koppel();
+        java.security.SecureRandom r = new java.security.SecureRandom();
+        for (long tot : new long[]{System.currentTimeMillis() - 1, System.currentTimeMillis() + 3600_000L})
+            a.kluis.gedeeld.add(new WachtwoordLink(WachtwoordLink.nieuwId(r), WachtwoordLink.url64(WachtwoordLink.nieuwGeheim(r)), "Oud", "", "https://cloud.voorbeeld.test", 1, tot, 1));
+        a.delen.overzicht();
+        assertEquals(1, a.kluis.gedeeld.size());
+        wacht("stand", () -> zoek("staat niet meer op je Eigen Cloud") != null);
+    }
+}

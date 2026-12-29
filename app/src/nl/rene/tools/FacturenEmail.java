@@ -260,7 +260,7 @@ final class FacturenEmail implements FacturenAanlever.Kanaal {
             for (Bijlage x : b.bijlagen) bij.put(new JSONObject().put("filename", x.naam).put("contentType", x.mime).put("base64", base64(x.data, false)));
             JSONObject mail = new JSONObject().put("to", new JSONArray(b.aan)).put("cc", new JSONArray(b.cc)).put("bcc", new JSONArray(b.bcc))
                     .put("subject", b.onderwerp).put("text", b.tekst).put("attachments", bij);
-            try (Facturen.Ec ec = Facturen.Ec.open(c)) {
+            try (CloudKoppeling ec = CloudKoppeling.open(c)) {
                 JSONObject r = ec.vraag("POST", "/api/mail/send", mail, "tools-aanlever-" + sleutel);
                 if (!r.optBoolean("ok", false)) throw new Exception("Eigen Cloud: niet verstuurd");
             }

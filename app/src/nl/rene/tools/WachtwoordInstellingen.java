@@ -123,7 +123,15 @@ final class WachtwoordInstellingen {
     /** Hoeveel herstelcodes een nieuwe set heeft. */
     static final Keuze AUTH_CODES = new Keuze("authCodes", 5, 3, 5, 8, 10);
 
-    static final Keuze[] GEDRAG = {AUTH_TIK, AUTH_VERBERG, AUTH_VOLGENDE, AUTH_VOLGORDE, AUTH_CODES, NIEUW, GEN_LENGTE, GEN_CIJFERS, GEN_TEKENS, GEN_LIJKEND, EVEN_WEG, GZ_ZWAK, GZ_DUBBEL, GZ_OUD, GZ_LIJST};
+    // ---------- veilig delen (29-12-2026) ----------
+
+    /** Zoveel uur werkt een nieuwe link (hooguit 30 dagen). */
+    static final Keuze DEEL_UREN = new Keuze("deelUren", 24, 1, 24, 72, 168, 720);
+    /** Zo vaak is een nieuwe link te openen; 0 = zo vaak als nodig. */
+    static final Keuze DEEL_KEER = new Keuze("deelKeer", 1, 1, 3, 10, 0);
+    static final Keuze DEEL_CODE = new Keuze("deelCode", 1, 0, 1);
+
+    static final Keuze[] GEDRAG = {DEEL_UREN, DEEL_KEER, DEEL_CODE, AUTH_TIK, AUTH_VERBERG, AUTH_VOLGENDE, AUTH_VOLGORDE, AUTH_CODES, NIEUW, GEN_LENGTE, GEN_CIJFERS, GEN_TEKENS, GEN_LIJKEND, EVEN_WEG, GZ_ZWAK, GZ_DUBBEL, GZ_OUD, GZ_LIJST};
 
     static int lees(Context c, Keuze k) { return kies(prefs(c).getInt(k.sleutel, k.std), k.waarden, k.std); }
     static boolean aan(Context c, Keuze k) { return lees(c, k) == 1; }

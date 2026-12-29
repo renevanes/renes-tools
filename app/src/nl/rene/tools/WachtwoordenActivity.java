@@ -116,6 +116,7 @@ public final class WachtwoordenActivity extends Activity {
     /** De Authenticator (zelfde kluis, eigen schermen); {@link #authNu} = de lijst is nu die van de Authenticator. */
     private final WachtwoordAuth auth = new WachtwoordAuth(this);
     boolean authNu;
+    final WachtwoordDelen delen = new WachtwoordDelen(this);
     /** Het venster dat als laatste ontgrendeld is: een ouder, verborgen venster sluit dan (het zou een oude kluis kunnen bewaren). */
     private static java.lang.ref.WeakReference<WachtwoordenActivity> laatste;
     /** Een kiezer, de scanner of afdrukken vanuit dit venster (zie {@link #weg}). */
@@ -343,6 +344,9 @@ public final class WachtwoordenActivity extends Activity {
                 gepauzeerd = false;
                 if (inhoud != null) inhoud.setVisibility(View.VISIBLE);
                 wacht();
+                Runnable na = naOpnieuw;
+                naOpnieuw = null;
+                if (na != null) na.run();
                 return;
             }
             if (!gepauzeerd) { finish(); return; }
@@ -397,6 +401,16 @@ public final class WachtwoordenActivity extends Activity {
         naOpnieuw = r;
         gepauzeerd = true;
         opnieuwVragen();
+    }
+
+    /**
+     * De uitkomst van werk op een draad: meteen als dit venster open staat. Is het verborgen (even weg, of er wordt om de
+     * schermvergrendeling gevraagd), dan pas na het ontgrendelen: een nieuw scherm zou anders al te zien zijn.
+     */
+    void alsOpen(Runnable r) {
+        if (kluis == null || isFinishing() || isDestroyed()) return;
+        if (gepauzeerd || vraagt || inBron || evenTot > 0) { naOpnieuw = r; return; }
+        if (nogOpen()) r.run(); else finish();
     }
 
     /** De lijst van de Authenticator: mag even verborgen blijven staan (instelling evenWegSec), net als de gewone lijst. */
@@ -454,6 +468,7 @@ public final class WachtwoordenActivity extends Activity {
         exportWacht = null;
         naOpnieuw = null; naKiezer = null;
         auth.vergeet();
+        delen.vergeet();
         letOpVan = null; letOp = new java.util.HashSet<>();
         kies = null;
         if (inhoud != null) inhoud.setVisibility(View.INVISIBLE);
@@ -526,6 +541,7 @@ public final class WachtwoordenActivity extends Activity {
         root.requestApplyInsets();
         inhoud = root;
         auth.nieuwScherm();
+        delen.nieuwScherm();
         bewerken = false;
         evenMag = false;
         weergaveLees();
@@ -615,11 +631,11 @@ public final class WachtwoordenActivity extends Activity {
         return e;
     }
 
-    private EditText wachtwoordVeld(LinearLayout p, String omschrijving) {
+    EditText wachtwoordVeld(LinearLayout p, String omschrijving) {
         return invoer(p, omschrijving, "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, true, 2048);
     }
 
-    private static char[] neem(EditText e) {
+    static char[] neem(EditText e) {
         if (e == null) return null;
         char[] c = new char[e.length()];
         TextUtils.getChars(e.getText(), 0, c.length, c, 0);
@@ -1829,6 +1845,7 @@ public final class WachtwoordenActivity extends Activity {
         if (!i.wachtwoord.isEmpty()) { namen.add(tr("Wachtwoord kopiëren", "Copy password")); doe.add(() -> WachtwoordLijst.kopieer(this, stijl(), i.wachtwoord, true)); }
         Totp.Sleutel k = i.totp.isEmpty() ? null : Totp.lees(i.totp);
         if (k != null) { namen.add(tr("2FA-code kopiëren", "Copy 2FA code")); doe.add(() -> WachtwoordLijst.kopieer(this, stijl(), Totp.code(k, System.currentTimeMillis()), true)); }
+        if (WachtwoordDelen.kan(i)) { namen.add(tr("Veilig delen", "Share securely")); doe.add(() -> delen.item(i.id, () -> lijst(""))); }
         if (naarBrowserKan(i)) { namen.add(tr("Naar de browser sturen", "Send to the browser")); doe.add(() -> naarBrowser(i)); }
         Uri u = i.websites.isEmpty() ? null : WachtwoordLijst.webadres(i.websites.get(0));
         if (u != null) { namen.add(tr("Website openen", "Open website")); doe.add(() -> openWeb(u)); }
@@ -1884,6 +1901,7 @@ public final class WachtwoordenActivity extends Activity {
         namen.add(tr("Meerdere items kiezen", "Select items"));
         doe.add(() -> { kies = new java.util.LinkedHashSet<>(); resetLijstPositie(); lijst(""); });
         if (!WachtwoordInstellingen.aan(this, WachtwoordInstellingen.FILTERKNOPPEN)) { namen.add(tr("Filteren", "Filter")); doe.add(this::filterKiezen); }
+        namen.add(tr("Veilig delen", "Share securely")); doe.add(delen::overzicht);
         namen.add(tr("Importeren", "Import")); doe.add(this::bronnen);
         namen.add(tr("Opschonen", "Clean up")); doe.add(() -> opschonen(""));
         namen.add(tr("Prullenbak", "Bin") + (kluis.prullenbak.isEmpty() ? "" : " (" + kluis.prullenbak.size() + ")"));
@@ -2266,6 +2284,7 @@ public final class WachtwoordenActivity extends Activity {
             TextView tl = label(p, TextUtils.join("\n", tijden), 13, muted);
             tl.setPadding(dp(4), dp(14), 0, dp(4));
         }
+        if (WachtwoordDelen.kan(i)) actie(p, tr("Veilig delen", "Share securely"), false, () -> delen.item(i.id, () -> detail(i.id)));
         if (naarBrowserKan(i)) actie(p, tr("Naar de browser sturen", "Send to the browser"), false, () -> naarBrowser(i));
         if (!i.versies.isEmpty()) actie(p, (i.versies.size() == 1 ? tr("1 eerdere versie", "1 earlier version")
                 : i.versies.size() + tr(" eerdere versies", " earlier versions")), false, () -> versies(i.id));
@@ -2810,6 +2829,7 @@ public final class WachtwoordenActivity extends Activity {
                 WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GEN_LENGTE) + tr(" tekens", " characters"), this::instNieuw);
         int oud = WachtwoordInstellingen.lees(this, WachtwoordInstellingen.GZ_OUD);
         naarRij(c, "Authenticator", auth.instStand(), () -> auth.instellingen(this::instellingen));
+        naarRij(c, tr("Veilig delen", "Share securely"), delen.instStand(), delen::instellingen);
         naarRij(c, tr("Gezondheid", "Health"), oud == 0 ? tr("Leeftijd niet nakijken", "Age not checked") : tr("Oud na ", "Old after ") + duurDagen(oud), this::instGezond);
 
         c = kaart(p, tr("Bewaren", "Storage"));
@@ -3195,7 +3215,7 @@ public final class WachtwoordenActivity extends Activity {
         try { return BitwardenLocal.status(this).optBoolean("unlock"); } catch (Exception e) { return false; }
     }
 
-    private void bronnen() { bronnen(""); }
+    void bronnen() { bronnen(""); }
 
     private void bronnen(String melding) {
         if (!nogOpen()) { finish(); return; }

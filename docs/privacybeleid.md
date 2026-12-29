@@ -1,6 +1,6 @@
 # Privacybeleid van Rene's Tools
 
-*Laatst bijgewerkt: 28 december 2026*
+*Laatst bijgewerkt: 29 december 2026*
 
 Rene's Tools (in de app: "Tools") is een Android-app van Rene van Es (Rotterdam) met hulpmiddelen zoals notities,
 PDF's, radio, podcasts, routes, backups, VPN, facturen, bankzaken en een lokale assistent. De app is vrije software:
@@ -310,6 +310,12 @@ te openen met een van je herstelcodes; die bewaart Tools zelf niet. De aanbieder
 is, niet wat erin staat. Uitzetten haalt het bestand weer uit de map. Met **Naar de browser sturen** gaat één veld dat je
 kiest (gebruikersnaam, wachtwoord of 2FA-code) via Klembord delen versleuteld naar de browser die je zelf koppelde, pas
 nadat je de controlecode bevestigt; het gaat niet via het klembord van de telefoon en staat hooguit vijf minuten klaar.
+Met **Veilig delen** maak je een link waarmee iemand anders één geheim kan openen (velden die je aanvinkt, of een tekst die je
+invult). De telefoon versleutelt het eerst (AES-256-GCM); alleen die onleesbare tekst gaat naar je eigen cloud, op de server die
+je zelf instelt, met hoe lang en hoe vaak de link werkt. De sleutel staat alleen in de link zelf, in een deel dat een browser niet
+naar de server stuurt; zet je er een code op, dan is die ook nodig. Je server ziet wanneer en vanaf welk IP-adres de link geopend
+wordt, niet wat erin staat. Na de laatste keer openen, bij intrekken en als de tijd om is, gaat de tekst daar weg (hij kan nog
+onleesbaar in een back-up van je server zitten). De link en de code staan tot die tijd in je kluis, zodat je hem kunt intrekken.
 
 The Password vault (GitHub version only) is a password manager on the phone: your own passwords, notes and 2FA codes,
 encrypted and only opened after the screen lock. You can import passwords from Bitwarden or a KeePass file; nothing is
@@ -324,6 +330,12 @@ your own Google Drive) and updates it after every change. It holds your 2FA keys
 their names, no passwords, and only opens with one of your recovery codes, which Tools does not store. With **Send to the
 browser**, one field you pick (user name, password or 2FA code) goes encrypted via Clipboard sharing to the browser you linked
 yourself, only after you confirm the check code; it does not use the phone's clipboard and is ready for at most five minutes.
+With **Share securely** you create a link that lets someone else open one secret (the fields you tick, or a text you enter). The
+phone encrypts it first (AES-256-GCM); only that unreadable text goes to your own cloud, on the server you set up yourself, with how long
+and how often the link works. The key is only in the link itself, in a part a browser does not send to the server; if you add
+a code, that is needed too. Your server sees when and from which IP address the link is opened, not what it contains. The text is
+removed there after the last opening, when you revoke the link and when it expires (an unreadable copy may remain in a backup of
+your server). Until then the link and the code are kept in your vault, so you can revoke it.
 
 ## Zoekmodel voor je andere apps / Search model for your other apps
 Het zoekmodel van Slim zoeken (alleen de GitHub-versie) kunnen ook je eigen andere apps gebruiken, zodat het maar één keer op je telefoon staat. Zo'n app geeft Tools een paar teksten en krijgt alleen getallen terug (vectoren om op betekenis te zoeken); Tools geeft daarbij nooit eigen gegevens mee (geen notities, berichten of de zoekindex) en bewaart de teksten niet. Alles gebeurt op de telefoon; er gaat niets naar internet. Alleen apps die Tools bij naam én aan hun ondertekeningssleutel herkent mogen het; elke andere app wordt geweigerd. Uit te zetten bij Assistent → Instellingen → Slim zoeken.

@@ -889,59 +889,10 @@ final class Facturen {
 
     // ================= Eigen Cloud =================
 
-    /** Verbinding met je eigen Eigen Cloud (zelfde API als de webmail): inloggen, mail lezen en versturen. */
-    static final class Ec implements AutoCloseable {
-        final String url; String token;
-        Ec(String url) { this.url = url.replaceAll("/+$", ""); }
-
-        static Ec open(Context c) throws Exception {
-            SharedPreferences p = prefs(c);
-            String url = p.getString("ecUrl", ""), user = p.getString("ecGebruiker", ""), pw = geheim(c, "ec");
-            if (url.isEmpty() || user.isEmpty() || pw == null) throw new Exception("Koppel eerst Eigen Cloud (bovenaan in Facturen)");
-            Ec ec = new Ec(url);
-            JSONObject r = ec.vraag("POST", "/api/login", new JSONObject().put("user", user).put("password", pw), null);
-            ec.token = r.optString("token", "");
-            if (ec.token.isEmpty()) throw new Exception("Eigen Cloud gaf geen toegang");
-            return ec;
-        }
-
-        JSONObject vraag(String methode, String pad, Object body, String idem) throws Exception {
-            HttpURLConnection h = (HttpURLConnection) new URL(url + pad).openConnection();
-            try {
-                h.setConnectTimeout(20_000); h.setReadTimeout(60_000); h.setRequestMethod(methode);
-                h.setInstanceFollowRedirects(false);
-                h.setRequestProperty("Accept", "application/json");
-                if (token != null) h.setRequestProperty("Authorization", "Bearer " + token);
-                if (idem != null) h.setRequestProperty("Idempotency-Key", idem);
-                if (body != null) {
-                    byte[] b = body.toString().getBytes(StandardCharsets.UTF_8);
-                    h.setDoOutput(true); h.setRequestProperty("Content-Type", "application/json"); h.setFixedLengthStreamingMode(b.length);
-                    try (OutputStream o = h.getOutputStream()) { o.write(b); }
-                }
-                int code = h.getResponseCode();
-                InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
-                String t = in == null ? "" : new String(Begrensd.lees(in, 5_000_000), StandardCharsets.UTF_8);
-                if (code >= 300 && code < 400) throw new Exception("Eigen Cloud stuurt door naar een ander adres: controleer het adres");
-                Object v = t.trim().isEmpty() ? new JSONObject() : new org.json.JSONTokener(t).nextValue();
-                if (code >= 400) {
-                    String fout = v instanceof JSONObject ? ((JSONObject) v).optString("error", "") : "";
-                    throw new Exception(fout.isEmpty() ? "Eigen Cloud antwoordt met fout " + code : fout);
-                }
-                return v instanceof JSONObject ? (JSONObject) v : new JSONObject().put("lijst", v);
-            } finally { h.disconnect(); }
-        }
-
-        @Override public void close() {
-            if (token == null) return;
-            try { vraag("POST", "/api/logout", null, null); } catch (Exception ignored) { }
-            token = null;
-        }
-    }
-
     static String naarEigenCloud(Context c, JSONObject lev, String naam, Pdf p) throws Exception {
         String aan = prefs(c).getString("ecAdres", "");
         if (aan.isEmpty()) aan = prefs(c).getString("ecGebruiker", "");
-        try (Ec ec = Ec.open(c)) {
+        try (CloudKoppeling ec = CloudKoppeling.open(c)) {
             JSONObject mail = new JSONObject().put("to", new JSONArray().put(aan))
                     .put("subject", "Factuur " + lev.optString("naam") + " – " + naam.replaceAll("\\.pdf$", ""))
                     .put("text", "Nieuwe factuur van " + lev.optString("naam") + ", opgehaald door Tools op " + Regio.fmt(c, "d MMMM yyyy HH:mm", System.currentTimeMillis()) + ".\n\nBestand: " + naam + "\n")
@@ -954,7 +905,7 @@ final class Facturen {
     }
 
     /** Koppeling testen: inloggen en weer uitloggen. */
-    static void testEigenCloud(Context c) throws Exception { try (Ec ec = Ec.open(c)) { ec.vraag("GET", "/api/mail/folders", null, null); } }
+    static void testEigenCloud(Context c) throws Exception { try (CloudKoppeling ec = CloudKoppeling.open(c)) { ec.vraag("GET", "/api/mail/folders", null, null); } }
 
     // ================= inlogcode =================
 
@@ -964,7 +915,7 @@ final class Facturen {
         String bron = ci == null ? "geen" : ci.optString("bron", "geen");
         String afz = ci == null ? "" : ci.optString("afzender", ""), pat = ci == null ? "" : ci.optString("patroon", "");
         long tot = System.currentTimeMillis() + 4 * 60_000L;
-        Ec ec = "eigencloud".equals(bron) ? Ec.open(c) : null;
+        CloudKoppeling ec = "eigencloud".equals(bron) ? CloudKoppeling.open(c) : null;
         try {
             while (System.currentTimeMillis() < tot && !stop.get()) {
                 String code = "sms".equals(bron) ? smsCode(c, sinds, afz, pat, gezien) : "eigencloud".equals(bron) ? ecCode(ec, sinds, afz, pat, gezien) : null;
@@ -998,7 +949,7 @@ final class Facturen {
         return null;
     }
 
-    static String ecCode(Ec ec, long sinds, String afz, String pat, Set<String> gezien) throws Exception {
+    static String ecCode(CloudKoppeling ec, long sinds, String afz, String pat, Set<String> gezien) throws Exception {
         JSONArray l = ec.vraag("GET", "/api/mail/messages?limit=25", null, null).optJSONArray("lijst");
         if (l == null) return null;
         for (int i = 0; i < l.length(); i++) {
