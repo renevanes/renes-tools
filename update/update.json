@@ -1,15 +1,24 @@
 {
   "app": "Tools",
-  "versionName": "1.473",
-  "versionCode": 474,
-  "nativeLevel": 399,
+  "versionName": "1.474",
+  "versionCode": 475,
+  "nativeLevel": 400,
   "web": "index.html",
-  "webSha256": "34798d5d37e5970890f410916fd663c3188f8f595941a480d90a6fa0e06e1ca2",
+  "webSha256": "de4185f2d1e23ab03344db3cf934dba98de06dc16513edf079bf5487205b714d",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "398dd8fc422fc53270a784a47c4e33bcd6bdf1b55df7dcf42ed4fd00a58170ab",
-  "apkBytes": 25107452,
+  "apkSha256": "229cffd9032284daf1fd02242d92dc4ae23010c933968cce9d98e1aa14cee916",
+  "apkBytes": 25123836,
   "changelog": [
+    {
+      "version": "1.474",
+      "date": "2026-12-29",
+      "changes": [
+        "Wachtwoordkluis: Veilig delen. Je geeft iemand een wachtwoord of ander geheim met een link die vanzelf verloopt en standaard maar één keer te openen is; de ontvanger heeft alleen een browser nodig",
+        "Veilig delen: het geheim wordt op je telefoon versleuteld en staat zolang op je eigen cloud, die het zelf niet kan lezen. Standaard hoort er een code bij die je apart doorgeeft",
+        "Veilig delen: bij ⋯ in de wachtwoordkluis zie je welke links nog werken en hoe vaak ze geopend zijn, en trek je ze in. Hoe lang en hoe vaak een link standaard werkt kies je bij Instellingen"
+      ]
+    },
     {
       "version": "1.473",
       "date": "2026-12-28",
@@ -166,17 +175,8 @@
         "Assistent: het taalmodel laat de rest van de app nu voorgaan, zodat het scherm minder snel blijft hangen terwijl hij nadenkt",
         "Foutlogboek: blijft het scherm even hangen, dan staat er nu bij in welk scherm dat was en waar de app op wachtte"
       ]
-    },
-    {
-      "version": "1.454",
-      "date": "2026-12-23",
-      "changes": [
-        "Podcasts en radio kunnen doorspelen als er gebeld wordt én tijdens een gesprek, steeds op hetzelfde volume en zonder te pauzeren. Alleen bij het opnemen zet Android zelf het geluid een tel of twee stil. Elke keuze zet je los aan of uit: als het belt, tijdens een gesprek, starten in een gesprek, zelfde volume, bij meldingen en naast andere apps",
-        "Doorspelen bij bellen is altijd in te stellen, ook als er niets speelt: via ⋯ in de speler, het menu van Radio, of Instellingen van Podcasts → Afspelen → Bellen. Je keuze blijft bewaard",
-        "Kun je niet afspelen omdat er gebeld wordt, dan vraagt Tools of het toch moet"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-474-398dd8fc422f.apk",
-  "webSig2": "eAQtoVhhgpgw8uOCGTCiEgnvES5RSXCkMMD0Fo4j+u4RPoSgJG3Ybr1RLmv0eo+W7ApZEYb1RxF5DzS3laiE9CoCMyb3wu5m6rOXqFVR7BvgUghx+BRQSMezx2my6xGGAHaE/IUAB627lH2TJAbeKoh+e1BGB3cT57KijEZAKvDcvFi3aWh9zduYKBVJQN1S7q2jdJt6KmRUDKVaI8oQ+yl2bVZIzyen1w9ww4rdmH5nxBhm/vxi7btYbaYkJzPqUZFmZ1IEBrGRZWirDZCyKjRG41UzEUTEFtXBagBpjDFFvLahMGOU56uBDhPDZCqubdrotHejvPNDLL6n+Q+Cbc1Rv5wxsD1sxTejHzrhJhhGAfSHQIMQojOSqGdx3sGWdeq62sOs1UDLDYVKjVb4mgh/7gUWqmcODFOraanvGU4rCSZ5H/p57nJV7K3ZNrTusyQzySub9fTPzT0rhkmKbkzGaiVk0jsTpS1sFCBBoOGGiwGpVVQ6fFtYKxJSLNYw"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-475-229cffd90322.apk",
+  "webSig2": "FLer0Iv957v4h7I+EAKniVS9UJAceth3NvUq0hjRe3YM1T6zTJMl4a+vb4JlEnn++17i+8R6NAfYu3BBA+9mps9oARgblTT7oly87SIVh9ykUrkO1E4bwp21TdL0Ba62xF3KEArL/Pf7D9DbAJMbK484QHkz411HL7wklmKhS5DDg4tlG1cl8hB4TlYhbkwiUb+YN4VGfVCc78AYO7jJhXYG6eFrn+QTZXK31yxwqNuiJ6O7h7EyiiaGxP8QhjKrwh9bTo65X8V4RePQcpJKH3zGMMak+gJJeWP0OxuAH7Og56uYbKbMVdq8ahc5kepeRRf+7H0LZ6IiiyzXPQrIDAHZwvTrxegoYsl654KL3QzBa3pC4qKQnGbqeRxdQMgCqQfvGT+vhv60aKQxDfd7GG14wYV8PpuBuwS9f4/0QmP0n16NSmtFzN3U77AGpLOqk/k6zSxpOKdYcDqYa4vVhXK3/b+7izFTW06ianQohJSqVnieNrPtipfVSG/kfazd"
 }

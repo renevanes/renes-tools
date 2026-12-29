@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.474",
+    "date": "2026-12-29",
+    "changes": [
+      "Wachtwoordkluis: Veilig delen. Je geeft iemand een wachtwoord of ander geheim met een link die vanzelf verloopt en standaard maar één keer te openen is; de ontvanger heeft alleen een browser nodig",
+      "Veilig delen: het geheim wordt op je telefoon versleuteld en staat zolang op je eigen cloud, die het zelf niet kan lezen. Standaard hoort er een code bij die je apart doorgeeft",
+      "Veilig delen: bij ⋯ in de wachtwoordkluis zie je welke links nog werken en hoe vaak ze geopend zijn, en trek je ze in. Hoe lang en hoe vaak een link standaard werkt kies je bij Instellingen"
+    ]
+  },
+  {
     "version": "1.473",
     "date": "2026-12-28",
     "changes": [
