@@ -46,7 +46,7 @@ public final class WachtwoordDelenTest extends Toestel {
     private HttpServer server;
     private final List<String> gevraagd = new CopyOnWriteArrayList<>();
     private volatile JSONObject bewaard;
-    private volatile int geopend, weiger;
+    private volatile int geopend, weiger, login;
     private ActivityController<WachtwoordenActivity> venster;
     private WachtwoordenActivity a;
 
@@ -72,7 +72,8 @@ public final class WachtwoordDelenTest extends Toestel {
         String in = new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         gevraagd.add(pad + " " + in);
         try {
-            if (pad.equals("POST /api/login")) uit = "{\"token\":\"t\"}";
+            if (pad.equals("POST /api/login") && login > 0) { code = login; uit = "{\"error\":\"Onjuist adres of wachtwoord\"}"; }
+            else if (pad.equals("POST /api/login")) uit = "{\"token\":\"t\"}";
             else if (pad.startsWith("POST /api/logout")) uit = "";
             else if (!"Bearer t".equals(x.getRequestHeaders().getFirst("Authorization"))) code = 401;
             else if (weiger > 0) { code = weiger; uit = "{\"error\":\"Delen met een link staat uit.\"}"; }
@@ -262,5 +263,16 @@ public final class WachtwoordDelenTest extends Toestel {
         a.delen.instellingen();
         tik("Eigen Cloud opnieuw koppelen");
         assertNotNull(zoek("Wachtwoord van Eigen Cloud"));
+        // Een typefout bij opnieuw koppelen: de uitleg van de cloud zelf, en de oude koppeling blijft staan.
+        login = 401;
+        a.delen.verbind("http://127.0.0.1:" + server.getAddress().getPort(), "rene", "typefout", (TextView) zoek("Je deelt een geheim"), () -> { });
+        wacht("uitleg", () -> zoek("Je Eigen Cloud zegt: ") != null); // de tekst zelf leest Java op de computer bij een 401 niet, Android wel
+        assertNull(zoek("Koppel opnieuw bij"));
+        login = 0;
+        weiger = 0;
+        a.delen.overzicht();
+        a.delen.item(a.kluis.items.get(0).id, () -> { });
+        tik("Link maken");
+        wacht("link", () -> zoek("Je link is klaar") != null);
     }
 }

@@ -93,13 +93,18 @@ final class WachtwoordDelen {
             final String u = url.getText().toString().trim().replaceAll("/+$", ""), g = wie.getText().toString().trim(), pw = veld.getText().toString();
             if (!CloudKoppeling.goedAdres(u)) { m.setText(tr("Het adres moet beginnen met https://", "The address must start with https://")); return; }
             if (g.isEmpty() || pw.isEmpty()) { m.setText(tr("Vul je gebruikersnaam en wachtwoord in.", "Enter your username and password.")); return; }
-            m.setText(tr("Bezig…", "Working…"));
-            final Context app = app();
-            this.<Boolean>werk("koppelen", () -> {
-                try (CloudKoppeling ec = CloudKoppeling.login(u, g, pw)) { CloudKoppeling.bewaar(app, u, g, pw); }
-                return true;
-            }, x -> verder.run(), m::setText);
+            verbind(u, g, pw, m, verder);
         });
+    }
+
+    /** Inloggen als proef, en pas als dat lukt de koppeling bewaren. */
+    void verbind(String url, String gebruiker, String wachtwoord, TextView m, Runnable verder) {
+        m.setText(tr("Bezig…", "Working…"));
+        final Context app = app();
+        this.<Boolean>werk(KOPPELEN, () -> {
+            try (CloudKoppeling ec = CloudKoppeling.login(url, gebruiker, wachtwoord)) { CloudKoppeling.bewaar(app, url, gebruiker, wachtwoord); }
+            return true;
+        }, x -> verder.run(), m::setText);
     }
 
     /**
@@ -114,7 +119,7 @@ final class WachtwoordDelen {
             T uit = null;
             String reden = null;
             try { uit = w.call(); }
-            catch (Throwable e) { reden = fout(e); App.log(app, "WACHTWOORDEN", "delen, " + wat + ": niet gelukt (" + soort(e) + ")"); }
+            catch (Throwable e) { reden = fout(e, wat.equals(KOPPELEN)); App.log(app, "WACHTWOORDEN", "delen, " + wat + ": niet gelukt (" + soort(e) + ")"); }
             final T u = uit;
             final String r = reden;
             a.h.post(() -> {
@@ -134,13 +139,16 @@ final class WachtwoordDelen {
         return e instanceof CloudKoppeling.Fout ? "antwoord " + ((CloudKoppeling.Fout) e).code : e.getClass().getSimpleName();
     }
 
-    private String fout(Throwable e) {
+    private static final String KOPPELEN = "koppelen";
+
+    /** {@code koppelen}: op het koppelscherm zelf is de uitleg van de cloud (verkeerd wachtwoord, tweede inlogcode) de juiste. */
+    private String fout(Throwable e, boolean koppelen) {
         if (e instanceof CloudKoppeling.Fout) {
             int code = ((CloudKoppeling.Fout) e).code;
-            if (code == 0) return e.getMessage();
-            if (code == 401 && CloudKoppeling.gekoppeld(app())) return tr("Je Eigen Cloud neemt de koppeling niet meer aan. Koppel opnieuw bij ⋯ → Instellingen → Veilig delen.",
+            if (code == 0) return tr("Je Eigen Cloud stuurt door naar een ander adres. Controleer het adres.", "Your Eigen Cloud redirects to another address. Check the address.");
+            if (code == 401 && !koppelen) return tr("Je Eigen Cloud neemt de koppeling niet meer aan. Koppel opnieuw bij ⋯ → Instellingen → Veilig delen.",
                     "Your Eigen Cloud no longer accepts the connection. Connect again under ⋯ → Settings → Share securely.");
-            if (code == 404) return tr("Je Eigen Cloud kent Veilig delen nog niet. Werk hem eerst bij.", "Your Eigen Cloud does not support this yet. Update it first.");
+            if (code == 404 && !koppelen) return tr("Je Eigen Cloud kent Veilig delen nog niet. Werk hem eerst bij.", "Your Eigen Cloud does not support this yet. Update it first.");
             return tr("Je Eigen Cloud zegt: ", "Your Eigen Cloud says: ") + e.getMessage();
         }
         if (e instanceof java.io.IOException) return tr("Geen verbinding met je Eigen Cloud. Probeer het opnieuw.", "No connection to your Eigen Cloud. Try again.");
