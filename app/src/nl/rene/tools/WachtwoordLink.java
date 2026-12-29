@@ -29,12 +29,14 @@ final class WachtwoordLink {
     final String code;
     /** De plek waar de link naar wijst (https, zonder / aan het eind). */
     final String plek;
+    /** Het account waar hij bij hoort ({@link CloudKoppeling#bij}): alleen daar is hij in te trekken. */
+    final String bij;
     final long gemaakt, tot;
     /** Hoe vaak hij te openen is; 0 = zo vaak als nodig. */
     final int keer;
 
-    WachtwoordLink(String id, String token, String geheim, String naam, String code, String plek, long gemaakt, long tot, int keer) {
-        this.id = id; this.token = token; this.geheim = geheim; this.naam = naam; this.code = code; this.plek = plek;
+    WachtwoordLink(String id, String token, String geheim, String naam, String code, String plek, String bij, long gemaakt, long tot, int keer) {
+        this.id = id; this.token = token; this.geheim = geheim; this.naam = naam; this.code = code; this.plek = plek; this.bij = bij;
         this.gemaakt = gemaakt; this.tot = tot; this.keer = keer;
     }
 
@@ -42,7 +44,7 @@ final class WachtwoordLink {
     String adres() { return plek + "/d/geheim/" + token + "#" + geheim; }
 
     JSONObject json() throws org.json.JSONException {
-        return new JSONObject().put("id", id).put("t", token).put("g", geheim).put("naam", naam).put("code", code).put("plek", plek)
+        return new JSONObject().put("id", id).put("t", token).put("g", geheim).put("naam", naam).put("code", code).put("plek", plek).put("bij", bij)
                 .put("gemaakt", gemaakt).put("tot", tot).put("keer", keer);
     }
 
@@ -51,7 +53,7 @@ final class WachtwoordLink {
         String id = o.optString("id"), t = o.optString("t"), g = o.optString("g"), plek = o.optString("plek"), code = o.optString("code");
         if (!id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}") || !t.matches("[A-Za-z0-9_-]{22}") || !g.matches("[A-Za-z0-9_-]{43}")
                 || !goedePlek(plek) || !code.matches("[a-z0-9]{0,32}")) return null;
-        return new WachtwoordLink(id, t, g, korteNaam(o.optString("naam")), code, plek, o.optLong("gemaakt"), o.optLong("tot"), Math.max(0, o.optInt("keer")));
+        return new WachtwoordLink(id, t, g, korteNaam(o.optString("naam")), code, plek, o.optString("bij"), o.optLong("gemaakt"), o.optLong("tot"), Math.max(0, o.optInt("keer")));
     }
 
     static boolean goedePlek(String plek) { return plek.matches("https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?"); }

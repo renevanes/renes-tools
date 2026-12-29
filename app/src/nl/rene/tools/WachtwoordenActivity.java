@@ -651,7 +651,7 @@ public final class WachtwoordenActivity extends Activity {
         return invoer(p, omschrijving, "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, true, 2048);
     }
 
-    static char[] neem(EditText e) {
+    private static char[] neem(EditText e) {
         if (e == null) return null;
         char[] c = new char[e.length()];
         TextUtils.getChars(e.getText(), 0, c.length, c, 0);
@@ -3231,7 +3231,7 @@ public final class WachtwoordenActivity extends Activity {
         try { return BitwardenLocal.status(this).optBoolean("unlock"); } catch (Exception e) { return false; }
     }
 
-    void bronnen() { bronnen(""); }
+    private void bronnen() { bronnen(""); }
 
     private void bronnen(String melding) {
         if (!nogOpen()) { finish(); return; }

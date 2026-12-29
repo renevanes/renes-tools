@@ -50,6 +50,7 @@ public final class WachtwoordDelenTest extends Toestel {
     private volatile JSONObject bewaard;
     private volatile String uitleg = "{\"error\":\"Delen met een link staat uit.\"}";
     private volatile int geopend, weiger, login;
+    private volatile boolean wisWeg;
     private ActivityController<WachtwoordenActivity> venster;
     private WachtwoordenActivity a;
 
@@ -80,6 +81,7 @@ public final class WachtwoordDelenTest extends Toestel {
             else if (pad.startsWith("POST /api/logout")) uit = "";
             else if (!"Bearer t".equals(x.getRequestHeaders().getFirst("Authorization"))) code = 401;
             else if (weiger > 0) { code = weiger; uit = uitleg; }
+            else if (wisWeg && pad.startsWith("DELETE ")) { code = 404; uit = "{\"error\":\"Dit is al weg\"}"; }
             else if (pad.equals("POST /api/kluis/geheimlinks")) {
                 bewaard = new JSONObject(in);
                 uit = new JSONObject().put("id", bewaard.getString("id")).put("adres", "https://cloud.voorbeeld.test/d/geheim/").put("tot", System.currentTimeMillis() + bewaard.getInt("uren") * 3600_000L).toString();
@@ -226,10 +228,51 @@ public final class WachtwoordDelenTest extends Toestel {
         koppel();
         java.security.SecureRandom r = new java.security.SecureRandom();
         for (long tot : new long[]{System.currentTimeMillis() - 1, System.currentTimeMillis() + 3600_000L})
-            a.kluis.gedeeld.add(new WachtwoordLink(java.util.UUID.randomUUID().toString(), WachtwoordLink.nieuwToken(r), Geheimlink.b64(Geheimlink.nieuweSleutel(r)), "Oud", "", "https://cloud.voorbeeld.test", 1, tot, 1));
+            a.kluis.gedeeld.add(new WachtwoordLink(java.util.UUID.randomUUID().toString(), WachtwoordLink.nieuwToken(r), Geheimlink.b64(Geheimlink.nieuweSleutel(r)), "Oud", "", "https://cloud.voorbeeld.test", CloudKoppeling.bij(c), 1, tot, 1));
         a.delen.overzicht();
         assertEquals(1, a.kluis.gedeeld.size());
         wacht("stand", () -> zoek("staat niet meer op je Eigen Cloud") != null);
+    }
+
+    private void trekIn() {
+        a.delen.overzicht();
+        tik("Wifi");
+        tik("Intrekken");
+        ((AlertDialog) ShadowDialog.getLatestDialog()).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle(); // de knop van een venster werkt pas in de volgende beurt
+    }
+
+    @Test public void alleenWegAlsHijEchtWegIs() throws Exception {
+        koppel();
+        a.delen.item(item().id, () -> { });
+        tik("Link maken");
+        wacht("link", () -> zoek("Je link is klaar") != null);
+        // Het onderdeel staat uit in de cloud: ook een 404, maar de link kan later weer werken.
+        weiger = 404;
+        uitleg = "{\"error\":\"Dit onderdeel staat uit in deze cloud.\"}";
+        trekIn();
+        wacht("uitleg", () -> zoek("Dit onderdeel staat uit") != null);
+        assertEquals(1, a.kluis.gedeeld.size());
+        // Intussen een ander account gekoppeld: daar is hij niet, maar hij werkt misschien nog.
+        weiger = 0;
+        wisWeg = true;
+        CloudKoppeling.bewaar(c, "http://127.0.0.1:" + server.getAddress().getPort(), "ander", "cloudwachtwoord");
+        trekIn();
+        wacht("uitleg", () -> zoek("met een ander account") != null);
+        assertEquals(1, a.kluis.gedeeld.size());
+        // Mislukt het terwijl je al ergens anders bent, dan zie je dat toch.
+        koppel();
+        weiger = 403;
+        uitleg = "{\"error\":\"Mag nu niet\"}";
+        trekIn();
+        a.delen.instellingen();
+        wacht("melding", () -> String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()).contains("Mag nu niet"));
+        assertEquals(1, a.kluis.gedeeld.size());
+        // Echt al weg, en ook dat komt door na een schermwissel.
+        weiger = 0;
+        trekIn();
+        a.delen.instellingen();
+        wacht("weg", () -> a.kluis.gedeeld.isEmpty());
     }
 
     private Object veld(String naam, Object zet) throws Exception {

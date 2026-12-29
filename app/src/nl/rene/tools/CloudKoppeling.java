@@ -12,7 +12,7 @@ import org.json.JSONObject;
 /**
  * De koppeling met Rene's eigen Eigen Cloud (zelfde API als de webmail), gedeeld door Facturen (mail) en Veilig delen in de
  * wachtwoordkluis. Eén koppeling: wie hem op de ene plek invult, heeft hem ook op de andere. De gegevens staan bij die van
- * Facturen, waar de koppeling begon, zodat ze in dezelfde back-up blijven.
+ * Facturen, waar de koppeling begon; het wachtwoord gaat (versleuteld) niet mee in een back-up, dus na terugzetten koppel je opnieuw.
  */
 final class CloudKoppeling implements AutoCloseable {
     /** De cloud antwoordt met een fout; de tekst is de uitleg van de cloud zelf. Code 0: hij is op dit adres niet te vinden. */
@@ -21,8 +21,14 @@ final class CloudKoppeling implements AutoCloseable {
         Fout(int code, String tekst) { super(tekst); this.code = code; }
     }
 
-    final String url; private String token;
-    CloudKoppeling(String url) { this.url = url.replaceAll("/+$", ""); }
+    final String url;
+    /** Bij welk account op welke cloud dit is, om later te zien of er intussen een ander gekoppeld is. */
+    final String bij;
+    private String token;
+    CloudKoppeling(String url, String gebruiker) { this.url = url.replaceAll("/+$", ""); bij = this.url + " " + gebruiker; }
+
+    /** Het account dat nu gekoppeld is, als {@link #bij}. */
+    static String bij(Context c) { return prefs(c).getString("ecUrl", "").replaceAll("/+$", "") + " " + prefs(c).getString("ecGebruiker", ""); }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("facturen", Context.MODE_PRIVATE); }
     private static SharedPreferences geheim(Context c) { return c.getSharedPreferences("facturen_geheim", Context.MODE_PRIVATE); }
@@ -48,7 +54,7 @@ final class CloudKoppeling implements AutoCloseable {
     }
 
     static CloudKoppeling login(String url, String gebruiker, String wachtwoord) throws Exception {
-        CloudKoppeling ec = new CloudKoppeling(url);
+        CloudKoppeling ec = new CloudKoppeling(url, gebruiker);
         JSONObject r = ec.vraag("POST", "/api/login", new JSONObject().put("user", gebruiker).put("password", wachtwoord), null);
         ec.token = r.optString("token", "");
         if (ec.token.isEmpty()) { ec.token = null; throw new Fout(401, "Eigen Cloud gaf geen toegang"); }

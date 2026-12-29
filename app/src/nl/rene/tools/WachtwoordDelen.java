@@ -84,8 +84,8 @@ final class WachtwoordDelen {
     private void koppelen(Runnable weg, Runnable verder) {
         LinearLayout p = a.instScherm(tr("Veilig delen", "Share securely"), weg);
         a.houdVast(); // even naar je wachtwoord van Eigen Cloud kijken kan
-        a.label(p, tr("Je deelt een geheim met een link die vanzelf verloopt. Het staat zolang versleuteld op je Eigen Cloud, die het zelf niet kan lezen. Koppel die één keer.",
-                "You share a secret with a link that expires by itself. Until then it is stored encrypted on your Eigen Cloud, which cannot read it. Connect it once."), 15, a.muted);
+        a.label(p, tr("Je deelt een geheim met een link die vanzelf verloopt. Het staat zolang versleuteld op je Eigen Cloud, die het zelf niet kan lezen. Koppel die één keer; Facturen gebruikt dezelfde koppeling. Een account met een tweede inlogcode werkt hier niet.",
+                "You share a secret with a link that expires by itself. Until then it is stored encrypted on your Eigen Cloud, which cannot read it. Connect it once; Invoices uses the same connection. An account with a second login code does not work here."), 15, a.muted);
         final EditText url = a.invoer(p, tr("Adres van je Eigen Cloud", "Address of your Eigen Cloud"), "https://", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, false, 300);
         final EditText wie = a.invoer(p, tr("Gebruikersnaam of mailadres", "Username or email address"), "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, false, 320);
         url.setSingleLine(true); wie.setSingleLine(true);
@@ -107,14 +107,15 @@ final class WachtwoordDelen {
         this.<Boolean>werk(KOPPELEN, () -> {
             try (CloudKoppeling ec = CloudKoppeling.login(url, gebruiker, wachtwoord)) { CloudKoppeling.bewaar(app, url, gebruiker, wachtwoord); }
             return true;
-        }, x -> verder.run(), m::setText);
+        }, x -> verder.run(), m::setText, null);
     }
 
     /**
      * Werk op een eigen draad. De uitkomst komt alleen op het scherm waar hij bij hoort, en pas als het venster weer
-     * ontgrendeld is ({@link WachtwoordenActivity#alsOpen}).
+     * ontgrendeld is ({@link WachtwoordenActivity#alsOpen}). {@code elders}: wat er bij succes toch moet gebeuren als er intussen
+     * een ander scherm staat (een fout komt dan als korte melding); null = dan is de uitkomst niet meer van belang.
      */
-    private <T> void werk(String wat, Callable<T> w, Consumer<T> goed, Consumer<String> mis) {
+    private <T> void werk(String wat, Callable<T> w, Consumer<T> goed, Consumer<String> mis, Consumer<T> elders) {
         final int nr = scherm;
         final Context app = app();
         bezig = true;
@@ -129,10 +130,7 @@ final class WachtwoordDelen {
                 if (scherm == nr) bezig = false;
                 a.alsOpen(() -> {
                     if (scherm == nr) { if (r == null) goed.accept(u); else mis.accept(r); }
-                    else if (r == null && u instanceof WachtwoordLink) { // intussen naar een ander scherm: de link staat bij Gedeelde links
-                        bewaar((WachtwoordLink) u);
-                        a.toast(tr("Je link is klaar: ⋯ → Veilig delen.", "Your link is ready: ⋯ → Share securely."));
-                    }
+                    else if (elders != null) { if (r == null) elders.accept(u); else a.toast(r); }
                 });
             });
         }), "wachtwoorden-delen").start();
@@ -144,6 +142,8 @@ final class WachtwoordDelen {
 
     private static final String KOPPELEN = "koppelen";
 
+    private static final class AnderAccount extends Exception { }
+
     /** {@code koppelen}: op het koppelscherm zelf is de uitleg van de cloud (verkeerd wachtwoord, tweede inlogcode) de juiste. */
     private String fout(Throwable e, boolean koppelen) {
         if (e instanceof CloudKoppeling.Fout) {
@@ -151,10 +151,12 @@ final class WachtwoordDelen {
             if (code == 0) return tr("Je Eigen Cloud stuurt door naar een ander adres. Controleer het adres.", "Your Eigen Cloud redirects to another address. Check the address.");
             if (code == 401 && !koppelen) return tr("Je Eigen Cloud neemt de koppeling niet meer aan. Koppel opnieuw bij ⋯ → Instellingen → Veilig delen.",
                     "Your Eigen Cloud no longer accepts the connection. Connect again under ⋯ → Settings → Share securely.");
-if (code == 404 && !koppelen && "Not Found".equals(e.getMessage())) return tr("Je Eigen Cloud kent Geheim versturen nog niet. Werk hem eerst bij.", // een adres dat er niet is
+            if (code == 404 && !koppelen && "Not Found".equals(e.getMessage())) return tr("Je Eigen Cloud kent Geheim versturen nog niet. Werk hem eerst bij.", // een adres dat er niet is
                     "Your Eigen Cloud does not have Send a secret yet. Update it first.");
             return tr("Je Eigen Cloud zegt: ", "Your Eigen Cloud says: ") + e.getMessage();
         }
+        if (e instanceof AnderAccount) return tr("Deze link is gemaakt met een ander account van Eigen Cloud en werkt misschien nog. Trek hem daar in, of koppel dat account opnieuw.",
+                "This link was made with another Eigen Cloud account and may still work. Revoke it there, or connect that account again.");
         if (e instanceof java.io.IOException) return tr("Geen verbinding met je Eigen Cloud. Probeer het opnieuw.", "No connection to your Eigen Cloud. Try again.");
         return tr("Dat is niet gelukt. Probeer het opnieuw.", "That did not work. Try again.");
     }
@@ -286,11 +288,12 @@ if (code == 404 && !koppelen && "Not Found".equals(e.getMessage())) return tr("J
                         .put("uren", uren).put("keer", keer == 0 ? JSONObject.NULL : (Object) keer), null);
                 String plek = WachtwoordLink.plekVan(o.optString("adres"));
                 if (!WachtwoordLink.goedePlek(plek)) plek = WachtwoordLink.plekVan(ec.url);
-                l = new WachtwoordLink(id, token, Geheimlink.b64(sleutel), WachtwoordLink.korteNaam(naam), code, plek, System.currentTimeMillis(), o.getLong("tot"), keer);
+                l = new WachtwoordLink(id, token, Geheimlink.b64(sleutel), WachtwoordLink.korteNaam(naam), code, plek, ec.bij, System.currentTimeMillis(), o.getLong("tot"), keer);
             } finally { Arrays.fill(sleutel, (byte) 0); }
             App.log(app, "WACHTWOORDEN", "delen: link gemaakt (" + uren + " uur, " + keer + " keer" + (metCode ? ", met code" : "") + ")");
             return l;
-        }, l -> { bewaar(l); toon(l, true); }, m::setText); // mislukt: niemand kent het geheim, dus een link die toch bleef staan is waardeloos en verloopt
+        }, l -> { bewaar(l); toon(l, true); }, m::setText,
+                l -> { bewaar(l); a.toast(tr("Je link is klaar: ⋯ → Veilig delen.", "Your link is ready: ⋯ → Share securely.")); }); // mislukt: niemand kent het geheim, dus een link die toch bleef staan is waardeloos en verloopt
     }
 
     /** De links die nog niet verlopen zijn, nieuwste eerst; de rest gaat bij het eerstvolgende opslaan uit de kluis. */
@@ -349,6 +352,7 @@ if (code == 404 && !koppelen && "Not Found".equals(e.getMessage())) return tr("J
         long nu = System.currentTimeMillis();
         Integer n = geopend == null ? null : geopend.get(l.id);
         String eind = l.tot <= nu ? tr("verlopen", "expired") : werkt(l) ? tr("werkt tot ", "works until ") + Regio.fmt(a, "dd-MM-yyyy HH:mm", l.tot)
+                : n == null && !l.bij.equals(CloudKoppeling.bij(app())) ? tr("hoort bij een ander account", "belongs to another account")
                 : n == null ? tr("staat niet meer op je Eigen Cloud", "no longer on your Eigen Cloud") : tr("werkt niet meer", "no longer works");
         if (n == null) return geopend == null ? keerTekst(l.keer) + " · " + eind : eind;
         return (l.keer == 0 ? n + tr(" keer geopend", n == 1 ? " time opened" : " times opened")
@@ -378,12 +382,21 @@ if (code == 404 && !koppelen && "Not Found".equals(e.getMessage())) return tr("J
         m.setText(tr("Bezig…", "Working…"));
         final Context app = app();
         this.<Boolean>werk("intrekken", () -> {
-            try (CloudKoppeling ec = CloudKoppeling.open(app)) { ec.vraag("DELETE", PAD + "/" + l.id, null, null); }
-            catch (CloudKoppeling.Fout e) { if (e.code != 404) throw e; } // al weg (verlopen of elders ingetrokken)
+            try (CloudKoppeling ec = CloudKoppeling.open(app)) {
+                try { ec.vraag("DELETE", PAD + "/" + l.id, null, null); }
+                catch (CloudKoppeling.Fout e) {
+                    if (e.code != 404) throw e;
+                    if (!ec.bij.equals(l.bij)) throw new AnderAccount();
+                    ec.vraag("GET", PAD, null, null); // antwoordt de lijst wel, dan is hij echt weg; staat het onderdeel uit, dan geeft die de uitleg en blijft de link staan
+                }
+            }
             App.log(app, "WACHTWOORDEN", "delen: link ingetrokken");
             return true;
-        }, x -> { geldig().removeIf(o -> o.id.equals(l.id)); a.opslaan(); tonen(tr("De link is weg.", "The link is gone.")); }, m::setText);
+        }, x -> { uitKluis(l); tonen(tr("De link is weg.", "The link is gone.")); }, m::setText,
+                x -> { uitKluis(l); a.toast(tr("De link is weg.", "The link is gone.")); });
     }
+
+    private void uitKluis(WachtwoordLink l) { geldig().removeIf(o -> o.id.equals(l.id)); a.opslaan(); }
 
     // ---------- gedeelde links ----------
 
@@ -399,7 +412,7 @@ if (code == 404 && !koppelen && "Not Found".equals(e.getMessage())) return tr("J
                 for (int n = 0; n < l.length(); n++) m.put(l.getJSONObject(n).getString("id"), l.getJSONObject(n).optInt("geopend"));
             }
             return m;
-        }, m -> { geopend = m; tonen(""); }, this::tonen);
+        }, m -> { geopend = m; tonen(""); }, this::tonen, null);
     }); }
 
     private void tonen(String melding) {

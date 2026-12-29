@@ -37,13 +37,13 @@ public final class WachtwoordLinkTest {
 
     static void inDeKluis() throws Exception {
         String g = Geheimlink.b64(Geheimlink.nieuweSleutel(R)), id = UUID.randomUUID().toString(), t = WachtwoordLink.nieuwToken(R);
-        WachtwoordLink l = new WachtwoordLink(id, t, g, "Wifi", "abcd2345", "https://cloud.voorbeeld.test", 5, 10, 1);
+        WachtwoordLink l = new WachtwoordLink(id, t, g, "Wifi", "abcd2345", "https://cloud.voorbeeld.test", "https://cloud.voorbeeld.test rene", 5, 10, 1);
         check(("https://cloud.voorbeeld.test/d/geheim/" + t + "#" + g).equals(l.adres()), "adres");
         WachtwoordKluis k = new WachtwoordKluis();
         k.gedeeld.add(l);
         WachtwoordKluis terug = WachtwoordKluis.lees(k.kopieVoorImport().json());
         check(terug.gedeeld.size() == 1 && terug.gedeeld.get(0).adres().equals(l.adres()) && terug.gedeeld.get(0).code.equals("abcd2345")
-                && terug.gedeeld.get(0).tot == 10 && terug.gedeeld.get(0).keer == 1, "in de kluis en terug");
+                && terug.gedeeld.get(0).bij.equals(l.bij) && terug.gedeeld.get(0).tot == 10 && terug.gedeeld.get(0).keer == 1, "in de kluis en terug");
         check(!new WachtwoordKluis().json().contains("gedeeld"), "zonder links geen veld");
         for (String plek : new String[]{"http://cloud.voorbeeld.test", "https://a.test/pad", "https://a.test\" onclick", "javascript:x", ""})
             check(WachtwoordLink.lees(l.json().put("plek", plek)) == null, "plek " + plek);

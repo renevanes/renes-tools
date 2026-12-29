@@ -312,7 +312,7 @@ kiest (gebruikersnaam, wachtwoord of 2FA-code) via Klembord delen versleuteld na
 nadat je de controlecode bevestigt; het gaat niet via het klembord van de telefoon en staat hooguit vijf minuten klaar.
 Met **Veilig delen** maak je een link waarmee iemand anders één geheim kan openen (velden die je aanvinkt, of een tekst die je
 invult). De telefoon versleutelt het eerst (AES-256-GCM); alleen die onleesbare tekst gaat naar je eigen cloud, op de server die
-je zelf instelt, met hoe lang en hoe vaak de link werkt en of de ontvanger mag zien van wie hij komt. De sleutel staat alleen in de link zelf, in een deel dat een browser niet
+je zelf instelt en waar Tools met jouw naam en wachtwoord inlogt, met de vaste naam "Uit Tools", hoe lang en hoe vaak de link werkt en of de ontvanger mag zien van wie hij komt. De sleutel staat alleen in de link zelf, in een deel dat een browser niet
 naar de server stuurt; zet je er een code op, dan is die ook nodig. De naam die je de link geeft blijft op je telefoon. Je server ziet wanneer en vanaf welk IP-adres de link geopend
 wordt, niet wat erin staat. Kort na de laatste keer openen, bij intrekken en als de tijd om is, gaat de tekst daar weg (hij kan nog
 onleesbaar in een back-up van je server zitten). De link en de code staan tot die tijd in je kluis, zodat je hem kunt intrekken.
@@ -331,7 +331,7 @@ their names, no passwords, and only opens with one of your recovery codes, which
 browser**, one field you pick (user name, password or 2FA code) goes encrypted via Clipboard sharing to the browser you linked
 yourself, only after you confirm the check code; it does not use the phone's clipboard and is ready for at most five minutes.
 With **Share securely** you create a link that lets someone else open one secret (the fields you tick, or a text you enter). The
-phone encrypts it first (AES-256-GCM); only that unreadable text goes to your own cloud, on the server you set up yourself, with how long
+phone encrypts it first (AES-256-GCM); only that unreadable text goes to your own cloud, on the server you set up yourself and where Tools signs in with your user name and password, with the fixed name "From Tools", how long
 and how often the link works and whether the recipient may see who it is from. The key is only in the link itself, in a part a browser does not send to the server; if you add
 a code, that is needed too. The name you give the link stays on your phone. Your server sees when and from which IP address the link is opened, not what it contains. The text is
 removed there shortly after the last opening, when you revoke the link and when it expires (an unreadable copy may remain in a backup of

@@ -199,6 +199,6 @@ Bij ⋯ → **Veilig delen** staan je links die nog niet verlopen zijn: hoe vaak
 **Intrekken**. Heeft iemand de link al geopend, dan kan die de inhoud bewaard hebben; verander dan ook het wachtwoord.
 
 Het geheim staat zolang op je eigen Eigen Cloud, versleuteld op je telefoon: de cloud kan het niet lezen. Je koppelt hem één keer
-(dezelfde koppeling als bij Facturen). In Eigen Cloud moeten het onderdeel **Geheim versturen** en delen met een link aan staan; daar
+(dezelfde koppeling als bij Facturen; een account met een tweede inlogcode werkt niet). In Eigen Cloud moeten het onderdeel **Geheim versturen** en delen met een link aan staan; daar
 staan je links in de lijst als "Uit Tools". De standaardkeuzes voor een nieuwe link staan bij ⋯ → Instellingen → **Veilig delen**, ook
 of de ontvanger je naam ziet en of de tekst eerst verborgen is.
