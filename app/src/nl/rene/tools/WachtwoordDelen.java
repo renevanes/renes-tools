@@ -130,7 +130,11 @@ final class WachtwoordDelen {
                 if (scherm == nr) bezig = false;
                 a.alsOpen(() -> {
                     if (scherm == nr) { if (r == null) goed.accept(u); else mis.accept(r); }
-                    else if (elders != null) { if (r == null) elders.accept(u); else a.toast(r); }
+                    else if (elders != null) {
+                        if (r == null) elders.accept(u);
+                        else a.toast(wat.equals(INTREKKEN) ? tr("Intrekken is niet gelukt. Kijk bij ⋯ → Veilig delen.", "Revoking failed. See ⋯ → Share securely.")
+                                : tr("De link is niet gemaakt. Probeer het opnieuw.", "The link was not created. Try again."));
+                    }
                 });
             });
         }), "wachtwoorden-delen").start();
@@ -140,7 +144,7 @@ final class WachtwoordDelen {
         return e instanceof CloudKoppeling.Fout ? "antwoord " + ((CloudKoppeling.Fout) e).code : e.getClass().getSimpleName();
     }
 
-    private static final String KOPPELEN = "koppelen";
+    private static final String KOPPELEN = "koppelen", INTREKKEN = "intrekken";
 
     private static final class AnderAccount extends Exception { }
 
@@ -381,7 +385,7 @@ final class WachtwoordDelen {
     private void weg(WachtwoordLink l, TextView m) {
         m.setText(tr("Bezig…", "Working…"));
         final Context app = app();
-        this.<Boolean>werk("intrekken", () -> {
+        this.<Boolean>werk(INTREKKEN, () -> {
             try (CloudKoppeling ec = CloudKoppeling.open(app)) {
                 try { ec.vraag("DELETE", PAD + "/" + l.id, null, null); }
                 catch (CloudKoppeling.Fout e) {

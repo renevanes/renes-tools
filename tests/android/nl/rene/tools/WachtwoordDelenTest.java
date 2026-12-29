@@ -266,7 +266,7 @@ public final class WachtwoordDelenTest extends Toestel {
         uitleg = "{\"error\":\"Mag nu niet\"}";
         trekIn();
         a.delen.instellingen();
-        wacht("melding", () -> String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()).contains("Mag nu niet"));
+        wacht("melding", () -> String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()).contains("Intrekken is niet gelukt"));
         assertEquals(1, a.kluis.gedeeld.size());
         // Echt al weg, en ook dat komt door na een schermwissel.
         weiger = 0;
