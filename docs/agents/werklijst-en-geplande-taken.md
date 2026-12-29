@@ -26,6 +26,9 @@ een onafhankelijke review, en melden kort in hun eigen sessie wat er gepubliceer
 | Betrouwbaarheid en schermcheck | vrijdag 13:23 | wankele tests, CI en telefoontest (ook de runs van Volledige controle); doorlooptijden van bouwen, testen en publiceren meten en de grootste wachttijd verkorten zonder minder te testen (logboek in het issue "Doorlooptijden: logboek"); één scherm kritisch nalopen (logboek in het issue "Schermcheck: logboek") |
 
 De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck houdt deze tabel en de taken gelijk.
+Noemt de opdracht van je taak een sectie "in AGENTS.md" (zoals "Bouwen en testen", "Onderhoud", "Beveiliging", "Werkwijze voor geplande
+taken", "Interface-patronen" of "Prestaties: grenzen"): sinds 28-12-2026 staat die in `docs/agents/` (zie de tabellen in
+`AGENTS.md`). Lees hem daar, en schrijf wat de opdracht "in AGENTS.md" laat beschrijven in dat bestand, niet in `AGENTS.md`.
 
 **Werkwijze voor geplande taken** (bovenop `AGENTS.md`):
 1. **Eerst rondkijken.** Staat er een branch van een vorige run van deze taak (`<taak>/*`) die niet op main kwam (een
@@ -48,6 +51,10 @@ De taken staan bij Rene's Claude-account (niet in de repository); de Takencheck 
    Chromium van Playwright, dan zet `./tests/cloudsessie/voorbereiden.sh` er een uit het image neer. `run-ui.sh` draait
    altijd (die maakt zelf de testpagina). **Push altijd pas
    naar main als de run "Bouwen en testen" op je gepushte branch groen is** (die start vanzelf bij elke push).
+   **Wacht daarop binnen dezelfde beurt**: een lus met `sleep 60` en de `gh api`-vraag uit stap 9 van het stappenplan in
+   `AGENTS.md`, met een ruime tijdslimiet of op de achtergrond, maar eindig je beurt pas als die run klaar is. Een geplande sessie stopt zodra je beurt eindigt, en er
+   komt geen bericht dat je weer wakker maakt. (Les van 23 december: Werklijst pushte zijn branch en stopte 12 seconden
+   later, vóór die run klaar was; de groene branch kwam niet op main en de issues werden niet bijgewerkt.)
 4. **Interfacetests:** loopt de machine vol (time-outs, weinig geheugen), draai dan met `UI_JOBS=2`; om wankele tests op
    te sporen juist ook met het standaardaantal, zoals in CI. Draai een mislukte test eerst los opnieuw
    (`./tests/ui-een.sh naam`) voordat je hem wankel of kapot noemt; echt wankel = repareren of in het issue
