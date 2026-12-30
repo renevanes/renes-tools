@@ -224,6 +224,7 @@ final class WaLiveAi {
         // zelf afgebroken omdat het te lang duurde telt als mislukt: anders begint hij steeds opnieuw aan dezelfde chat
         if (stop || (v.gestopt && !teLang)) return BEZET;
         JSONObject r = v.ok ? lees(v.alles(), chat, nu, tz) : null;
+        if (r != null) r.put("jid", chat.optString("jid")); // van wie het model las: de chat kan intussen een ander adres hebben gekregen
         if (r == null) misluk(c, id, tot, teLang); else bewaar(c, id, r, tot, nu);
         return r == null ? MISLUKT : KLAAR;
     }
@@ -251,7 +252,7 @@ final class WaLiveAi {
             if (chat == null || !chat.optBoolean("volgt", true)) return; // intussen gewist of niet meer gevolgd
             String wachtte = WaLive.wacht(chat) ? WaLive.wachtSleutel(chat) : "";
             JSONObject a = new JSONObject().put("tot", tot).put("op", nu);
-            a.put("samenvatting", r.optString("samenvatting")).put("wacht", r.optBoolean("wacht")).put("vraag", r.optString("vraag")).put("concept", r.optString("concept"));
+            a.put("jid", r.optString("jid")).put("samenvatting", r.optString("samenvatting")).put("wacht", r.optBoolean("wacht")).put("vraag", r.optString("vraag")).put("concept", r.optString("concept"));
             chat.put("punten", WaLive.punten(chat.optJSONArray("punten"), WaLive.lijst(r.optJSONArray("punten")), id, nu));
             chat.put("analyse", a);
             WaLive.bewaar(c, chat);

@@ -162,9 +162,9 @@ function wlcVak(c, nieuw){
   if (wl.schrijft === id) return;
   // in WhatsApp zelf verstuurd (er staat een nieuwer bericht van mij), of leeg gelaten: niet blijven bewaren
   const ik = (c.berichten || []).filter(b => b.ik).reduce((m, b) => Math.max(m, b.t), 0);
-  if ((wl.open[id] !== undefined && ik > wl.open[id] && document.activeElement !== vak) || (nieuw && wl.tekst[id] === '')) { delete wl.tekst[id]; delete wl.open[id]; delete wl.gezien[id]; if (!nieuw) { vak.value = ''; return; } } // een nieuw concept komt pas bij opnieuw openen
+  if ((wl.open[id] !== undefined && ik > wl.open[id] && document.activeElement !== vak) || (nieuw && wl.tekst[id] === '')) { delete wl.tekst[id]; delete wl.open[id]; delete wl.gezien[id]; if (!nieuw) { vak.value = ''; return; } } // het vak wordt eerst leeg: nooit in één keer een andere tekst
   if (wl.klaar[id] !== undefined && wl.tekst[id] === wl.klaar[id] && (nieuw || (!c.wacht && document.activeElement !== vak))) { delete wl.tekst[id]; delete wl.klaar[id]; delete wl.gezien[id]; }
-  if (wl.tekst[id] === undefined && vers && (nieuw || document.activeElement !== vak)) { wl.tekst[id] = wl.klaar[id] = vers; wl.gezien[id] = wlcLaatst(c); }
+  if (wl.tekst[id] === undefined && vers && (nieuw || document.activeElement !== vak)) { wl.tekst[id] = wl.klaar[id] = vers; wlcPin(c, c.analyse); } // het concept hoort bij wat het model las, niet bij wat er sindsdien bij kwam
   if (nieuw || document.activeElement !== vak) vak.value = wl.tekst[id] || '';
 }
 function wlcBerichten(){
@@ -219,16 +219,18 @@ function wlcKlaar(){
 /* ----- antwoorden ----- */
 /* Het laatste bericht van een ander dat in beeld is. Kwam er na het begin van een antwoord iets bij, dan vraagt Java om eerst te kijken. */
 function wlcLaatst(c){ return ((c && c.berichten) || []).filter(b => !b.ik).reduce((m, b) => Math.max(m, b.t), 0); }
+/* Bij welke stand van de chat hoort het antwoord in het vak: "millis|adres" (WaLive.nieuwerDan). Met a (de analyse) de stand die het model las. */
+function wlcPin(c, a){ if (c) wl.gezien[c.id] = (a ? Math.min(a.tot || 0, wlcLaatst(c)) : wlcLaatst(c)) + '|' + ((a || c).jid || ''); }
 function wlcTyp(){
-  if (!wl.gezien[wl.id]) wl.gezien[wl.id] = wlcLaatst(wl.chat);
+  if (wl.gezien[wl.id] === undefined) wlcPin(wl.chat);
   wl.tekst[wl.id] = $('#wlc-tekst').value; delete wl.open[wl.id];
 }
 function wlcStuur(){
   const c = wl.chat, tekst = $('#wlc-tekst').value.trim();
   if (!c || wl.schrijft) return;
   if (!tekst) { toast(t('Schrijf eerst een antwoord.')); return; }
-  const r = rdJson(Android.waliveAntwoord(c.id, tekst, String(wl.gezien[c.id] || wlcLaatst(c))), {}) || {};
-  if (r.nieuw) { toast(r.fout); wlLaad(); wlcRender(false); wl.gezien[c.id] = wlcLaatst(wl.chat); uiTab('#wlc-tabs', 'ber'); return; }
+  const r = rdJson(Android.waliveAntwoord(c.id, tekst, wl.gezien[c.id] || '0|'), {}) || {};
+  if (r.nieuw) { toast(r.fout); wlLaad(); wlcRender(false); wlcPin(wl.chat); uiTab('#wlc-tabs', 'ber'); return; }
   if (!r.ok) { toast(r.fout || t('Dat lukte niet.')); return; }
   if (r.hoe === 'melding') { delete wl.tekst[c.id]; delete wl.klaar[c.id]; delete wl.vraag[c.id]; delete wl.gezien[c.id]; $('#wlc-tekst').value = ''; $('#wlc-tekst').blur(); toast(t('Doorgegeven aan WhatsApp')); }
   else { wl.tekst[c.id] = tekst; wl.open[c.id] = Date.now() - 1000; toast(t('Verstuur het in WhatsApp')); } // de tekst blijft staan: of het daar weggaat, weet Tools niet
@@ -245,6 +247,7 @@ function wlcSchrijf(){
   if (eigen) wl.vraag[c.id] = wl.voor;
   const fout = Android.waliveConcept(c.id, wl.vraag[c.id] || '');
   if (fout) { toast(fout); return; }
+  if (wl.gezien[c.id] === undefined) wlcPin(c);
   wl.schrijft = c.id; vak.value = ''; vak.blur();
   wlcSchrijfToon();
 }
@@ -268,7 +271,7 @@ window.onWaliveKlaar = function(id, fout){
   wl.schrijft = '';
   vak.value = tekst || wl.voor;
   wl.tekst[id] = vak.value;
-  if (tekst) wl.model[id] = tekst;
+  if (tekst) { wl.model[id] = tekst; delete wl.open[id]; }
   if (current === 'wachat') wlcSchrijfToon();
   if (fout) toast(String(fout)); else if (!tekst) toast(t('Het taalmodel kwam er niet uit.'));
 };

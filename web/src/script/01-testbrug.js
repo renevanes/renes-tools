@@ -1399,8 +1399,8 @@ if (!window.Android) window.Android = (function(){
       this._wl.inst = { aan: true, groepen: true, bundel: 5, laden: false, bewaar: 7 };
       this._wl.aangevuldAt = nu - 9 * u;
       this._wl.chats = [
-        { id: 'c0000000000000001', naam: 'Kees Jansen', groep: false, volgt: true, berichten: [b(5, '', 'Zullen we morgen lunchen?'), b(4, '', 'Leuk, waar?', true), b(1, '', 'Bij de haven om 12:30. Neem jij de tekeningen mee?')], klaarTot: 0,
-          analyse: { tot: nu - u, op: nu - u / 2, samenvatting: 'Kees wil morgen lunchen bij de haven.', wacht: true, vraag: 'Of je de tekeningen meeneemt', concept: 'Ja, die neem ik mee. Tot morgen!' },
+        { id: 'c0000000000000001', jid: '31600000001@s.whatsapp.net', naam: 'Kees Jansen', groep: false, volgt: true, berichten: [b(5, '', 'Zullen we morgen lunchen?'), b(4, '', 'Leuk, waar?', true), b(1, '', 'Bij de haven om 12:30. Neem jij de tekeningen mee?')], klaarTot: 0,
+          analyse: { jid: '31600000001@s.whatsapp.net', tot: nu - u, op: nu - u / 2, samenvatting: 'Kees wil morgen lunchen bij de haven.', wacht: true, vraag: 'Of je de tekeningen meeneemt', concept: 'Ja, die neem ik mee. Tot morgen!' },
           punten: [{ id: 'p0000000000000001', soort: 'afspraak', wat: 'Lunch bij de haven', dag: rgDayAdd(rgToday(), 1), tijd: '12:30', t: nu - u, st: 'open' }, { id: 'p0000000000000002', soort: 'taak', wat: 'Tekeningen meenemen', dag: '', tijd: '', t: nu - u, st: 'open' }] },
         { id: 'c0000000000000002', naam: '<b>Buurt</b>', groep: true, volgt: true, berichten: [b(3, 'Els', '<img src=x onerror="window.__wlXss=1">Wie heeft er een ladder?')], klaarTot: 0, punten: [] },
         { id: 'c0000000000000003', naam: 'Sportclub', groep: true, volgt: false, berichten: [], klaarTot: 0, punten: [] }];
@@ -1418,11 +1418,11 @@ if (!window.Android) window.Android = (function(){
     waliveToegang(){ this._wl.calls.push(['toegang']); },
     waliveAnalyse(id){ const s = this._wlInit(); if (s.loopt) return false; s.loopt = true; s.calls.push(['analyse', id]);
       setTimeout(() => { let n = 0; s.chats.forEach(c => { if ((id && c.id !== id) || (!id && !this._wlDoen(c)) || !c.berichten.length) return; n++; c.mislukt = false;
-          const l = c.berichten[c.berichten.length - 1]; c.analyse = { tot: l.t, op: Date.now(), samenvatting: 'Els zoekt een ladder.', wacht: !l.ik, vraag: 'Of je een ladder hebt', concept: 'Ik heb er een.' }; });
+          const l = c.berichten[c.berichten.length - 1]; c.analyse = { jid: c.jid || '', tot: l.t, op: Date.now(), samenvatting: 'Els zoekt een ladder.', wacht: !l.ik, vraag: 'Of je een ladder hebt', concept: 'Ik heb er een.' }; });
         s.loopt = false; s.stand++; window.onWalive({ ok: true, id, gedaan: n, fouten: 0, over: 0 }); }, s.traag); return true; },
     waliveVul(){ const s = this._wlInit(); s.calls.push(['vul']); if (!s.leesbaar) return JSON.stringify({ ok: false, fout: t('Er zijn nog geen leesbare chats. Zet dat aan bij WhatsApp.') }); setTimeout(() => { s.aangevuldAt = Date.now(); window.onWalive({ ok: true, aangevuld: 2 }); }, s.traag); return '{"ok":true}'; },
     waliveAntwoord(id, tekst, gezien){ const s = this._wlInit(), c = s.chats.find(x => x.id === id); s.calls.push(['antwoord', id, tekst]); if (s.fout) return JSON.stringify({ ok: false, fout: s.fout });
-      if (c.los && Math.max(0, ...c.berichten.filter(x => !x.ik).map(x => x.t)) > +gezien) return JSON.stringify({ ok: false, nieuw: true, fout: t('Er kwam net iets bij. Kijk eerst of je antwoord nog klopt.') });
+      const pin = String(gezien).split('|'); if (c.jid ? pin.length !== 2 || pin[1] !== c.jid : !(Math.max(0, ...c.berichten.filter(x => !x.ik).map(x => x.t)) <= (parseInt(pin[0], 10) || 0))) return JSON.stringify({ ok: false, nieuw: true, fout: t('Er kwam net iets bij. Kijk eerst of je antwoord nog klopt.') });
       if (!s.direct) return '{"ok":true,"hoe":"open"}'; c.berichten.push({ t: Date.now(), van: '', tekst, ik: true }); return '{"ok":true,"hoe":"melding"}'; },
     waliveOpen(id){ this._wl.calls.push(['open', id]); return '{"ok":true}'; },
     waliveConcept(id, aanwijzing){ const s = this._wlInit(); s.calls.push(['concept', id, aanwijzing]); if (!s.model) return t('Download eerst een taalmodel (Instellingen → Taalmodel)');

@@ -208,11 +208,16 @@ final class WaLive {
         return 0;
     }
 
-    /** Kwam er in een chat zonder adres iets bij sinds {@code gezien} (millis als tekst)? Zonder adres kan dat van een naamgenoot zijn. */
+    /**
+     * Is de chat veranderd sinds {@code gezien} ("millis|adres", zoals hij was toen Rene aan het antwoord begon)? Heeft hij een adres, dan
+     * telt alleen of dat toen hetzelfde was; zonder adres of er iets bij kwam. Het kan anders van een naamgenoot zijn.
+     */
     static boolean nieuwerDan(JSONObject chat, String gezien) {
-        if (!chat.optString("jid").isEmpty()) return false;
+        String[] s = (gezien == null ? "" : gezien).split("\\|", 2);
+        String jid = chat.optString("jid");
+        if (!jid.isEmpty()) return s.length != 2 || !jid.equals(s[1]);
         long g = 0;
-        try { g = Long.parseLong(gezien); } catch (NumberFormatException ignored) { } // onbekend: dan eerst kijken
+        try { g = Long.parseLong(s[0]); } catch (NumberFormatException ignored) { } // onbekend: dan eerst kijken
         return laatste(chat, false) > g;
     }
 

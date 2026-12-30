@@ -104,8 +104,8 @@ public class WaLiveBridge extends BrugDeel {
     /**
      * Versturen, na de tik van Rene. {ok, hoe: "melding"} = aan WhatsApp doorgegeven via de antwoordknop van de melding;
      * {ok, hoe: "open"} = die is er niet: WhatsApp gaat open met de tekst klaar en daar verstuurt Rene zelf. {@code gezien} = de tijd
-     * van het laatste bericht van een ander toen Rene aan deze tekst begon. {ok: false, nieuw} = er kwam intussen iets bij in een chat
-     * zonder adres: dat kan een naamgenoot zijn, dus eerst kijken.
+     * van het laatste bericht van een ander en het adres van de chat ("millis|adres") toen Rene aan deze tekst begon. {ok: false, nieuw} = er kwam intussen iets bij dat van een
+     * naamgenoot kan zijn ({@link WaLive#nieuwerDan}), dus eerst kijken.
      */
     @JavascriptInterface public String waliveAntwoord(String id, String tekst, String gezien) {
         if (!mag()) return "{\"ok\":false}";

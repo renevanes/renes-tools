@@ -458,7 +458,9 @@ public final class WaLiveMeldingTest extends Toestel {
         haak.melding(c, sbn(WaLive.WA, 2, melding(null, null, b(nu, "Van B", "Kees")).build()));
         assertTrue(WaLive.nieuwerDan(enige(), String.valueOf(nu - 5000)));
         assertTrue("onbekend wat er in beeld was", WaLive.nieuwerDan(enige(), "undefined"));
-        assertFalse("met een adres is het zeker dezelfde", WaLive.nieuwerDan(enige().put("jid", KEES), "0"));
+        assertFalse("met een adres is het zeker dezelfde", WaLive.nieuwerDan(new JSONObject(enige().toString()).put("jid", KEES), "0|" + KEES));
+        assertTrue("het adres kwam er onder het typen bij: dat kan van een ander zijn", WaLive.nieuwerDan(new JSONObject(enige().toString()).put("jid", KEES), (nu - 5000) + "|"));
+        assertTrue("ook zonder nieuwer bericht", WaLive.nieuwerDan(new JSONObject(enige().toString()).put("jid", KEES), nu + "|"));
     }
 
     @Test public void nietLezenNeemtDeLosseChatMee() throws Exception {

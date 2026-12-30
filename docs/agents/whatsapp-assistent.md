@@ -12,7 +12,8 @@ Wens van Rene (29-12-2026): alle WhatsApp-berichten (bijna) live lezen, met AI a
 - **Welke chat** (`WaLive.zoek`, `vanBackup`): eerst op adres (met nummer, of zonder: "lid"). Op naam alleen als er maar één chat
   zo heet; bij twee naamgenoten komt er een losse chat bij. `WaChats.recent` geeft ook de namen die in
   de hele backup vaker voorkomen. Voor een antwoord is het strenger (`WaLiveLezer.past`): heeft een van beide een adres, dan telt
-  alleen het adres; kwam er in een chat zonder adres iets bij sinds Rene aan het antwoord begon, dan eerst kijken (`nieuwerDan`).
+  alleen het adres; elk antwoord onthoudt bij welke stand en welk adres het begon (bij een concept: wat het model
+  las). Kreeg de chat intussen een ander adres, of zonder adres een nieuw bericht, dan eerst kijken (`wlcPin`, `nieuwerDan`).
   Geeft WhatsApp nooit adressen in meldingen, dan opent een antwoord dus steeds WhatsApp.
 - **Grenzen van meldingen**: gedempte, gearchiveerde en op dat moment geopende chats en wat Rene op een ander apparaat typt
   komen (vermoedelijk) niet live binnen. Aanvullen (`WaLive.uitBackup`, haak `chatsLeesbaar`) gebeurt zodra WhatsApp backup de

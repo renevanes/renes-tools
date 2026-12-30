@@ -83,14 +83,31 @@ const { chromium } = require('playwright');
     await pg.evaluate(() => { Android._wl.direct = true; wlcRender(false); }); await pg.click('#wlc-stuur'); await pg.rust();
     ok((await roep('antwoord')).slice(-1)[0].slice(1, 3).join('|') === 'c0000000000000001|mijn tekst' && /Doorgegeven aan WhatsApp/.test(await tekst('#toast')) && await pg.inputValue('#wlc-tekst') === '' && !(await pg.isVisible('#wlc-klaar')), 'verstuurd: precies de tekst uit het vak, en Kees wacht niet meer');
     // een chat zonder adres: kwam er na het begin van je antwoord iets bij, dan eerst kijken (het kan een naamgenoot zijn)
+    await pg.evaluate(() => { window._bewaard = JSON.stringify(Android._wl.chats[0]); });
+    await pg.evaluate(() => { const c = Android._wl.chats[0]; c.jid = ''; c.analyse.jid = ''; wlcRender(false); });
     await pg.fill('#wlc-tekst', 'voor de eerste');
-    await pg.evaluate(() => { const s = Android._wl; s.chats[0].los = true; s.chats[0].berichten.push({ t: Date.now() + 500, van: '', tekst: 'Van wie?', ik: false }); s.stand++; $('#wlc-tekst').blur(); wlKijk(); }); await pg.rust();
+    await pg.evaluate(() => { const s = Android._wl; s.chats[0].berichten.push({ t: Date.now() + 500, van: '', tekst: 'Van wie?', ik: false }); s.stand++; $('#wlc-tekst').blur(); wlKijk(); }); await pg.rust();
     const voor = await pg.evaluate(() => Android._wl.chats[0].berichten.length);
     await pg.evaluate(() => wlcStuur()); await pg.rust();
     ok(await pg.evaluate(n => Android._wl.chats[0].berichten.length === n, voor) && /kwam net iets bij/.test(await tekst('#toast')) && await pg.isVisible('#wlc-ber') && await pg.inputValue('#wlc-tekst') === 'voor de eerste', 'er kwam iets bij: niet verstuurd, de berichten staan in beeld');
     await pg.click('#wlc-tab-over'); await pg.click('#wlc-stuur'); await pg.rust();
     ok(/Doorgegeven/.test(await tekst('#toast')), 'gezien en nog eens getikt: dan wel');
-    await pg.evaluate(() => { const c = Android._wl.chats[0]; c.los = false; c.berichten.splice(-2); wlcRender(false); });
+    // ook een tekst van het model, en een concept dat ouder is dan het laatste bericht
+    const komt = () => pg.evaluate(() => { const c = Android._wl.chats[0]; c.berichten.push({ t: Math.max(Date.now(), ...c.berichten.map(b => b.t)) + 500, van: '', tekst: 'Nog een', ik: false }); Android._wl.stand++; wlKijk(); });
+    ok(await pg.inputValue('#wlc-tekst') === '', 'het vak is leeg');
+    await pg.click('#wlc-schrijf'); await pg.waitForFunction(() => !wl.schrijft); await komt(); await pg.click('#wlc-stuur'); await pg.rust();
+    ok(/kwam net iets bij/.test(await tekst('#toast')) && await pg.inputValue('#wlc-tekst') === 'Prima, tot dan!', 'Laat uitwerken vanuit een leeg vak: ook eerst kijken');
+    await pg.evaluate(() => { const c = Android._wl.chats[0]; delete wl.tekst[c.id]; delete wl.gezien[c.id]; c.klaarTot = 0; c.analyse.wacht = true; c.analyse.concept = 'Oud concept'; c.analyse.tot = Math.max(...c.berichten.map(b => b.t)); });
+    await komt(); await pg.evaluate(() => { show('walive'); wlOpen('c0000000000000001'); }); await pg.rust();
+    const nu = await pg.inputValue('#wlc-tekst'); await pg.click('#wlc-stuur'); await pg.rust();
+    ok(nu === 'Oud concept' && await pg.inputValue('#wlc-tekst') === nu && await pg.isVisible('#wlc-ber'), 'een concept van voor het laatste bericht: ook eerst kijken');
+    await pg.click('#wlc-tab-over'); await pg.click('#wlc-stuur'); await pg.rust();
+    // het concept was voor iemand zonder adres; daarna kreeg de chat het adres van een ander
+    await pg.evaluate(() => { const c = Android._wl.chats[0]; delete wl.tekst[c.id]; delete wl.klaar[c.id]; delete wl.gezien[c.id]; c.analyse.concept = 'Voor de eerste'; c.analyse.wacht = true; c.klaarTot = 0;
+      c.berichten = c.berichten.filter(b => !b.ik); c.analyse.tot = Math.max(...c.berichten.map(b => b.t)); c.analyse.jid = ''; c.jid = '31600000002@s.whatsapp.net'; show('walive'); wlOpen(c.id); }); await pg.rust();
+    await pg.click('#wlc-stuur'); await pg.rust();
+    ok(await pg.inputValue('#wlc-tekst') === 'Voor de eerste' && await pg.isVisible('#wlc-ber'), 'de chat kreeg een ander adres dan het model las: eerst kijken');
+    await pg.evaluate(() => { Android._wl.chats[0] = JSON.parse(window._bewaard); wl.tekst = {}; wl.klaar = {}; wl.gezien = {}; wlLaad(); wlcRender(true); }); await pg.rust();
     const aantal = (await roep('antwoord')).length; await pg.click('#wlc-stuur'); await pg.rust();
     ok((await roep('antwoord')).length === aantal && /Schrijf eerst/.test(await tekst('#toast')), 'een leeg antwoord gaat nergens heen');
     // afspraken en taken
