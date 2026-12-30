@@ -125,13 +125,14 @@ function sniAgenda(){
 function snDoel(it){
   const o = it && it.open || '';
   // alleen de bestemmingen die Signalen zelf zet: opgeslagen gegevens mogen niets anders kunnen openen of starten
-  if (!['agenda', 'nieuws', 'facturen', 'backup', 'wc', 'veilig', 'pakketten', 'contacts'].includes(o) && !/^note:[A-Za-z0-9_-]{1,40}$/.test(o) && !/^contact:[A-Za-z0-9._%+=\/@:-]{1,1000}$/.test(o)) return '';
-  const tool = o.startsWith('note:') ? 'notes' : o.startsWith('contact:') ? 'contacts' : o;
+  if (!['agenda', 'nieuws', 'facturen', 'backup', 'wc', 'veilig', 'pakketten', 'contacts'].includes(o) && !/^walive:c[0-9a-f]{16}$/.test(o) && !/^note:[A-Za-z0-9_-]{1,40}$/.test(o) && !/^contact:[A-Za-z0-9._%+=\/@:-]{1,1000}$/.test(o)) return '';
+  const tool = o.startsWith('note:') ? 'notes' : o.startsWith('walive:') ? 'walive' : o.startsWith('contact:') ? 'contacts' : o;
   if (typeof soloOk === 'function' && !soloOk(tool)) return ''; // als losse app kan Signalen niet naar een andere tool
   return TOOLS[tool] && document.getElementById('s-' + tool) ? t(TOOLS[tool][0]) : '';
 }
 function snNaarTool(o){ // eigen hulpfunctie: als losse app gaat dit niet naar een andere tool
   if (/^contact:/.test(o)) { const k = o.slice(8); openTool('contacts'); tsDaarna('contacts', () => ctOpen(k, '')); return; }
+  if (/^walive:/.test(o)) { const k = o.slice(7); openTool('walive'); tsDaarna('walive', () => wlOpen(k)); return; }
   openTool(o);
 }
 function sniWeb(){
@@ -221,10 +222,11 @@ const SN_SOORTEN = {
   github: [() => t('Publiceren en tests'), () => t('Als op GitHub een run op main mislukt, zoals Publiceren of de telefoontest. Tools vraagt de stand op bij GitHub; er gaat niets van jou naartoe. Wat er nu al mislukt is, komt zonder melding in Signalen.')],
   beveiliging: [() => t('Beveiligingscheck'), () => t('Tools scant je telefoon op de achtergrond en meldt wat er nieuw gevonden is: een app die kan meekijken, bekende stalkerware of een onveilige instelling. Alles gebeurt op je telefoon. Wat er nu al gevonden is, komt zonder melding in Signalen.')],
   verjaardagen: [() => t('Verjaardagen'), () => t('Wie er jarig is, uit je contacten: op de dag zelf vanaf 7 uur een bericht, en als je wilt een paar dagen van tevoren. Alles blijft op je telefoon.')],
-  pakketten: [() => t('Pakketten'), () => t('Belangrijke momenten van de pakketten die je volgt: de bezorgtijd is bekend, de bezorger is onderweg, het pakket is bezorgd of ligt bij een afhaalpunt, of er is een probleem. Pakketten kijkt zelf bij de vervoerder.')] };
-const SN_ELKE = { agenda: 1, verjaardagen: 1, nieuws: 3, facturen: 6, notities: 24, taken: 6, github: 1, beveiliging: 6, pakketten: 1 };
+  pakketten: [() => t('Pakketten'), () => t('Belangrijke momenten van de pakketten die je volgt: de bezorgtijd is bekend, de bezorger is onderweg, het pakket is bezorgd of ligt bij een afhaalpunt, of er is een probleem. Pakketten kijkt zelf bij de vervoerder.')],
+  whatsapp: [() => t('WhatsApp-assistent'), () => t('Wie er in WhatsApp op je antwoord wacht, en de afspraken en taken die het taalmodel in je gesprekken vond. Werkt als de WhatsApp-assistent aan staat. Alles blijft op je telefoon.')] };
+const SN_ELKE = { agenda: 1, verjaardagen: 1, nieuws: 3, facturen: 6, notities: 24, taken: 6, github: 1, beveiliging: 6, pakketten: 1, whatsapp: 1 };
 /* Een soort die deze app (nog) niet kent: niet aanbieden (de interface kan nieuwer zijn dan de app) */
-function snSoortKan(s){ if (s === 'verjaardagen') return ((sn.staat && sn.staat.soorten) || []).includes('verjaardagen'); if (s === 'pakketten') return !isPlay(); return s === 'beveiliging' ? !isPlay() : s !== 'github' || (!isPlay()); }
+function snSoortKan(s){ if (s === 'verjaardagen') return ((sn.staat && sn.staat.soorten) || []).includes('verjaardagen'); if (s === 'whatsapp') return !isPlay() && ((sn.staat && sn.staat.soorten) || []).includes('whatsapp'); if (s === 'pakketten') return !isPlay(); return s === 'beveiliging' ? !isPlay() : s !== 'github' || (!isPlay()); }
 function snBronNieuw(soort){
   const s = SN_SOORTEN[soort] ? soort : 'web';
   sn.bron = { id: '', soort: s, naam: s === 'web' ? '' : SN_SOORTEN[s][0](), url: '', woorden: [], alleen: '', elke: SN_ELKE[s] || 6, wifi: s === 'web' || s === 'nieuws' || s === 'github', melden: 'direct', belangrijk: false, aan: true, vooraf: 24, dagen: 7, dagenVooraf: 1 };
@@ -251,7 +253,7 @@ function snbRender(){
   $('#snb-h1').textContent = !nieuw ? t('Bron') : web ? t('Website toevoegen') : t('Bron toevoegen');
   const uitleg = $('#snb-uitleg'); uitleg.hidden = web; uitleg.textContent = web ? '' : SN_SOORTEN[soort][1]();
   $('#snb-r-url').hidden = !web; $('#snb-r-alleen').hidden = !web; $('#snb-r-woorden').hidden = !web && soort !== 'nieuws'; $('#snb-r-wifi').hidden = !web && soort !== 'nieuws' && soort !== 'github';
-  $('#snb-r-vooraf').hidden = soort !== 'agenda'; $('#snb-r-dagen').hidden = soort !== 'notities'; $('#snb-r-jvooraf').hidden = soort !== 'verjaardagen'; $('#snb-r-elke').hidden = soort === 'agenda' || soort === 'pakketten' || soort === 'verjaardagen';
+  $('#snb-r-vooraf').hidden = soort !== 'agenda'; $('#snb-r-dagen').hidden = soort !== 'notities'; $('#snb-r-jvooraf').hidden = soort !== 'verjaardagen'; $('#snb-r-elke').hidden = soort === 'agenda' || soort === 'pakketten' || soort === 'verjaardagen' || soort === 'whatsapp';
   $('#snb-woordenhint').textContent = web ? t('Met komma\'s ertussen. Eén woord dat in de titel of het adres van een nieuw bericht staat is genoeg. Leeg: elk nieuw bericht telt.') : t('Met komma\'s ertussen. Eén woord dat in de titel of het begin van een artikel staat is genoeg.');
   $('#snb-woorden').placeholder = web ? t('vrijlating, open dag') : t('Rotterdam, energie');
   $('#snb-menu').hidden = nieuw;

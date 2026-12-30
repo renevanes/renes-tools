@@ -1,0 +1,21 @@
+/* WhatsApp-assistent (93-whatsapp-assistent.js): de lijst, één chat en de instellingen. Alleen kleurrollen, geen vaste kleuren. */
+#s-walive [hidden], #s-wachat [hidden], #s-waliveset [hidden]{display:none!important}
+.wl-stap{margin:0 0 6px;font-weight:650;line-height:1.4}
+.wl-item{display:block;width:100%;text-align:left;min-height:56px;padding:10px 12px;border:0;border-left:4px solid var(--line);background:var(--hi);color:var(--ink);border-radius:8px;margin:0 0 6px}
+.wl-item.wl-open{border-left-color:var(--primary)}
+.wl-item b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.wl-item small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-weight:500;margin-top:2px;overflow-wrap:anywhere}
+.wl-sam{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.wl-vraag{margin:8px 0 0;font-weight:650;overflow-wrap:anywhere}
+.wl-tekst{width:100%;box-sizing:border-box;min-height:84px;resize:vertical;font:inherit}
+.wl-punt{padding:8px 0;border-bottom:1px solid var(--line)}
+.wl-punt:last-child{border-bottom:0}
+.wl-punt b{display:block;font-weight:600;overflow-wrap:anywhere}
+.wl-punt small{display:block;color:var(--muted);margin:2px 0 6px}
+.wl-knoppen{display:flex;gap:8px;flex-wrap:wrap}
+#wl-stand{margin-bottom:10px}
+#s-wachat .card>.wl-knoppen{margin:10px 0}
+.wl-ber{padding:8px 12px;margin:0 0 6px;border-radius:8px;background:var(--hi);color:var(--ink)}
+.wl-ber.wl-r{background:var(--tonal);margin-left:28px}
+.wl-ber small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.wl-ber p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;max-height:11.2em;overflow:auto}

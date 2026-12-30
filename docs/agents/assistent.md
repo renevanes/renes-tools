@@ -91,3 +91,6 @@ eigen gegevens; foutteksten van de motor gaan niet mee (vaste codes). Een andere
 niet lang: `LocalAi.embedVoorAnder` (`tryLock`, anders `BEZIG`). De vragende app controleert pakket en certificaat van
 Tools (`Embedden.vraag`, de vingerafdruk uit `publish.sh`). Niet in de Play-versie (`play/basis.json`). Nieuwe app
 toelaten = een regel in `APPS` (de vingerafdruk staat in elke APK: `keytool -printcert -jarfile`). Tests: `EmbeddenTest`.
+- **Werk op de achtergrond wijkt voor Rene**: er draait één model tegelijk (`LocalAi.GATE`). Een taak die niemand ziet (de
+  WhatsApp-assistent) gebruikt `LocalAi.achtergrondJob`: stelt Rene intussen zelf een vraag, dan stopt die taak en gaat later verder.
+  Slim zoeken heeft geen beurt nodig, maar stopt hem ook (`wijk`). Alleen voor de achtergrond geladen gaat het model na een minuut uit het geheugen.

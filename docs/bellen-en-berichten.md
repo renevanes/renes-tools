@@ -41,6 +41,11 @@
 - Exporteert per chat een HTML-bestand naar `WhatsApp backup/Leesbare chats/`, met foto's uit de Media-map. In de app worden foto's getoond via een afgeschermde `https://app.renes-tools.local/wa-media/`-route (`MediaActivity`/`MediaClient`).
 - De sleutel staat alleen in de app, op de telefoon. Na een gewone of automatische backup worden de chats desgewenst vanzelf opnieuw leesbaar gemaakt.
 
+## WhatsApp-assistent
+- Leest nieuwe WhatsApp-berichten uit de meldingen, vult 's nachts aan uit *Leesbare chats* en laat het taalmodel op de telefoon per chat samenvatten: wie wacht op antwoord, welke afspraken en taken erin staan (`WaLive*.java`).
+- Klaargezette antwoorden gaan pas weg na een tik op *Versturen*: via de antwoordknop van de melding, of anders opent WhatsApp met de tekst erin.
+- Heeft meldingentoegang en een taalmodel nodig. Gedempte, gearchiveerde of geopende chats komen meestal pas met de nachtelijke backup binnen.
+
 ## SMS-backup
 - Leest de eigen sms-berichten via `content://sms` (READ_SMS), toont gesprekken in de app met zoeken, en exporteert naar de gekozen backup-map onder `SMS backup/` (`Sms.java`).
 - Twee uitvoerbestanden: een herstelbaar XML in het formaat van "SMS Backup & Restore", en per gesprek een leesbare HTML-pagina + index. Export draait op een achtergrondthread met voortgang in de voorkeuren; de interface pollt `smsStatus()`.

@@ -49,6 +49,7 @@
         <exclude domain="sharedpref" path="telefoonstand.xml" />
         <exclude domain="file" path="betalen/" />
         <exclude domain="file" path="pakketten/" />
+        <exclude domain="file" path="walive/" />
         <exclude domain="file" path="mcp/" />
         <exclude domain="sharedpref" path="mcp_geheim.xml" />
         <exclude domain="sharedpref" path="keepass_sleutel.xml" />
@@ -126,6 +127,7 @@
         <exclude domain="sharedpref" path="telefoonstand.xml" />
         <exclude domain="file" path="betalen/" />
         <exclude domain="file" path="pakketten/" />
+        <exclude domain="file" path="walive/" />
         <exclude domain="file" path="mcp/" />
         <exclude domain="sharedpref" path="mcp_geheim.xml" />
         <exclude domain="sharedpref" path="keepass_sleutel.xml" />

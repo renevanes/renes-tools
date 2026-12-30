@@ -18,11 +18,12 @@ public final class HistoryListener extends NotificationListenerService {
      * Oudere meldingen kan geen enkele app ophalen: Android geeft die niet vrij.
      */
     void importActive() {
-        if (!NotificationHistory.enabled(this)) return;
         try {
             StatusBarNotification[] all = getActiveNotifications();
             if (all != null) for (StatusBarNotification sbn : all) {
-                try { worker.execute(() -> save(sbn)); } catch (java.util.concurrent.RejectedExecutionException e) { break; }
+                boolean bewaren = NotificationHistory.enabled(this);
+                if (!bewaren && !gewild(sbn)) continue;
+                try { worker.execute(() -> { haken(sbn); if (bewaren) save(sbn); }); } catch (java.util.concurrent.RejectedExecutionException e) { break; }
             }
         } catch (Exception ignored) { }
     }
@@ -47,12 +48,28 @@ public final class HistoryListener extends NotificationListenerService {
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         dots();
-        if (sbn == null || !NotificationHistory.enabled(this) || !Modules.aan(this, "meldingen")) return; // de toepassing staat uit (Instellingen → Toepassingen)
-        try { worker.execute(() -> save(sbn)); }
+        if (sbn == null) return;
+        boolean bewaren = NotificationHistory.enabled(this) && Modules.aan(this, "meldingen"); // de toepassing staat uit (Instellingen → Toepassingen)
+        if (!bewaren && !gewild(sbn)) return;
+        // samen één plek in de rij: anders is die bij een drukte twee keer zo snel vol en mist de geschiedenis meldingen
+        try { worker.execute(() -> { haken(sbn); if (bewaren) save(sbn); }); }
         catch (java.util.concurrent.RejectedExecutionException ex) {
-            NotificationHistory.prefs(this).edit().putString("error", "Er kwamen te veel meldingen tegelijk binnen; enkele zijn niet bewaard.").apply();
+            if (bewaren) NotificationHistory.prefs(this).edit().putString("error", "Er kwamen te veel meldingen tegelijk binnen; enkele zijn niet bewaard.").apply();
         }
     }
+
+    private static boolean gewild(StatusBarNotification sbn) {
+        for (ModuleHaak h : ModuleHaak.alle()) if (h.wilMelding(sbn.getPackageName())) return true;
+        return false;
+    }
+
+    /** Toepassingen die iets met meldingen doen (de WhatsApp-assistent); los van het bewaren van de geschiedenis. */
+    private void haken(StatusBarNotification sbn) {
+        for (ModuleHaak h : ModuleHaak.alle()) {
+            if (h.wilMelding(sbn.getPackageName())) try { h.melding(this, sbn); } catch (Throwable t) { App.log(this, "MELDING", h.id + ": " + t.getClass().getSimpleName()); }
+        }
+    }
+
     private void save(StatusBarNotification sbn) {
         Notification n = sbn.getNotification();
         if (n == null || sbn.getPackageName().equals(getPackageName()) ||

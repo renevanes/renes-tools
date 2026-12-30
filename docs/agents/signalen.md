@@ -3,7 +3,7 @@
 
 Signalen (schermen `s-signalen`, `s-snitem`, `s-snset`, `s-snbron`; `web/src/script/79-signalen.js`, `Signalen*.java`) loopt
 bronnen na op iets nieuws en zet dat in één inbox. Soorten (`Signalen.SOORTEN`): een webpagina met trefwoorden (`web`,
-sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`, `pakketten`, `verjaardagen`; van elk hooguit één).
+sjabloon: A Seal) en bronnen uit Tools zelf (`agenda`, `nieuws`, `facturen`, `notities`, `taken`, `github`, `beveiliging`, `pakketten`, `verjaardagen`, `whatsapp`; van elk hooguit één).
 Wens van Rene: een centrale plek voor gebeurtenissen; taken uit de mail volgen nog (issue "Signalen: vervolg").
 - **Ophalen alleen in Java**, via `WebHaal.haal` (basis) (alleen https naar openbare sites, begrensd in tijd en grootte, ook bij
   doorverwijzingen); geen dienst ertussen. `SignalenScan` haalt de pagina van de bron, `Signalen.links` haalt er de links

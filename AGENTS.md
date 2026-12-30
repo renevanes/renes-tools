@@ -56,6 +56,7 @@ je werk hoort vóór je iets verandert**; daar staan keuzes van Rene, grenzen en
 | [toiletten](docs/agents/toiletten.md) | Toiletten en douches |
 | [agenda](docs/agents/agenda.md) | Agenda en synchroniseren met Google |
 | [assistent](docs/agents/assistent.md) | Opdracht geven, MCP-koppelingen, zoekmodel voor andere apps |
+| [whatsapp-assistent](docs/agents/whatsapp-assistent.md) | WhatsApp-berichten live lezen, analyseren en beantwoorden |
 | [signalen](docs/agents/signalen.md) | Signalen |
 | [beveiligingscheck](docs/agents/beveiligingscheck.md) | Beveiligingscheck en Servercontrole |
 | [nieuws](docs/agents/nieuws.md) | Nieuws en OPML |

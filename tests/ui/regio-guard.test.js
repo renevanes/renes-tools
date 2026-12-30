@@ -66,6 +66,8 @@ const JAVA_OK = [
   ['LocalAi.java', 'new java.text.SimpleDateFormat("EEEE d MMMM yyyy", en ? Locale.UK : new Locale("nl", "NL"))', 'datum in de vaste tekst voor het taalmodel (Engels als de app Engels is)'],
   ['SmartSearch.java', 'new java.text.SimpleDateFormat("d MMM yyyy HH:mm", new java.util.Locale("nl", "NL"))', 'datums in de zoekindex voor het taalmodel'],
   ['SmartSearch.java', 'new java.text.SimpleDateFormat("EEEE d MMMM", new java.util.Locale("nl", "NL"))', 'nachten in de zoekindex voor het taalmodel'],
+  ['WaLiveAi.java', 'new java.text.SimpleDateFormat("EEE d MMM HH:mm", new Locale("nl", "NL"))', 'tijd bij een bericht in de vaste tekst voor het taalmodel'],
+  ['WaLiveAi.java', 'new java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", new Locale("nl", "NL"))', 'vandaag in de vaste tekst voor het taalmodel'],
   ['AiData.java', "m.group(1).replace('.', ',')", 'plek in tekst voor het taalmodel'],
   ['AiData.java', 'String.format(Locale.ROOT, "%.1f", v).replace(\'.\', \',\')', 'getal in tekst voor het taalmodel'],
   ['CheckinStore.java', 'String.format(Locale.ROOT, "%.1f", avg).replace(\'.\', \',\')', 'gemiddelde in tekst voor het taalmodel en de zoekindex'],

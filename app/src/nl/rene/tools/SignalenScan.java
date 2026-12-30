@@ -216,6 +216,11 @@ final class SignalenScan {
                 .setContentIntent(PendingIntent.getActivity(c, nr, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
     }
 
+    /** De melding van een item uit het meldingenpaneel halen (afgehandeld of gewist). */
+    static void meldingWeg(Context c, String id) {
+        try { ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(nr(id)); } catch (Throwable ignored) { }
+    }
+
     /** Eigen reeks nummers voor meldingen: 5100–5179 berichten, 5180–5189 een bron die niet werkt, 5199 het dagoverzicht. */
     static int nr(String id) { return 5100 + (id.hashCode() & 0x7fffffff) % 80; }
 

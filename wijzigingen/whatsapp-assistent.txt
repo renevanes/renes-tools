@@ -1,0 +1,2 @@
+Nieuw: WhatsApp-assistent. Leest nieuwe WhatsApp-berichten uit de meldingen en vult 's nachts aan uit je backup; het taalmodel op je telefoon vat elke chat samen en laat zien wie op antwoord wacht en welke afspraken en taken erin staan
+WhatsApp-assistent: er staat een antwoord klaar dat je kunt aanpassen of laten uitwerken; het gaat pas weg als je op Versturen tikt

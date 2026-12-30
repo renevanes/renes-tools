@@ -201,7 +201,7 @@ const path = require('path');
     await page.click('#sns-tools');
     await page.rust();
     const soorten = await page.evaluate(() => [...document.querySelectorAll('#sheet-acts button')].map(b => b.textContent));
-    ok(soorten.join('|') === 'Agenda|Nieuws|Facturen|Notities|Taken van Tools|Publiceren en tests|Beveiligingscheck|Verjaardagen|Pakketten' && (await page.textContent('#sheet-sub')).includes('leest deze gegevens alleen'), 'keuze uit negen bronnen, met de uitleg dat Signalen alleen leest (' + soorten.join('|') + ')');
+    ok(soorten.join('|') === 'Agenda|Nieuws|Facturen|Notities|Taken van Tools|Publiceren en tests|Beveiligingscheck|Verjaardagen|Pakketten|WhatsApp-assistent' && (await page.textContent('#sheet-sub')).includes('leest deze gegevens alleen'), 'keuze uit tien bronnen, met de uitleg dat Signalen alleen leest (' + soorten.join('|') + ')');
     await page.click('#sheet-acts button:has-text("Agenda")');
     await page.rust();
     ok(await page.evaluate(() => current === 'snbron' && $('#snb-naam').value === 'Agenda' && $('#snb-elke').value === '1' && $('#snb-vooraf').value === '24') && (await page.textContent('#snb-uitleg')).includes('Afspraken die eraan komen'), 'Agenda: naam, elk uur, een dag van tevoren en de uitleg');

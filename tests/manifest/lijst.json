@@ -417,6 +417,7 @@
         ".AgendaSyncJob",
         ".BitwardenSyncJob",
         ".PakkettenJob",
+        ".WaLiveJob",
         ".WaBackupJob",
         ".Care",
         ".AllBackupJob",

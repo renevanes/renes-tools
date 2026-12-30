@@ -60,7 +60,7 @@ final class Signalen {
     static boolean hm(String s) { return s != null && s.matches("([01]\\d|2[0-3]):[0-5]\\d"); }
 
     /** Soorten bronnen: een webpagina, of iets uit Tools zelf. Van elke soort uit Tools is er hooguit één. */
-    static final String[] SOORTEN = {"web", "agenda", "nieuws", "facturen", "notities", "taken", "github", "beveiliging", "pakketten", "verjaardagen"};
+    static final String[] SOORTEN = {"web", "agenda", "nieuws", "facturen", "notities", "taken", "github", "beveiliging", "pakketten", "verjaardagen", "whatsapp"};
     /** Verjaardagen: zoveel dagen van tevoren een bericht (0 = alleen op de dag zelf). */
     static final int[] JARIG_VOORAF = {0, 1, 3, 7};
     static final int[] VOORAF = {1, 3, 12, 24, 48}, DAGEN = {3, 7, 14, 30};
@@ -73,8 +73,8 @@ final class Signalen {
     /** Heeft deze soort geen internet nodig (de gegevens staan al op de telefoon)? */
     static boolean lokaal(String soort) { return !"web".equals(soort) && !"nieuws".equals(soort) && !"github".equals(soort); }
 
-    /** Bij deze soorten is wat er de eerste keer al staat oud nieuws (geen melding); een afspraak of een mislukte taak is dat niet. */
-    static boolean eersteStil(String soort) { return !"agenda".equals(soort) && !"taken".equals(soort) && !"verjaardagen".equals(soort); }
+    /** Bij deze soorten is wat er de eerste keer al staat oud nieuws (geen melding); een afspraak, een mislukte taak of iemand die op antwoord wacht is dat niet. */
+    static boolean eersteStil(String soort) { return !"agenda".equals(soort) && !"taken".equals(soort) && !"verjaardagen".equals(soort) && !"whatsapp".equals(soort); }
 
     /** De tool waar een bericht van deze soort uit komt (voor het slot van die tool en "Open in …"); leeg bij een website. */
     static String tool(String soort) {
@@ -86,6 +86,7 @@ final class Signalen {
             case "beveiliging": return "veilig";
             case "pakketten": return "pakketten";
             case "verjaardagen": return "contacts";
+            case "whatsapp": return "walive";
             default: return "";
         }
     }
@@ -101,6 +102,7 @@ final class Signalen {
             case "beveiliging": return Taal.T("Beveiligingscheck");
             case "pakketten": return Taal.T("Pakketten");
             case "verjaardagen": return Taal.T("Verjaardagen");
+            case "whatsapp": return Taal.T("WhatsApp-assistent");
             default: return "";
         }
     }
@@ -138,7 +140,7 @@ final class Signalen {
         if (!alleen.isEmpty() && (!NetAdres.httpsOpenbaar(alleen) || !host(alleen).equals(host(url))))
             throw new Fout(Taal.T("\"Alleen links die beginnen met\" moet een https-adres op dezelfde site zijn."));
         b.put("alleen", alleen);
-        int standaard = "agenda".equals(soort) || "verjaardagen".equals(soort) || "github".equals(soort) || "pakketten".equals(soort) ? 1 : "nieuws".equals(soort) ? 3 : "notities".equals(soort) ? 24 : 6;
+        int standaard = "agenda".equals(soort) || "verjaardagen".equals(soort) || "github".equals(soort) || "pakketten".equals(soort) || "whatsapp".equals(soort) ? 1 : "nieuws".equals(soort) ? 3 : "notities".equals(soort) ? 24 : 6;
         // Agenda kijkt altijd elk uur: anders valt een afspraak tussen twee rondes door
         b.put("elke", "agenda".equals(soort) || "verjaardagen".equals(soort) ? 1 : uit(ELKE, in.optInt("elke", standaard), standaard));
         b.put("wifi", !lokaal(soort) && in.optBoolean("wifi", true));
@@ -745,6 +747,15 @@ final class Signalen {
         for (JSONObject it : nieuw) if (al.add(it.optString("id"))) { uit.put(it); n++; }
         for (int i = 0; i < oud.length(); i++) uit.put(oud.opt(i));
         return bewaarItems(c, uit) ? n : 0;
+    }
+
+    /** Items echt weghalen (niet alleen op klaar): wat een toepassing hier neerzette en daar gewist is. Geeft hoeveel. */
+    static synchronized int wisItems(Context c, java.util.function.Predicate<JSONObject> weg) {
+        JSONArray a = items(c), uit = new JSONArray();
+        if (a == null) return 0;
+        for (int i = 0; i < a.length(); i++) { JSONObject it = a.optJSONObject(i); if (it == null) continue; if (weg.test(it)) SignalenScan.meldingWeg(c, it.optString("id")); else uit.put(it); }
+        int n = a.length() - uit.length();
+        return n > 0 && bewaarItems(c, uit) ? n : 0;
     }
 
     /** Eén item bijwerken: gelezen, klaar, open (terug naar nieuw), later (millis) of wis. */

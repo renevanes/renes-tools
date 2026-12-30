@@ -1083,7 +1083,7 @@ if (!window.Android) window.Android = (function(){
     signalenStaat(){ const st = this._snInit(), nu = Date.now();
       return JSON.stringify({ bronnen: st.bronnen.map(b => Object.assign({}, b, b.aan !== false ? { volgende: Math.max(nu, (b.lastOk || 0) + b.elke * 3600000) } : {})), inst: st.inst, items: st.items, onleesbaar: false, bezig: st.bezig, perm: st.perm, gedempt: st.gedempt,
         sjablonen: [{ sjabloon: 'aseal', naam: 'A Seal: vrijlatingen', url: 'https://www.aseal.nl/nieuws', woorden: ['vrijlating', 'vrijgelaten'], alleen: 'https://www.aseal.nl/nieuws/' }], elke: [1, 3, 6, 12, 24, 168],
-        soorten: ['web', 'agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging', 'pakketten', 'verjaardagen'] }); },
+        soorten: ['web', 'agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging', 'pakketten', 'verjaardagen', 'whatsapp'] }); },
     signalenKort(){ const nu = Date.now(), open = this._snInit().items.filter(x => x.status !== 'klaar' && !(x.later > nu));
       return JSON.stringify({ nieuw: open.filter(x => (x.status || 'nieuw') === 'nieuw').length, open: open.length }); },
     signalenBron(j){ const st = this._snInit(), b = JSON.parse(j || '{}'), soort = ['agenda', 'nieuws', 'facturen', 'notities', 'taken', 'github', 'beveiliging', 'verjaardagen'].includes(b.soort) ? b.soort : 'web', web = soort === 'web';
@@ -1391,6 +1391,46 @@ if (!window.Android) window.Android = (function(){
         if (this._bs.prul) { if (weg.length >= 40) bak({ plek: weg[0].plek, naam: '', pad: '', s, samen: weg.length, x: weg }); else weg.forEach(bak); }
         onBestandenRuimteWeg({ ok: true, prullenbak: this._bs.prul, n, s, mis: 0, anders, fout: '', stand: this._bsrStand() }); }, this._bs.traag); return ''; },
     _bsr:{ tools: [{ k: 'modellen', s: 3.2e9 }, { k: 'podcasts', s: 8.4e8 }, { k: 'cache', s: 9e7 }, { k: 'kluis', s: 5e7 }, { k: 'backup', s: 2.1e9 }] },
+    // ----- WhatsApp-assistent (93-whatsapp-assistent.js): verzonnen gesprekken -----
+    _wl:{calls:[],traag:30,toegang:true,model:true,direct:true,stand:1,fout:'',signalen:true,backup:true,leesbaar:true,concept:'Prima, tot dan!',schrijf:0},
+    _wlInit(){
+      if (this._wl.chats) return this._wl;
+      const nu = Date.now(), u = 3600000, b = (t, van, tekst, ik) => ({ t: nu - t * u, van: ik ? '' : van, tekst, ik: !!ik });
+      this._wl.inst = { aan: true, groepen: true, bundel: 5, laden: false, bewaar: 7 };
+      this._wl.aangevuldAt = nu - 9 * u;
+      this._wl.chats = [
+        { id: 'c0000000000000001', naam: 'Kees Jansen', groep: false, volgt: true, berichten: [b(5, '', 'Zullen we morgen lunchen?'), b(4, '', 'Leuk, waar?', true), b(1, '', 'Bij de haven om 12:30. Neem jij de tekeningen mee?')], klaarTot: 0,
+          analyse: { tot: nu - u, op: nu - u / 2, samenvatting: 'Kees wil morgen lunchen bij de haven.', wacht: true, vraag: 'Of je de tekeningen meeneemt', concept: 'Ja, die neem ik mee. Tot morgen!' },
+          punten: [{ id: 'p0000000000000001', soort: 'afspraak', wat: 'Lunch bij de haven', dag: rgDayAdd(rgToday(), 1), tijd: '12:30', t: nu - u, st: 'open' }, { id: 'p0000000000000002', soort: 'taak', wat: 'Tekeningen meenemen', dag: '', tijd: '', t: nu - u, st: 'open' }] },
+        { id: 'c0000000000000002', naam: '<b>Buurt</b>', groep: true, volgt: true, berichten: [b(3, 'Els', '<img src=x onerror="window.__wlXss=1">Wie heeft er een ladder?')], klaarTot: 0, punten: [] },
+        { id: 'c0000000000000003', naam: 'Sportclub', groep: true, volgt: false, berichten: [], klaarTot: 0, punten: [] }];
+      return this._wl;
+    },
+    _wlWacht(c){ const a = c.analyse || {}, ik = Math.max(0, ...c.berichten.filter(x => x.ik).map(x => x.t)); return !!a.wacht && c.volgt && ik <= a.tot && c.klaarTot < a.tot; },
+    _wlDoen(c){ const l = Math.max(0, ...c.berichten.filter(x => !x.ik).map(x => x.t)); return c.volgt && l > ((c.analyse || {}).tot || 0); },
+    walive(){ const s = this._wlInit(); s.calls.push(['lees']);
+      return JSON.stringify({ ok: true, inst: s.inst, toegang: s.toegang, verbonden: s.toegang, model: s.model, bezig: !!s.loopt, signalen: s.signalen, backup: s.backup, leesbaar: s.leesbaar, aangevuldAt: s.aangevuldAt, stand: s.stand,
+        chats: s.chats.map(c => { const l = c.berichten[c.berichten.length - 1], a = c.analyse || {}; return { id: c.id, naam: c.naam, groep: c.groep, volgt: c.volgt, t: l ? l.t : 0, laatst: l ? l.tekst.slice(0, 160) : '', laatstIk: !!(l && l.ik), wacht: this._wlWacht(c), vraag: a.vraag || '', samenvatting: a.samenvatting || '', teDoen: this._wlDoen(c) && !c.mislukt, mislukt: !!c.mislukt, punten: c.punten.filter(p => p.st === 'open') }; }) }); },
+    waliveStand(){ return String(this._wl.stand); },
+    waliveChat(id){ const s = this._wlInit(), c = s.chats.find(x => x.id === id); return c ? JSON.stringify(Object.assign({}, c, { ok: true, wacht: this._wlWacht(c), teDoen: this._wlDoen(c) && !c.mislukt, mislukt: !!c.mislukt, direct: s.direct })) : '{"ok":false}'; },
+    waliveInstellen(json){ const s = this._wlInit(), o = JSON.parse(json); s.calls.push(['instellen', o]); if (s.fout) return JSON.stringify({ ok: false, fout: s.fout });
+      if ('signalen' in o) { s.signalen = o.signalen; delete o.signalen; } Object.assign(s.inst, o); return '{"ok":true}'; },
+    waliveToegang(){ this._wl.calls.push(['toegang']); },
+    waliveAnalyse(id){ const s = this._wlInit(); if (s.loopt) return false; s.loopt = true; s.calls.push(['analyse', id]);
+      setTimeout(() => { let n = 0; s.chats.forEach(c => { if ((id && c.id !== id) || (!id && !this._wlDoen(c)) || !c.berichten.length) return; n++; c.mislukt = false;
+          const l = c.berichten[c.berichten.length - 1]; c.analyse = { tot: l.t, op: Date.now(), samenvatting: 'Els zoekt een ladder.', wacht: !l.ik, vraag: 'Of je een ladder hebt', concept: 'Ik heb er een.' }; });
+        s.loopt = false; s.stand++; window.onWalive({ ok: true, id, gedaan: n, fouten: 0, over: 0 }); }, s.traag); return true; },
+    waliveVul(){ const s = this._wlInit(); s.calls.push(['vul']); if (!s.leesbaar) return JSON.stringify({ ok: false, fout: t('Er zijn nog geen leesbare chats. Zet dat aan bij WhatsApp.') }); setTimeout(() => { s.aangevuldAt = Date.now(); window.onWalive({ ok: true, aangevuld: 2 }); }, s.traag); return '{"ok":true}'; },
+    waliveAntwoord(id, tekst){ const s = this._wlInit(), c = s.chats.find(x => x.id === id); s.calls.push(['antwoord', id, tekst]); if (s.fout) return JSON.stringify({ ok: false, fout: s.fout });
+      if (!s.direct) return '{"ok":true,"hoe":"open"}'; c.berichten.push({ t: Date.now(), van: '', tekst, ik: true }); return '{"ok":true,"hoe":"melding"}'; },
+    waliveOpen(id){ this._wl.calls.push(['open', id]); return '{"ok":true}'; },
+    waliveConcept(id, aanwijzing){ const s = this._wlInit(); s.calls.push(['concept', id, aanwijzing]); if (!s.model) return t('Download eerst een taalmodel (Instellingen → Taalmodel)');
+      const nr = ++s.schrijf; setTimeout(() => { if (nr === s.schrijf) window.onWaliveToken(id, s.concept); }, s.traag); setTimeout(() => { if (nr === s.schrijf) window.onWaliveKlaar(id, ''); }, s.traag * 2); return ''; },
+    waliveConceptStop(){ this._wl.schrijf++; this._wl.calls.push(['conceptstop']); },
+    waliveKlaar(id){ const c = this._wlInit().chats.find(x => x.id === id); this._wl.calls.push(['klaar', id]); c.klaarTot = (c.analyse || {}).tot || Date.now(); return '{"ok":true}'; },
+    walivePunt(id, punt, klaar){ const c = this._wlInit().chats.find(x => x.id === id), p = c && c.punten.find(x => x.id === punt); this._wl.calls.push(['punt', punt, klaar]); if (!p) return JSON.stringify({ ok: false, fout: t('Dat staat er niet meer.') }); p.st = klaar ? 'klaar' : 'open'; return '{"ok":true}'; },
+    waliveVolg(id, aan){ const c = this._wlInit().chats.find(x => x.id === id); this._wl.calls.push(['volg', id, aan]); c.volgt = aan; if (!aan) { c.berichten = []; c.punten = []; delete c.analyse; } return '{"ok":true}'; },
+    waliveWis(){ const s = this._wlInit(); s.chats = s.chats.filter(c => !c.volgt); this._wl.calls.push(['wis']); return '{"ok":true}'; },
     _pa:{calls:[],traag:30,deel:'',gmail:true,fout:''},
     _paInit(){
       if (this._pa.d) return this._pa.d;

@@ -25,7 +25,7 @@ final class SignalenIntern {
 
     static final long DAG = 86_400_000L;
 
-    private static JSONObject item(JSONObject bron, String sleutel, String titel, String tekst, long nu) throws Exception {
+    static JSONObject item(JSONObject bron, String sleutel, String titel, String tekst, long nu) throws Exception {
         String soort = bron.optString("soort");
         return new JSONObject().put("id", Signalen.itemId(soort + ":" + sleutel)).put("bron", bron.optString("id")).put("bronNaam", bron.optString("naam"))
                 .put("soort", soort).put("tool", Signalen.tool(soort)).put("titel", Tekst.kap(titel, 300)).put("tekst", Tekst.kap(tekst, 1500))
@@ -329,7 +329,11 @@ final class SignalenIntern {
                 if (d == null) throw new Signalen.Fout(Taal.T("De gegevens van Pakketten zijn niet leesbaar."));
                 return pakketten(c, d.optJSONArray("zendingen"), bron, nu, tz);
             }
-            default:
+            default: // een soort die van een andere toepassing is (de WhatsApp-assistent)
+                for (ModuleHaak h : ModuleHaak.alle()) {
+                    List<JSONObject> l = h.signalen(c, bron, nu);
+                    if (l != null) return l;
+                }
                 return new ArrayList<>();
         }
     }

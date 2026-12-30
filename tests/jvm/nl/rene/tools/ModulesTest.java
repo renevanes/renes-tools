@@ -94,7 +94,7 @@ public class ModulesTest {
             check(h.id != null && SOORT.containsKey(h.id) && !"basis".equals(SOORT.get(h.id)) && h.id.equals(moduleVan(k)) && hids.add(h.id), k + ": haak van " + h.id);
         }
         // Wie een haak weghaalt (ook uit het blad), moet hem hier ook weghalen: anders vallen wekkers of taken stil weg
-        String[] moetHaak = {"agenda", "apparaten", "assistent", "automatiseringen", "backup", "bestanden", "beveiliging", "checkin", "contacten", "facturen", "gebruik", "locatie", "meldingen", "notities", "opnemen", "pakketten", "podcasts", "radio", "redial", "routes", "signalen", "skin", "slaappraat", "speler", "spotify", "stem", "toiletten", "vpn", "wachtwoordkluis", "whatsapp"};
+        String[] moetHaak = {"agenda", "apparaten", "assistent", "automatiseringen", "backup", "bestanden", "beveiliging", "checkin", "contacten", "facturen", "gebruik", "locatie", "meldingen", "notities", "opnemen", "pakketten", "podcasts", "radio", "redial", "routes", "signalen", "skin", "slaappraat", "speler", "spotify", "stem", "toiletten", "vpn", "wachtwoordkluis", "walive", "whatsapp"};
         for (String id : moetHaak) check(hids.contains(id), "haak van " + id + " staat in de lijst");
         haken[0] = null;
         check(ModuleHaak.alle()[0] != null, "de lijst van haken is niet van buiten te veranderen");

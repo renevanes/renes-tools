@@ -5,7 +5,7 @@ const HOME_LAYOUT = 2;
 const HOME_OLD_HANDIG = ['ai', 'notes', 'pdf', 'tracks', 'car', 'kluis', 'vpn', 'loc', 'auto', 'sleep', 'checkin', 'apparaten', 'facturen', 'bank', 'masterdata', 'gebruik'];
 const HOME_DEFAULT = { v: HOME_LAYOUT, grouped: true, compact: false, hidden: [], groups: [
   { name: 'Bellen & contacten', tools: ['redial', 'calls', 'contacts', 'recorder', 'transcripts'] },
-  { name: 'Berichten & backup', tools: ['backup', 'wa', 'sms', 'history'] },
+  { name: 'Berichten & backup', tools: ['backup', 'wa', 'walive', 'sms', 'history'] },
   { name: 'Muziek & radio', tools: ['radio', 'podcasts', 'spotify', 'music'] },
   { name: 'Documenten & geld', tools: ['pdf', 'ereader', 'kluis', 'wachtwoordkluis', 'authenticator', 'facturen', 'bank', 'betalen', 'masterdata', 'foto', 'doclezer', 'bestanden'] },
   { name: 'Dag & gezondheid', tools: ['checkin', 'sleep', 'cpap', 'gebruik', 'nieuws', 'agenda', 'signalen'] },

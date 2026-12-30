@@ -130,7 +130,7 @@ public class SignalenBridge extends BrugDeel {
             try { n = arg == null || arg.isEmpty() ? 0 : Long.parseLong(arg); } catch (NumberFormatException ignored) { }
             boolean ok = Signalen.itemActie(ctx, id == null ? "" : id, actie == null ? "" : actie, n);
             if (ok && !"gelezen".equals(actie)) {
-                try { ((android.app.NotificationManager) ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE)).cancel(SignalenScan.nr(id)); } catch (Throwable ignored) { }
+                SignalenScan.meldingWeg(ctx, id);
                 plan();
             }
             return ok;

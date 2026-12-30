@@ -122,6 +122,7 @@ final class ToolData {
         if (r.startsWith("beveiliging/")) return false; // namen van je apps (ook in wat je als in orde markeerde): alleen in de versleutelde backup
         // Betalingen (namen, rekeningnummers, bedragen): alleen in de versleutelde "Alle appgegevens", niet leesbaar.
         if (r.startsWith("betalen/")) return false;
+        if (r.startsWith("walive/")) return false; // WhatsApp-berichten: alleen in de versleutelde backup
         if (r.startsWith("pakketten/")) return false; // postcode, onderwerpen van mails en volgcodes: alleen in de versleutelde backup
         if (r.startsWith("facturen/pdf/") || r.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) return false; // de PDF's staan al in Facturen/
         String low = r.toLowerCase(java.util.Locale.ROOT);
@@ -280,6 +281,7 @@ final class ToolData {
             case "apparaten": return Taal.T("Apparaten");
             case "toiletten": return Taal.T("Toiletten en douches");
             case "signalen": return Taal.T("Signalen");
+            case "walive": return Taal.T("WhatsApp-assistent");
             case "beveiliging": return Taal.T("Beveiligingscheck");
             case "contacts": return Taal.T("Contacten (versies)");
             case "spotify": return Taal.T("Spotify");

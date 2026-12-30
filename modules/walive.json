@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "walive",
+  "naam": "WhatsApp-assistent",
+  "soort": "toepassing",
+  "tools": [
+    "walive"
+  ],
+  "nodig": [
+    "assistent",
+    "meldingen",
+    "signalen",
+    "whatsapp"
+  ],
+  "web": [
+    "walive.css",
+    "schermen/61-whatsapp-assistent.html",
+    "script/93-whatsapp-assistent.js"
+  ],
+  "java": [
+    "WaLive*"
+  ],
+  "haak": "WaLiveHaak",
+  "brug": ["WaLiveBridge"],
+  "play": false
+}

@@ -221,6 +221,11 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service
+            android:name=".WaLiveJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Klembord delen: de QR-code van de pagina met de gewone camera (alleen als Rene Tools die link laat openen) -->
         <activity
             android:name=".KlembordLinkActivity"

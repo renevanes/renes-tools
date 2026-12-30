@@ -27,6 +27,14 @@ public class AiGateTest {
         check(g.owned(own,cancelled::incrementAndGet)&&cancelled.get()==1,"eigen invulvraag mag worden gestopt");
         g.leave(own);
         check(!g.owned(own,cancelled::incrementAndGet)&&cancelled.get()==1,"klaar antwoord stopt geen latere assistent");
+        // Werk op de achtergrond (WhatsApp-assistent) wijkt voor een vraag van Rene
+        long achter = g.enter(), vraag = g.neemOver(achter);
+        check(vraag != 0 && g.van(vraag) && !g.van(achter), "een vraag van Rene neemt de beurt van de achtergrond over");
+        g.leave(achter);
+        check(g.busy() && g.van(vraag), "het gestopte werk op de achtergrond geeft de beurt van de vraag niet vrij");
+        check(g.neemOver(achter) == 0 && g.neemOver(0) == 0 && g.van(vraag), "een beurt die voorbij is valt niet over te nemen");
+        g.leave(vraag);
+        check(g.neemOver(vraag) == 0 && !g.busy(), "klaar: niets over te nemen");
 
         // Veel tikken tegelijk: precies één krijgt de beurt
         final LocalAi.Gate h = new LocalAi.Gate();

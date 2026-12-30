@@ -261,6 +261,52 @@ final class WaChats {
         return a.toString();
     }
 
+    /**
+     * De berichten van na {@code sinds}, per chat van oud naar nieuw, voor de WhatsApp-assistent: {tot, chats: [{jid, lid, naam,
+     * groep, berichten: [{t, ik, van, tekst}]}]}. {@code tot} is het tijdstip van het laatste bericht in de backup. jid is het
+     * nummer waar dat bekend is, lid het adres zonder nummer. {@code namen}: [{jid, groep, naam}] van elke chat in
+     * de hele backup, ook de oude: heten er twee zo, dan zegt een naam niet wie het is. Zonder kanalen, status en chats die in WhatsApp op slot staan.
+     */
+    static synchronized JSONObject recent(Context c, long sinds, int maxChats, int maxBerichten) throws Exception {
+        SQLiteDatabase d = db(c);
+        Set<Long> slot = new HashSet<>();
+        if (columns(d, "chat").contains("chat_lock")) try (Cursor cur = d.rawQuery("SELECT _id FROM chat WHERE chat_lock<>0", null)) { while (cur.moveToNext()) slot.add(cur.getLong(0)); }
+        JSONArray chats = new JSONArray();
+        long tot = 0;
+        String sql = messagesSql(hasJidMap, hasMedia, mediaCols.contains("media_name"), "m.chat_row_id=? AND m.timestamp>=?", "m.timestamp DESC LIMIT " + maxBerichten);
+        try (Cursor cur = d.rawQuery(chatsSql(hasJidMap), null)) {
+            while (cur.moveToNext() && chats.length() < maxChats) {
+                tot = Math.max(tot, cur.getLong(5));
+                if (cur.getLong(5) < sinds) break; // nieuwste chat eerst
+                String user = cur.getString(1), server = cur.getString(2), nummer = cur.getString(8);
+                boolean groep = "g.us".equals(server), lid = "lid".equals(server);
+                if (user == null || (!groep && !lid && !"s.whatsapp.net".equals(server)) || slot.contains(cur.getLong(0))) continue;
+                List<JSONObject> l = new ArrayList<>();
+                try (Cursor m = d.rawQuery(sql, new String[]{String.valueOf(cur.getLong(0)), String.valueOf(sinds)})) {
+                    while (m.moveToNext()) {
+                        boolean ik = m.getInt(1) == 1;
+                        String tekst = m.getString(4), label = typeLabel(m.isNull(3) ? 0 : m.getInt(3));
+                        tekst = label == null ? tekst : tekst == null || tekst.isEmpty() ? label : label + " " + tekst;
+                        if (tekst == null || tekst.isEmpty()) continue;
+                        l.add(new JSONObject().put("t", m.getLong(2)).put("ik", ik).put("van", ik || !groep || m.isNull(5) ? "" : person(c, m.getString(5), m.getString(6))).put("tekst", tekst));
+                    }
+                }
+                if (l.isEmpty()) continue;
+                java.util.Collections.reverse(l);
+                chats.put(new JSONObject().put("jid", lid && nummer != null ? nummer + "@s.whatsapp.net" : user + "@" + server).put("lid", lid ? user + "@lid" : "")
+                        .put("naam", chatName(c, user, server, cur.getString(3), nummer)).put("groep", groep).put("berichten", new JSONArray(l)));
+            }
+        }
+        JSONArray namen = new JSONArray();
+        try (Cursor cur = d.rawQuery(chatsSql(hasJidMap), null)) {
+            while (cur.moveToNext()) {
+                boolean lid = "lid".equals(cur.getString(2)) && cur.getString(8) != null;
+                namen.put(new JSONObject().put("jid", lid ? cur.getString(8) + "@s.whatsapp.net" : cur.getString(1) + "@" + cur.getString(2)).put("groep", "g.us".equals(cur.getString(2))).put("naam", chatName(c, cur.getString(1), cur.getString(2), cur.getString(3), cur.getString(8))));
+            }
+        }
+        return new JSONObject().put("tot", tot).put("chats", chats).put("namen", namen);
+    }
+
     static synchronized String searchJson(Context c, String q) throws Exception {
         SQLiteDatabase d = db(c);
         Map<Long, String> chatNames = new HashMap<>();
@@ -431,6 +477,9 @@ final class WaChats {
                     st.filesDone = done; st.filesTotal = total; st.current = name; l.progress(st);
                 });
                 st.filesDone = st.filesTotal;
+            }
+            for (ModuleHaak h : ModuleHaak.alle()) {
+                try { h.chatsLeesbaar(c); } catch (Throwable t) { App.misLog(c, "WHATSAPP", "na het leesbaar maken", t); }
             }
             if (WaBackup.cancel) WaBackup.finish(st, "cancelled", null);
             else WaBackup.finish(st, "ok", haveDest ? n + " chats leesbaar gemaakt"

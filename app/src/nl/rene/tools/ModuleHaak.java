@@ -109,6 +109,19 @@ abstract class ModuleHaak {
     /** De namen van de modellen van deze haak in {@code m} (het lijstje na terugzetten); geeft hun grootte samen. */
     long modellenNamen(JSONObject m, JSONArray namen) throws Exception { return 0; }
 
+    /** Een melding van een andere app (alleen met meldingentoegang; ook wat er al stond toen de toegang begon). Loopt op de draad
+     *  van {@link HistoryListener}: kort houden. */
+    void melding(Context c, android.service.notification.StatusBarNotification sbn) throws Exception { }
+
+    /** Wil deze toepassing de meldingen van deze app zien ({@link #melding})? Zonder dit komt er geen enkele melding langs. */
+    boolean wilMelding(String pakket) { return false; }
+
+    /** De WhatsApp-chats uit de backup zijn net opnieuw leesbaar gemaakt ({@link WaChats#makeReadable}). */
+    void chatsLeesbaar(Context c) throws Exception { }
+
+    /** Wat een bron van Signalen van deze toepassing nu te melden heeft; null = deze soort is niet van deze toepassing. */
+    java.util.List<JSONObject> signalen(Context c, JSONObject bron, long nu) throws Exception { return null; }
+
     /** Waarom modellen nu niet gedownload worden (Alleen via wifi, geen netwerk), of null. */
     String modellenWacht(Context c) throws Exception { return null; }
 }

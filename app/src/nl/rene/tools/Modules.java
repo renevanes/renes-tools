@@ -84,7 +84,7 @@ final class Modules {
 
     /** Bron van Signalen uit een andere toepassing (soort → moduleblad); staat die uit, dan leest Signalen er niets uit. */
     private static final String[][] SIGNAALBRON = {{"agenda", "agenda"}, {"verjaardagen", "agenda"}, {"nieuws", "nieuws"},
-            {"facturen", "facturen"}, {"notities", "notities"}, {"beveiliging", "beveiliging"}, {"pakketten", "pakketten"}};
+            {"facturen", "facturen"}, {"notities", "notities"}, {"beveiliging", "beveiliging"}, {"pakketten", "pakketten"}, {"whatsapp", "walive"}};
 
     static boolean bronAan(Context c, String soort) {
         for (String[] b : SIGNAALBRON) if (b[0].equals(soort)) return aan(c, b[1]);

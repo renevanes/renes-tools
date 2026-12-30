@@ -8,7 +8,7 @@ const BZ_TOOL = [
   ['kluis', 'kluis'], ['vergelijken', 'pdf'], ['id-copy', 'pdf'], ['idkopie', 'pdf'], ['pdf', 'pdf'], ['sig-image', 'pdf'], ['handtekening', 'pdf'], ['rotate', 'pdf'], ['reis', 'pdf'],
   ['facturen', 'facturen'], ['factuur', 'facturen'], ['bonnetje', 'facturen'], ['bonnetjes', 'facturen'], ['bank', 'bank'], ['betalen', 'betalen'], ['master', 'masterdata'], ['kaartfoto', 'masterdata'],
   ['herstelbestand', 'authenticator'], ['herstel', 'herstel'], ['restore', 'backup'], ['archive', 'backup'], ['allbackup', 'backup'], ['backupmap', 'backup'], ['oude-backups', 'backup'], ['terugzetten', 'backup'],
-  ['spotify', 'spotify'], ['nieuws', 'nieuws'], ['signalen', 'signalen'], ['pakketten', 'pakketten'], ['bestanden', 'bestanden'], ['toiletten', 'wc'], ['agenda', 'agenda'],
+  ['spotify', 'spotify'], ['nieuws', 'nieuws'], ['signalen', 'signalen'], ['pakketten', 'pakketten'], ['walive', 'walive'], ['bestanden', 'bestanden'], ['toiletten', 'wc'], ['agenda', 'agenda'],
   ['beveiliging', 'veilig'], ['doclezer', 'doclezer'], ['lezer', 'doclezer'], ['foto', 'foto'], ['ereader', 'ereader'], ['vpn', 'vpn'], ['sms', 'sms'],
   ['calls', 'calls'], ['history', 'history'], ['recording', 'recorder'], ['car', 'car'], ['checkin', 'checkin'], ['myair', 'cpap'], ['update', 'info']
 ];

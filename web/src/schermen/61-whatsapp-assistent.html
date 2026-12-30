@@ -1,0 +1,104 @@
+<!-- ============ WHATSAPP-ASSISTENT ============ -->
+<section class="screen" id="s-walive">
+  <div class="hdr"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">WhatsApp-assistent</h1>
+    <button class="icon-btn" id="wl-nu" data-icon="refresh" onclick="wlNu()" aria-label="Nieuwe berichten nu laten lezen"></button>
+    <button class="icon-btn hset" id="wl-set" data-to="waliveset" aria-label="Instellingen van de WhatsApp-assistent"></button>
+  </div>
+  <main><template class="ui-later">
+    <div class="card" id="wl-begin" hidden>
+      <p class="wl-stap" id="wl-stap"></p>
+      <p class="hint" id="wl-staphint"></p>
+      <button class="big" id="wl-stapknop" type="button" onclick="wlStap()"></button>
+    </div>
+    <p class="note" id="wl-stand" role="status"></p>
+    <div class="chips" id="wl-filter" role="radiogroup" aria-label="Welke chats">
+      <button type="button" role="radio" data-f="wacht" onclick="wlFilter('wacht')">Wacht op antwoord</button>
+      <button type="button" role="radio" data-f="punten" onclick="wlFilter('punten')">Afspraken en taken</button>
+      <button type="button" role="radio" data-f="alle" onclick="wlFilter('alle')">Alle chats</button>
+    </div>
+    <div id="wl-lijst"></div>
+    <details class="help"><summary data-icon="info">Hoe werkt dit?</summary><div class="help-body">
+      <p>Tools leest nieuwe WhatsApp-berichten uit de meldingen op je telefoon. Het taalmodel op je telefoon maakt per chat een samenvatting en zoekt uit wie er op antwoord wacht en welke afspraken en taken erin staan. Er gaat niets naar een AI-dienst.</p>
+      <p>Van een gedempte of gearchiveerde chat, een chat die je open hebt en je eigen berichten komt meestal geen melding. Die vult Tools 's nachts aan uit de WhatsApp-backup, als je bij WhatsApp de automatische backup en leesbare chats aan hebt staan.</p>
+      <p>Een antwoord gaat pas weg als je op Versturen tikt. Staat de melding van die chat er nog, dan geeft Tools het meteen aan WhatsApp door; anders opent WhatsApp met de tekst klaar.</p>
+      <p>Het taalmodel kan iets verkeerd begrijpen of missen. Kijk bij iets belangrijks in het gesprek zelf.</p>
+    </div></details>
+  </template></main>
+</section>
+<section class="screen" id="s-wachat">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1" id="wlc-h1" translate="no"></h1>
+    <button class="icon-btn" id="wlc-menu" onclick="wlcMenu()" aria-label="Meer: opnieuw lezen, WhatsApp openen of deze chat niet volgen"><span class="ui-icon" data-icon="more" aria-hidden="true"></span></button>
+  </div>
+  <main><template class="ui-later">
+    <div class="pctabs-wrap"><div class="pctabs two" id="wlc-tabs" role="tablist" aria-label="Chat" data-uitab>
+      <button role="tab" id="wlc-tab-over" data-tab="over" aria-controls="wlc-p-over" aria-selected="true" tabindex="0">Overzicht</button>
+      <button role="tab" id="wlc-tab-ber" data-tab="ber" aria-controls="wlc-p-ber" aria-selected="false" tabindex="-1">Berichten</button>
+    </div></div>
+    <div id="wlc-p-over" role="tabpanel" aria-labelledby="wlc-tab-over">
+      <div class="card">
+        <p class="wl-sam" id="wlc-sam"></p>
+        <p class="wl-vraag" id="wlc-vraag" translate="no" hidden></p>
+        <p class="hint" id="wlc-meta" role="status"></p>
+        <div class="wl-knoppen" id="wlc-klaar" hidden><button class="mini" type="button" onclick="wlcKlaar()" data-icon="check">Antwoord niet nodig</button></div>
+      </div>
+      <div class="card wl-punten" id="wlc-punten" hidden></div>
+      <div class="card" id="wlc-antw">
+        <label class="f" for="wlc-tekst">Antwoord</label>
+        <textarea class="aein wl-tekst" id="wlc-tekst" rows="3" maxlength="4000" autocomplete="off" translate="no" placeholder="Typ je antwoord, of kort wat je wilt zeggen en laat het uitwerken" oninput="wlcTyp()"></textarea>
+        <div class="wl-knoppen"><button class="mini" id="wlc-schrijf" type="button" onclick="wlcSchrijf()" data-icon="sparkle">Laat uitwerken</button></div>
+        <p class="hint" id="wlc-schrijft" role="status" hidden></p>
+        <button class="big" id="wlc-stuur" type="button" onclick="wlcStuur()">Versturen</button>
+        <p class="hint" id="wlc-hoe"></p>
+      </div>
+    </div>
+    <div id="wlc-p-ber" role="tabpanel" aria-labelledby="wlc-tab-ber" hidden>
+      <div id="wlc-ber"></div>
+    </div>
+  </template></main>
+</section>
+<section class="screen" id="s-waliveset">
+  <div class="hdr sm"><button class="back" onclick="goBack()" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 tabindex="-1">Instellingen</h1></div>
+  <main data-kaarttabs>
+    <h2 data-tab="Lezen">Lezen</h2>
+    <div class="card">
+      <div class="sw"><span>WhatsApp-berichten lezen<small>Uit de meldingen op je telefoon; alles blijft op je telefoon</small></span><button class="tg" id="wls-aan" role="switch" aria-checked="false" aria-label="WhatsApp-berichten lezen" onclick="togUi(this);wlsBewaar('aan')"></button></div>
+      <p class="hint" id="wls-toegang"></p>
+      <button class="big ghost" id="wls-geef" type="button" onclick="Android.waliveToegang()" hidden>Meldingentoegang geven</button>
+      <div class="sw"><span>Ook groepen<small>Uit: Tools leest alleen gesprekken met één persoon</small></span><button class="tg" id="wls-groepen" role="switch" aria-checked="true" aria-label="Ook groepen" onclick="togUi(this);wlsBewaar('groepen')"></button></div>
+      <label class="f" for="wls-bewaar">Berichten bewaren in de assistent</label>
+      <select class="sel" id="wls-bewaar" onchange="wlsBewaar('bewaar')">
+        <option value="2">2 dagen</option>
+        <option value="7">Een week</option>
+        <option value="14">Twee weken</option>
+        <option value="30">Een maand</option>
+      </select>
+    </div>
+    <h2 data-tab="Analyse">Analyse</h2>
+    <div class="card">
+      <label class="f" for="wls-bundel">Nieuwe berichten analyseren</label>
+      <select class="sel" id="wls-bundel" onchange="wlsBewaar('bundel')">
+        <option value="1">Na ongeveer 1 minuut</option>
+        <option value="5">Na ongeveer 5 minuten</option>
+        <option value="15">Na ongeveer een kwartier</option>
+        <option value="60">Na ongeveer een uur</option>
+        <option value="0">Alleen als ik erom vraag</option>
+      </select>
+      <p class="hint">Hoe sneller, hoe vaker het taalmodel werkt en hoe meer accu het kost. Onder de 20% accu wacht Tools tot de telefoon aan de lader ligt.</p>
+      <div class="sw"><span>Alleen aan de lader<small>Spaart de accu; overdag zie je dan pas later wie er wacht</small></span><button class="tg" id="wls-laden" role="switch" aria-checked="false" aria-label="Alleen aan de lader" onclick="togUi(this);wlsBewaar('laden')"></button></div>
+      <div class="sw"><span>Ook in Signalen<small>Wie er op antwoord wacht, en afspraken en taken</small></span><button class="tg" id="wls-signalen" role="switch" aria-checked="false" aria-label="Ook in Signalen" onclick="togUi(this);wlsBewaar('signalen')"></button></div>
+      <p class="hint" id="wls-model"></p>
+      <button class="big ghost" id="wls-modelknop" type="button" onclick="wlModel()" hidden>Taalmodel downloaden</button>
+    </div>
+    <h2 data-tab="Aanvullen">Aanvullen uit de backup</h2>
+    <div class="card">
+      <p class="hint" id="wls-backup"></p>
+      <button class="big tonal" id="wls-vul" type="button" onclick="wlsVul()">Nu aanvullen</button>
+      <button class="big ghost" id="wls-wa" type="button" onclick="wlsWa()" hidden>WhatsApp-backup instellen</button>
+    </div>
+    <h2 data-tab="Wissen">Wissen</h2>
+    <div class="card">
+      <p class="hint">Wist de berichten, samenvattingen, afspraken en taken die de assistent bewaart. WhatsApp zelf en je backups blijven zoals ze zijn.</p>
+      <button class="big ghost" id="wls-wis" type="button" onclick="wlsWis()">Alles van de assistent wissen</button>
+    </div>
+  </main>
+</section>

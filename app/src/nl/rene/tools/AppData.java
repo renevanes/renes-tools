@@ -74,7 +74,7 @@ final class AppData {
             "agenda", "allbackup", "alarm", "apparaten", "backupmap", "auto", "bestanden", "beveiliging", "call_recordings", "calls", "car", "care", "checkin", "contacts", "facturen", "foutrapport", "gebruik", "helderheid", "avondmodus", "launcher",
             "voorlezen", "localai", "lock", "mockloc", "models", "modules", "music", "notepins", "notification_history", "notifcenter", "pdf",
             "pdfview", "pinned_shortcuts", "player", "podcast", "podcast_dl", "radio", "redial", "redialplan", "regio", "reminders",
-            "schermafdruk", "sleeptalk", "sms", "solo", "spotify", "toolslot", "tracks", "transcribe", "txdur", "txmeta", "ui", "update_keuze", "vpn", "wabackup", "wachtwoorden",
+            "schermafdruk", "sleeptalk", "sms", "solo", "spotify", "toolslot", "tracks", "transcribe", "txdur", "txmeta", "ui", "update_keuze", "vpn", "wabackup", "wachtwoorden", "walive",
             "webstore", "workspace"));
 
     /** Instellingen die bewust niet meegaan, met de reden. */
@@ -185,7 +185,7 @@ final class AppData {
      */
     static final List<String> FILE_KNOWN = Collections.unmodifiableList(Arrays.asList(
             "notes.json", "notes.json.bak", "music.json", "agenda", "ai", "apparaten", "betalen", "beveiliging", "call-recordings", "checkin", "contacts", "ereader", "facturen", "gebruik", "keepass", "mcp", "nieuws", "pakketten", "podcasts",
-            "shortcut-icons", "signalen", "sleep", "spotify", "toiletten", "tracks", "transcripts", "wachtwoorden"));
+            "shortcut-icons", "signalen", "sleep", "spotify", "toiletten", "tracks", "transcripts", "wachtwoorden", "walive"));
 
     /** Hooguit zoveel instellingenbestanden uit een backup (bescherming tegen een gemaakt bestand met duizenden namen). */
     static final int MAX_PREFS_FILES = 300;

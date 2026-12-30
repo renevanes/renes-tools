@@ -565,9 +565,45 @@ final class LocalAi {
         /** Alleen de eigen beurt vrijgeven (een oude beurt mag een nieuwere niet vrijgeven). */
         synchronized void leave(long id) { if (id != 0) owner.compareAndSet(id, 0); }
         synchronized boolean owned(long id,Runnable action) { if(id==0||owner.get()!=id)return false;action.run();return true; }
+        /** De beurt van {@code van} afpakken: een nieuw nummer, of 0 als die beurt al voorbij is. */
+        synchronized long neemOver(long van) { if (van == 0) return 0; long id = seq.incrementAndGet(); return owner.compareAndSet(van, id) ? id : 0; }
+        boolean van(long id) { return owner.get() == id; }
         boolean busy() { return owner.get() != 0; }
     }
     private static final Gate GATE = new Gate();
+    /** De beurt van werk op de achtergrond ({@link #achtergrondJob}): dat wijkt meteen voor een vraag van Rene. */
+    private static volatile long achter;
+    /** De beurt op de achtergrond die moet stoppen zonder dat een ander hem overneemt ({@link #wijk}). */
+    private static volatile long achterStop;
+    /** Wanneer het taalmodel voor het laatst voor Rene werkte. Werk op de achtergrond houdt het niet langer in het geheugen dan een minuut. */
+    private static volatile long reneGebruik;
+    static final long ACHTER_IDLE_MS = 60_000L;
+
+    /** Een beurt voor een vraag van Rene, of 0 als er al een andere vraag loopt. Werk op de achtergrond verliest zijn beurt en stopt. */
+    private static long beurt() {
+        long job = GATE.enter(), a = achter;
+        reneGebruik = System.currentTimeMillis();
+        if (job != 0 || a == 0) return job;
+        job = GATE.neemOver(a);
+        if (job == 0) return GATE.enter(); // net klaar
+        LlmProcess p = chat;
+        if (p != null && p.alive()) try { p.send(new JSONObject().put("op", "cancel")); } catch (Throwable ignored) { }
+        return job;
+    }
+
+    /** Is deze beurt gestopt: door Rene, of omdat een ander hem overnam? */
+    private static boolean gestopt(long job) { return cancel || ingehaald(job); }
+
+    private static boolean ingehaald(long job) { return !GATE.van(job) || achterStop == job; }
+
+    /** Werk op de achtergrond laten stoppen voor iets anders op de AI-thread (Slim zoeken), dat zelf geen beurt nodig heeft. */
+    private static void wijk() {
+        long a = achter;
+        if (a == 0) return;
+        achterStop = a;
+        LlmProcess p = chat;
+        GATE.owned(a, () -> { if (p != null && p.alive()) try { p.send(new JSONObject().put("op", "cancel")); } catch (Throwable ignored) { } });
+    }
 
     static boolean cancelled() { return cancel; }
     static boolean busy() { return GATE.busy(); }
@@ -758,7 +794,7 @@ final class LocalAi {
     /** Een antwoord maken. req = {messages:[{role, content}], notes:bool}. Draait op de AI-thread.
      *  Geeft false (en doet niets) als er al een antwoord loopt, bijv. na twee keer snel op versturen tikken. */
     static boolean chat(final Context c, final JSONObject req, final Sink sink) {
-        final long job = GATE.enter();
+        final long job = beurt();
         if (job == 0) return false;
         cancel = false; cancelAt = 0;
         // Was de assistent nog aan het kijken wat er te onthouden valt: dat stopt (de nieuwe vraag gaat voor)
@@ -776,12 +812,24 @@ final class LocalAi {
     }
     static long privateChatJob(final Context c, final String system, final JSONArray msgs, final int maxTok, final Sink sink, final boolean completeInput) {
         // De voorafcontrole is een schatting. Een strikte afnemer controleert ook trim/cut in de native done-info.
-        final long job = GATE.enter();
+        final long job = beurt();
         if (job == 0) return 0;
         cancel = false; cancelAt = 0;
         stopLearning();
         try { AI.execute(() -> privateRun(c, system, msgs, maxTok, sink, job, completeInput)); }
         catch (Throwable t) { GATE.leave(job); throw t; }
+        return job;
+    }
+    /** Zoals {@link #privateChatJob}, maar voor werk op de achtergrond (de WhatsApp-assistent): het begint alleen als er niets
+     *  anders loopt, ook geen leren, en stopt ({@code cancelled}) zodra Rene zelf iets vraagt. 0 = nu niet. */
+    static long achtergrondJob(final Context c, final String system, final JSONArray msgs, final int maxTok, final Sink sink) {
+        if (learning) return 0;
+        final long job = GATE.enter();
+        if (job == 0) return 0;
+        cancel = false; cancelAt = 0;
+        achter = job;
+        try { AI.execute(() -> { try { privateRun(c, system, msgs, maxTok, sink, job, false); } finally { if (achter == job) achter = 0; } }); }
+        catch (Throwable t) { achter = 0; GATE.leave(job); throw t; }
         return job;
     }
     static void cancelJob(long job) { GATE.owned(job,LocalAi::cancel); }
@@ -804,12 +852,13 @@ final class LocalAi {
                 else if (content.length() > 4000) content = content.substring(0, 4000);
                 msgs.put(new JSONObject().put("role", "assistant".equals(x.optString("role")) ? "assistant" : "user").put("content", content));
             }
+            if (gestopt(job)) { GATE.leave(job); sink.done(new JSONObject().put("cancelled", true)); return; } // al ingehaald vóór hij begon
             chatPhase = true;
             if (!bigRam(c)) closeEmbedSafe();
             boolean starting = chat == null || !chat.alive() || !chat.model.equals(file(c, m)) || chat.threads != threads();
             if (starting) sink.status("Model laden…");
             LlmProcess p = chatEngine(c, m);
-            if (cancel) { GATE.leave(job); sink.done(new JSONObject().put("cancelled", true)); return; }
+            if (gestopt(job)) { GATE.leave(job); sink.done(new JSONObject().put("cancelled", true)); return; }
             sink.status("");
             final CountDownLatch done = new CountDownLatch(1);
             final long rid = REQ.incrementAndGet();
@@ -823,9 +872,13 @@ final class LocalAi {
             try {
                 p.send(new JSONObject().put("op", "chat").put("id", rid).put("messages", msgs).put("max", max)
                         .put("temp", 0.3).put("top_p", 0.8).put("top_k", 20));
+                if (gestopt(job)) p.send(new JSONObject().put("op", "cancel")); // ingehaald terwijl hij net begon
+                long inAt = 0; // wanneer een ander de beurt overnam
                 while (!done.await(500, TimeUnit.MILLISECONDS)) {
                     if (!p.alive()) { if (done.getCount() > 0) { GATE.leave(job); done.countDown(); sink.error("De AI-motor is gestopt"); } break; }
-                    if (cancel && stuck(cancelAt, System.currentTimeMillis())) {
+                    long nu = System.currentTimeMillis();
+                    if (inAt == 0 && ingehaald(job) && done.getCount() > 0) inAt = nu;
+                    if (inAt > 0 ? stuck(inAt, nu) : cancel && stuck(cancelAt, nu)) {
                         p.listen(null);
                         if (done.getCount() > 0) { GATE.leave(job); done.countDown(); sink.done(new JSONObject().put("cancelled", true)); }
                         synchronized (LocalAi.class) { if (chat == p) closeChat(); else p.destroy(); }
@@ -1255,6 +1308,7 @@ final class LocalAi {
     /** Slim zoeken vanuit de interface (op de AI-thread, na een eventueel lopend antwoord). */
     static void search(final Context c, final String q, final java.util.function.BooleanSupplier current, final java.util.function.Consumer<JSONObject> cb) {
         stopLearning(); // wie zoekt, wacht niet op het leren
+        wijk(); // en niet op de WhatsApp-assistent
         AI.execute(() -> {
             JSONObject o = new JSONObject();
             try {
@@ -1329,6 +1383,7 @@ final class LocalAi {
     private static Thread idle;
 
     private static synchronized void scheduleIdle() {
+        if (achter == 0) reneGebruik = System.currentTimeMillis();
         if (idle != null && idle.isAlive()) return;
         idle = new Thread(() -> {
             try {
@@ -1336,7 +1391,7 @@ final class LocalAi {
                     Thread.sleep(30_000);
                     long now = System.currentTimeMillis(), IDLE_MS = idleMs(cfg(appCtx, "idle"));
                     LlmProcess p = chat, q = embed;
-                    if (!busy() && !learning && p != null && now - p.lastUse > IDLE_MS) closeChat();
+                    if (!busy() && !learning && p != null && now - p.lastUse > Math.min(IDLE_MS, ACHTER_IDLE_MS) && now - reneGebruik > IDLE_MS) closeChat();
                     if (!busy() && q != null && now - q.lastUse > IDLE_MS && !SmartSearch.updating() && EMB.tryLock()) { try { closeEmbed(); } finally { EMB.unlock(); } }
                     if (chat == null && embed == null) return;
                 }
