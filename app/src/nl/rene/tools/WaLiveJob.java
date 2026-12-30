@@ -16,11 +16,15 @@ public class WaLiveJob extends JobService {
     /** Zuinig met een bijna lege accu: onder dit percentage (en niet aan de lader) wacht de analyse. */
     static final int ACCU = 20;
 
+    /** Loopt de taak nu? Dan niet opnieuw plannen (dat stopt hem); aan het eind kijkt hij zelf wat er nog ligt. */
+    private static volatile boolean loopt;
+
     @Override
     public boolean onStartJob(final JobParameters params) {
         if (Modules.taakUit(this, params, "walive")) return false; // de toepassing staat uit (Instellingen → Toepassingen)
         final Context ctx = getApplicationContext();
         if (!App.unlocked(ctx) || !WaLive.aan(ctx) || bundel(ctx) == 0) return false;
+        loopt = true;
         new Thread(App.veilig(() -> {
             long straks = -1;
             try {
@@ -33,6 +37,7 @@ public class WaLiveJob extends JobService {
                 WaLive.ruimOp(ctx);
             } catch (Throwable e) { straks = 60; App.misLog(ctx, "WHATSAPP", "analyse op de achtergrond", e); }
             finally {
+                loopt = false;
                 jobFinished(params, false); // eerst afmelden: opnieuw plannen met hetzelfde id stopt anders deze taak
                 final long over = straks;
                 App.plannenNa(() -> { if (over >= 0) plan(ctx, over, true); else nieuw(ctx); }); // ook wat net binnenkwam toen deze taak nog liep
@@ -42,7 +47,7 @@ public class WaLiveJob extends JobService {
     }
 
     @Override
-    public boolean onStopJob(JobParameters params) { WaLiveAi.stop(); return true; }
+    public boolean onStopJob(JobParameters params) { loopt = false; WaLiveAi.stop(); return true; }
 
     private static boolean zuinig(Context c) {
         BatteryManager b = (BatteryManager) c.getSystemService(BATTERY_SERVICE);
@@ -58,6 +63,7 @@ public class WaLiveJob extends JobService {
         if (js == null) return;
         int bundel = bundel(c);
         if (!WaLive.aan(c) || bundel == 0) { js.cancel(JOB_ID); return; }
+        if (loopt) return;
         if (WaLiveAi.kan(c) && !WaLiveAi.wachtrij(c, false).isEmpty()) plan(c, bundel, false);
     }
 

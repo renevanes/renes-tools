@@ -451,4 +451,23 @@ public final class WaLiveMeldingTest extends Toestel {
         assertEquals(0, WaLive.chats(c).size());
         assertEquals(0, Signalen.items(c).length());
     }
+
+    @Test public void ietsNieuwsInEenChatZonderAdresEerstBekijken() throws Exception {
+        haak.melding(c, sbn(WaLive.WA, 1, melding(null, null, b(nu - 5000, "Van A", "Kees")).build()));
+        assertFalse(WaLive.nieuwerDan(enige(), String.valueOf(nu - 5000)));
+        haak.melding(c, sbn(WaLive.WA, 2, melding(null, null, b(nu, "Van B", "Kees")).build()));
+        assertTrue(WaLive.nieuwerDan(enige(), String.valueOf(nu - 5000)));
+        assertTrue("onbekend wat er in beeld was", WaLive.nieuwerDan(enige(), "undefined"));
+        assertFalse("met een adres is het zeker dezelfde", WaLive.nieuwerDan(enige().put("jid", KEES), "0"));
+    }
+
+    @Test public void nietLezenNeemtDeLosseChatMee() throws Exception {
+        JSONObject een = WaLive.nieuweChat(WaLive.WA, KEES, "Kees", false);
+        WaLive.bewaar(c, een);
+        WaLive.bewaar(c, WaLive.nieuweChat(WaLive.WA, "31600000002@s.whatsapp.net", "Kees", false));
+        haak.melding(c, sbn(WaLive.WA, 1, melding(null, null, b(nu - 5000, "geheim een", "Kees")).build()));
+        WaLive.volg(c, een.getString("id"), false);
+        haak.melding(c, sbn(WaLive.WA, 1, melding(null, null, b(nu, "geheim twee", "Kees")).build()));
+        assertFalse(WaLive.chats(c).toString().contains("geheim"));
+    }
 }

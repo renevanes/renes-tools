@@ -103,9 +103,11 @@ public class WaLiveBridge extends BrugDeel {
 
     /**
      * Versturen, na de tik van Rene. {ok, hoe: "melding"} = aan WhatsApp doorgegeven via de antwoordknop van de melding;
-     * {ok, hoe: "open"} = die is er niet: WhatsApp gaat open met de tekst klaar en daar verstuurt Rene zelf.
+     * {ok, hoe: "open"} = die is er niet: WhatsApp gaat open met de tekst klaar en daar verstuurt Rene zelf. {@code gezien} = de tijd
+     * van het laatste bericht van een ander toen Rene aan deze tekst begon. {ok: false, nieuw} = er kwam intussen iets bij in een chat
+     * zonder adres: dat kan een naamgenoot zijn, dus eerst kijken.
      */
-    @JavascriptInterface public String waliveAntwoord(String id, String tekst) {
+    @JavascriptInterface public String waliveAntwoord(String id, String tekst, String gezien) {
         if (!mag()) return "{\"ok\":false}";
         try {
             String s = tekst == null ? "" : tekst.trim();
@@ -113,6 +115,7 @@ public class WaLiveBridge extends BrugDeel {
             if (s.length() > MAX_ANTWOORD) throw new WaLive.Fout(Taal.T("Dit antwoord is te lang."));
             JSONObject chat = WaLive.chat(ctx, id);
             if (chat == null) throw new WaLive.Fout(Taal.T("Deze chat staat er niet meer."));
+            if (WaLive.nieuwerDan(chat, gezien)) return new JSONObject(fout(new WaLive.Fout(Taal.T("Er kwam net iets bij. Kijk eerst of je antwoord nog klopt.")))).put("nieuw", true).toString();
             if (WaLiveLezer.antwoord(ctx, chat, s)) {
                 // het is al weg: lukt onthouden niet, dan mag er geen fout staan (Rene zou het nog eens versturen)
                 try { WaLive.ikZei(ctx, id, s); } catch (Throwable e) { App.misLog(ctx, "WHATSAPP", "eigen antwoord onthouden", e); }

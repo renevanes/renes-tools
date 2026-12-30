@@ -208,6 +208,14 @@ final class WaLive {
         return 0;
     }
 
+    /** Kwam er in een chat zonder adres iets bij sinds {@code gezien} (millis als tekst)? Zonder adres kan dat van een naamgenoot zijn. */
+    static boolean nieuwerDan(JSONObject chat, String gezien) {
+        if (!chat.optString("jid").isEmpty()) return false;
+        long g = 0;
+        try { g = Long.parseLong(gezien); } catch (NumberFormatException ignored) { } // onbekend: dan eerst kijken
+        return laatste(chat, false) > g;
+    }
+
     /** Is er iets nieuws van een ander om te analyseren? Heb ik zelf als laatste iets gezegd, dan is er ook iets veranderd. */
     static boolean teDoen(JSONObject chat, boolean groepen) {
         if (!chat.optBoolean("volgt", true) || (chat.optBoolean("groep") && !groepen)) return false;
@@ -553,6 +561,11 @@ final class WaLive {
         JSONObject chat = moet(c, id);
         if (!aan) leeg(c, chat);
         bewaar(c, chat.put("volgt", aan));
+        // een losse chat zonder adres met dezelfde naam kan dezelfde persoon zijn: die ook niet meer lezen
+        if (!aan) for (JSONObject x : new ArrayList<>(chats(c).values())) {
+            if (x != chat && x.optBoolean("volgt", true) && x.optString("jid").isEmpty() && x.optString("app").equals(chat.optString("app"))
+                    && x.optBoolean("groep") == chat.optBoolean("groep") && vouw(x.optString("naam")).equals(vouw(chat.optString("naam")))) bewaar(c, leeg(c, x).put("volgt", false));
+        }
     }
 
     /** Wat er van een chat gelezen en geanalyseerd is weg, ook uit Signalen (nog niet bewaard). */

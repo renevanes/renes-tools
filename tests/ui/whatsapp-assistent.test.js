@@ -81,7 +81,16 @@ const { chromium } = require('playwright');
     await pg.click('#wlc-stuur'); await pg.rust();
     ok(await pg.inputValue('#wlc-tekst') === 'mijn tekst' && await pg.isVisible('#wlc-klaar'), 'via WhatsApp zelf: Tools doet niet of het verstuurd is');
     await pg.evaluate(() => { Android._wl.direct = true; wlcRender(false); }); await pg.click('#wlc-stuur'); await pg.rust();
-    ok((await roep('antwoord')).slice(-1)[0].slice(1).join('|') === 'c0000000000000001|mijn tekst' && /Doorgegeven aan WhatsApp/.test(await tekst('#toast')) && await pg.inputValue('#wlc-tekst') === '' && !(await pg.isVisible('#wlc-klaar')), 'verstuurd: precies de tekst uit het vak, en Kees wacht niet meer');
+    ok((await roep('antwoord')).slice(-1)[0].slice(1, 3).join('|') === 'c0000000000000001|mijn tekst' && /Doorgegeven aan WhatsApp/.test(await tekst('#toast')) && await pg.inputValue('#wlc-tekst') === '' && !(await pg.isVisible('#wlc-klaar')), 'verstuurd: precies de tekst uit het vak, en Kees wacht niet meer');
+    // een chat zonder adres: kwam er na het begin van je antwoord iets bij, dan eerst kijken (het kan een naamgenoot zijn)
+    await pg.fill('#wlc-tekst', 'voor de eerste');
+    await pg.evaluate(() => { const s = Android._wl; s.chats[0].los = true; s.chats[0].berichten.push({ t: Date.now() + 500, van: '', tekst: 'Van wie?', ik: false }); s.stand++; $('#wlc-tekst').blur(); wlKijk(); }); await pg.rust();
+    const voor = await pg.evaluate(() => Android._wl.chats[0].berichten.length);
+    await pg.evaluate(() => wlcStuur()); await pg.rust();
+    ok(await pg.evaluate(n => Android._wl.chats[0].berichten.length === n, voor) && /kwam net iets bij/.test(await tekst('#toast')) && await pg.isVisible('#wlc-ber') && await pg.inputValue('#wlc-tekst') === 'voor de eerste', 'er kwam iets bij: niet verstuurd, de berichten staan in beeld');
+    await pg.click('#wlc-tab-over'); await pg.click('#wlc-stuur'); await pg.rust();
+    ok(/Doorgegeven/.test(await tekst('#toast')), 'gezien en nog eens getikt: dan wel');
+    await pg.evaluate(() => { const c = Android._wl.chats[0]; c.los = false; c.berichten.splice(-2); wlcRender(false); });
     const aantal = (await roep('antwoord')).length; await pg.click('#wlc-stuur'); await pg.rust();
     ok((await roep('antwoord')).length === aantal && /Schrijf eerst/.test(await tekst('#toast')), 'een leeg antwoord gaat nergens heen');
     // afspraken en taken

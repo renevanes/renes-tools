@@ -3,7 +3,7 @@
 // komt (namen, berichten, samenvatting, vragen, afspraken, concept) is gegevens: esc() of textContent, en translate="no".
 // Er gaat alleen iets weg met wlcStuur, na een tik van Rene op Versturen en met precies de tekst die in het vak staat.
 const WL_SCHERMEN = ['walive', 'wachat', 'waliveset'], WL_KIJK = 4000;
-let wl = { d: null, filter: 'wacht', id: '', chat: null, bezig: false, schrijft: '', voor: '', tekst: {}, klaar: {}, model: {}, vraag: {}, open: {}, getoond: '', vult: false, stand: '', klok: null };
+let wl = { d: null, filter: 'wacht', id: '', chat: null, bezig: false, schrijft: '', voor: '', tekst: {}, klaar: {}, model: {}, vraag: {}, open: {}, gezien: {}, getoond: '', vult: false, stand: '', klok: null };
 function wlLaad(){ wl.d = rdJson(Android.walive(), {}) || {}; wl.stand = String(wl.d.stand || 0); if (wl.d.bezig) wl.bezig = true; return wl.d; }
 function wlInst(){ return (wl.d && wl.d.inst) || {}; }
 function wlChats(){ return (wl.d && wl.d.chats) || []; }
@@ -162,9 +162,9 @@ function wlcVak(c, nieuw){
   if (wl.schrijft === id) return;
   // in WhatsApp zelf verstuurd (er staat een nieuwer bericht van mij), of leeg gelaten: niet blijven bewaren
   const ik = (c.berichten || []).filter(b => b.ik).reduce((m, b) => Math.max(m, b.t), 0);
-  if ((wl.open[id] !== undefined && ik > wl.open[id] && document.activeElement !== vak) || (nieuw && wl.tekst[id] === '')) { delete wl.tekst[id]; delete wl.open[id]; }
-  if (wl.klaar[id] !== undefined && wl.tekst[id] === wl.klaar[id] && (nieuw || (!c.wacht && document.activeElement !== vak))) { delete wl.tekst[id]; delete wl.klaar[id]; }
-  if (wl.tekst[id] === undefined && vers && (nieuw || document.activeElement !== vak)) wl.tekst[id] = wl.klaar[id] = vers;
+  if ((wl.open[id] !== undefined && ik > wl.open[id] && document.activeElement !== vak) || (nieuw && wl.tekst[id] === '')) { delete wl.tekst[id]; delete wl.open[id]; delete wl.gezien[id]; if (!nieuw) { vak.value = ''; return; } } // een nieuw concept komt pas bij opnieuw openen
+  if (wl.klaar[id] !== undefined && wl.tekst[id] === wl.klaar[id] && (nieuw || (!c.wacht && document.activeElement !== vak))) { delete wl.tekst[id]; delete wl.klaar[id]; delete wl.gezien[id]; }
+  if (wl.tekst[id] === undefined && vers && (nieuw || document.activeElement !== vak)) { wl.tekst[id] = wl.klaar[id] = vers; wl.gezien[id] = wlcLaatst(c); }
   if (nieuw || document.activeElement !== vak) vak.value = wl.tekst[id] || '';
 }
 function wlcBerichten(){
@@ -217,14 +217,20 @@ function wlcKlaar(){
 }
 
 /* ----- antwoorden ----- */
-function wlcTyp(){ wl.tekst[wl.id] = $('#wlc-tekst').value; }
+/* Het laatste bericht van een ander dat in beeld is. Kwam er na het begin van een antwoord iets bij, dan vraagt Java om eerst te kijken. */
+function wlcLaatst(c){ return ((c && c.berichten) || []).filter(b => !b.ik).reduce((m, b) => Math.max(m, b.t), 0); }
+function wlcTyp(){
+  if (!wl.gezien[wl.id]) wl.gezien[wl.id] = wlcLaatst(wl.chat);
+  wl.tekst[wl.id] = $('#wlc-tekst').value; delete wl.open[wl.id];
+}
 function wlcStuur(){
   const c = wl.chat, tekst = $('#wlc-tekst').value.trim();
   if (!c || wl.schrijft) return;
   if (!tekst) { toast(t('Schrijf eerst een antwoord.')); return; }
-  const r = rdJson(Android.waliveAntwoord(c.id, tekst), {}) || {};
+  const r = rdJson(Android.waliveAntwoord(c.id, tekst, String(wl.gezien[c.id] || wlcLaatst(c))), {}) || {};
+  if (r.nieuw) { toast(r.fout); wlLaad(); wlcRender(false); wl.gezien[c.id] = wlcLaatst(wl.chat); uiTab('#wlc-tabs', 'ber'); return; }
   if (!r.ok) { toast(r.fout || t('Dat lukte niet.')); return; }
-  if (r.hoe === 'melding') { delete wl.tekst[c.id]; delete wl.klaar[c.id]; delete wl.vraag[c.id]; $('#wlc-tekst').value = ''; $('#wlc-tekst').blur(); toast(t('Doorgegeven aan WhatsApp')); }
+  if (r.hoe === 'melding') { delete wl.tekst[c.id]; delete wl.klaar[c.id]; delete wl.vraag[c.id]; delete wl.gezien[c.id]; $('#wlc-tekst').value = ''; $('#wlc-tekst').blur(); toast(t('Doorgegeven aan WhatsApp')); }
   else { wl.tekst[c.id] = tekst; wl.open[c.id] = Date.now() - 1000; toast(t('Verstuur het in WhatsApp')); } // de tekst blijft staan: of het daar weggaat, weet Tools niet
   wlLaad(); wlcRender(false);
 }
@@ -278,7 +284,7 @@ function wlcMenu(){
 function wlcVolg(aan){
   const r = rdJson(Android.waliveVolg(wl.id, aan), {}) || {};
   if (!r.ok) { toast(r.fout || t('Dat lukte niet.')); return; }
-  delete wl.tekst[wl.id]; delete wl.klaar[wl.id];
+  delete wl.tekst[wl.id]; delete wl.klaar[wl.id]; delete wl.gezien[wl.id];
   wlLaad(); wlcRender(false);
 }
 
@@ -318,6 +324,6 @@ function wlsWis(){
   askConfirm(t('Alles van de assistent wissen?'), t('De bewaarde berichten, samenvattingen, afspraken en taken gaan weg, ook uit Signalen. Welke chats Tools niet leest blijft onthouden. WhatsApp zelf en je backups blijven.'), t('Wissen'), () => {
     const r = rdJson(Android.waliveWis(), {}) || {};
     toast(r.ok ? t('Gewist') : r.fout || t('Dat lukte niet.'));
-    wl.tekst = {}; wl.klaar = {}; wl.model = {}; wl.vraag = {}; wl.open = {}; wlLaad(); wlsRender();
+    wl.tekst = {}; wl.klaar = {}; wl.model = {}; wl.vraag = {}; wl.open = {}; wl.gezien = {}; wlLaad(); wlsRender();
   });
 }
