@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.474",
-  "versionCode": 475,
-  "nativeLevel": 400,
+  "versionName": "1.475",
+  "versionCode": 476,
+  "nativeLevel": 401,
   "web": "index.html",
-  "webSha256": "de4185f2d1e23ab03344db3cf934dba98de06dc16513edf079bf5487205b714d",
+  "webSha256": "8a03fee32dbf6b7c0aa40e8c1dbe7e49816acc2cf152b57867cb16b0a0cc48b8",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "229cffd9032284daf1fd02242d92dc4ae23010c933968cce9d98e1aa14cee916",
-  "apkBytes": 25123836,
+  "apkSha256": "c0256c9531f215341fed1f0cf2ab11f37b79a317f85cb2a380c02dea8143e240",
+  "apkBytes": 25164796,
   "changelog": [
+    {
+      "version": "1.475",
+      "date": "2026-12-30",
+      "changes": [
+        "Nieuw: WhatsApp-assistent. Leest nieuwe WhatsApp-berichten uit de meldingen en vult 's nachts aan uit je backup; het taalmodel op je telefoon vat elke chat samen en laat zien wie op antwoord wacht en welke afspraken en taken erin staan",
+        "WhatsApp-assistent: er staat een antwoord klaar dat je kunt aanpassen of laten uitwerken; het gaat pas weg als je op Versturen tikt"
+      ]
+    },
     {
       "version": "1.474",
       "date": "2026-12-29",
@@ -162,21 +170,8 @@
         "Doorspelen bij bellen: zet je oortje, de auto of de telefoon zelf de speler bij een oproep op pauze, dan speelt de podcast of radio nu toch door. Zelf pauzeren kan altijd in Tools of in de melding, en met je oortje zodra het gesprek een paar tellen loopt",
         "Het foutlogboek laat nu zien waardoor de speler op pauze ging, in vaste woorden en zonder namen of nummers"
       ]
-    },
-    {
-      "version": "1.455",
-      "date": "2026-12-23",
-      "changes": [
-        "Foutlogboek: stopt Android de app op de achtergrond, dan staat er nu ook bij welke reden Android zelf noemt",
-        "Bankzaken: onder Vaste lasten zie je nu wat er veranderde: wat duurder werd (van welk naar welk bedrag en sinds wanneer), wat nieuw is en welke kwartaal- en jaarbetalingen eraan komen; tik op Gezien om iets weg te halen",
-        "Bankzaken: het overzicht is geen lange pagina meer maar heeft vier tabbladen: Kort, Uitgaven, Vaste lasten en Verloop",
-        "Bankzaken: tik op een naam bij Uitgaven of Vaste lasten om de boekingen daarvan te zien",
-        "Bankzaken: een abonnement dat flink duurder werd, verdwijnt niet meer uit de vaste lasten en telt mee met de prijs van nu",
-        "Assistent: het taalmodel laat de rest van de app nu voorgaan, zodat het scherm minder snel blijft hangen terwijl hij nadenkt",
-        "Foutlogboek: blijft het scherm even hangen, dan staat er nu bij in welk scherm dat was en waar de app op wachtte"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-475-229cffd90322.apk",
-  "webSig2": "FLer0Iv957v4h7I+EAKniVS9UJAceth3NvUq0hjRe3YM1T6zTJMl4a+vb4JlEnn++17i+8R6NAfYu3BBA+9mps9oARgblTT7oly87SIVh9ykUrkO1E4bwp21TdL0Ba62xF3KEArL/Pf7D9DbAJMbK484QHkz411HL7wklmKhS5DDg4tlG1cl8hB4TlYhbkwiUb+YN4VGfVCc78AYO7jJhXYG6eFrn+QTZXK31yxwqNuiJ6O7h7EyiiaGxP8QhjKrwh9bTo65X8V4RePQcpJKH3zGMMak+gJJeWP0OxuAH7Og56uYbKbMVdq8ahc5kepeRRf+7H0LZ6IiiyzXPQrIDAHZwvTrxegoYsl654KL3QzBa3pC4qKQnGbqeRxdQMgCqQfvGT+vhv60aKQxDfd7GG14wYV8PpuBuwS9f4/0QmP0n16NSmtFzN3U77AGpLOqk/k6zSxpOKdYcDqYa4vVhXK3/b+7izFTW06ianQohJSqVnieNrPtipfVSG/kfazd"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-476-c0256c9531f2.apk",
+  "webSig2": "J4VbGEA0gET0mVXI5OnqNc+4FPtR5TFPGcSn6IRzP/kExRfd+faoiqt5w51kk2cXWzoN3KtW7r4fPeI4OU8oDESCoyKfJm8aaULyz7gTVJod9Hy4CNqR7tM2q+uxO7fZPKrLdst5BN0Iyulry+EZQot+6GH4mo8F9xeJG0eElv9qjWT0UGHezAeZ5Li0yBSqgvjOOaUZzjIPwD5hSzSHfy5VIuhECEQUM8z2+qdxpBKke4e2jzt+kuKfTy0jZ+kzEVUWnPBcJinxtJIdYwhQ26/tdMvwjktqYZXi64IW5D4Z/ATUb4FPTLVmeECFU7miEMDuhIRklavK5BMBa8egIVl1gs8W9DD2crSlrVbNpHLRhjsXAqgssMl+FF9KiaEOW2hJChHYbd/aHfuqWZzlZuMMz5uTqTzsYtqt8+JNr43g7LNKD6pNvSpK+GEXHOO91jaYWn+P4Q+NyF0GmG5xT3+twY7yNU7Y/UTs8SHfwuMwtz7i8Pzlm4gUj5U5aSSG"
 }
