@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.476",
+    "date": "2027-01-02",
+    "changes": [
+      "Backup: Tools stopt niet meer mee als de telefoon Google Drive midden in een backup of bij het opruimen van de backup-map afsluit. De nachtelijke versleutelde backup probeert het daarna vanzelf opnieuw",
+      "Foutlogboek: als Android een nachtelijke backup stopt, staat de reden er nu bij"
+    ]
+  },
+  {
     "version": "1.475",
     "date": "2026-12-30",
     "changes": [

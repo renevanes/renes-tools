@@ -1,2 +1,0 @@
-Backup: Tools stopt niet meer mee als de telefoon Google Drive midden in een backup of bij het opruimen van de backup-map afsluit. De nachtelijke versleutelde backup probeert het daarna vanzelf opnieuw
-Foutlogboek: als Android een nachtelijke backup stopt, staat de reden er nu bij

@@ -1,15 +1,23 @@
 {
   "app": "Tools",
-  "versionName": "1.475",
-  "versionCode": 476,
-  "nativeLevel": 401,
+  "versionName": "1.476",
+  "versionCode": 477,
+  "nativeLevel": 402,
   "web": "index.html",
-  "webSha256": "8a03fee32dbf6b7c0aa40e8c1dbe7e49816acc2cf152b57867cb16b0a0cc48b8",
+  "webSha256": "d44d8894919a1458c9c49411e3fa5044f25a47b7708b284b55dd04c1d04eab9a",
   "start": "start.html",
   "startSha256": "976073626a0de4b7b74efb410b6d831c55d0773c7aca10b60e58c7d910971767",
-  "apkSha256": "c0256c9531f215341fed1f0cf2ab11f37b79a317f85cb2a380c02dea8143e240",
-  "apkBytes": 25164796,
+  "apkSha256": "d0d22393f9a3b474c3a02d37e0ce1e365783725f90a1d750ddacd71d5610670b",
+  "apkBytes": 25168892,
   "changelog": [
+    {
+      "version": "1.476",
+      "date": "2027-01-02",
+      "changes": [
+        "Backup: Tools stopt niet meer mee als de telefoon Google Drive midden in een backup of bij het opruimen van de backup-map afsluit. De nachtelijke versleutelde backup probeert het daarna vanzelf opnieuw",
+        "Foutlogboek: als Android een nachtelijke backup stopt, staat de reden er nu bij"
+      ]
+    },
     {
       "version": "1.475",
       "date": "2026-12-30",
@@ -162,16 +170,8 @@
       "changes": [
         "Wachtwoordmanager: een gebruikersnaam, wachtwoord of 2FA-code met Naar de browser sturen rechtstreeks via Klembord delen naar je computer, zonder het klembord van de telefoon"
       ]
-    },
-    {
-      "version": "1.456",
-      "date": "2026-12-23",
-      "changes": [
-        "Doorspelen bij bellen: zet je oortje, de auto of de telefoon zelf de speler bij een oproep op pauze, dan speelt de podcast of radio nu toch door. Zelf pauzeren kan altijd in Tools of in de melding, en met je oortje zodra het gesprek een paar tellen loopt",
-        "Het foutlogboek laat nu zien waardoor de speler op pauze ging, in vaste woorden en zonder namen of nummers"
-      ]
     }
   ],
-  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-476-c0256c9531f2.apk",
-  "webSig2": "J4VbGEA0gET0mVXI5OnqNc+4FPtR5TFPGcSn6IRzP/kExRfd+faoiqt5w51kk2cXWzoN3KtW7r4fPeI4OU8oDESCoyKfJm8aaULyz7gTVJod9Hy4CNqR7tM2q+uxO7fZPKrLdst5BN0Iyulry+EZQot+6GH4mo8F9xeJG0eElv9qjWT0UGHezAeZ5Li0yBSqgvjOOaUZzjIPwD5hSzSHfy5VIuhECEQUM8z2+qdxpBKke4e2jzt+kuKfTy0jZ+kzEVUWnPBcJinxtJIdYwhQ26/tdMvwjktqYZXi64IW5D4Z/ATUb4FPTLVmeECFU7miEMDuhIRklavK5BMBa8egIVl1gs8W9DD2crSlrVbNpHLRhjsXAqgssMl+FF9KiaEOW2hJChHYbd/aHfuqWZzlZuMMz5uTqTzsYtqt8+JNr43g7LNKD6pNvSpK+GEXHOO91jaYWn+P4Q+NyF0GmG5xT3+twY7yNU7Y/UTs8SHfwuMwtz7i8Pzlm4gUj5U5aSSG"
+  "apkUrl": "https://github.com/renevanes/renes-tools/releases/download/app/Renes-Tools-477-d0d22393f9a3.apk",
+  "webSig2": "WL1ceSkjldnReWtKa3PzTCNpGIAT+Ah0jDJkaEjNNdcj2xyQbbwO2YXHlyg+dKZjWkWQesFQNOXrpG4Hj/CMb4VmPeKWtRkIjZ4vqrGGEGDPYixVd9qmRTxSa0zLKaxq6zMRo/bbrCpT7Sqr7gEgObg2w9ux+cSQTHYdQdzwe8vfXM7s5sI3cu/urDMArHc7KUU9NvpA69RqeWP7KN3upnL+3e3YZ0cwrURHaQds+ZL3Wkk4sgJu1wNwB6kPSuY826kNtXlrURyXshXhiDj3oxZO8FbJb4f6MTgpXV1wIS7IFLn/MuhFFUNHG5te/+ffLk1qARQViK3Vv/uAlEdUUsp7J8k2Ef2n4lqrBHbRDK0IO0It5JDgf4WX8KtYZKUgi0VwXryc1jqJ89U3nLin31I4Yg6Y0Fl/hvAT6fUsvolLKt2SArzz/AqX52ouq3ujZjP/c0znwtEhlmI3Ji10iCHojVKVdqMEc12YaQbQ2i5/p71Z1VQdKQmaqt6OR+Jd"
 }
