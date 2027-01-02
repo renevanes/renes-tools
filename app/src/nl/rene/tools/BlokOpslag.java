@@ -44,7 +44,7 @@ final class BlokOpslag implements Blokken.Opslag {
     /** Voor lezen: de huidige backup-map, of null als er geen is. */
     static BlokOpslag voor(Context c) {
         Uri t = DoelMap.destUri(c);
-        return t == null ? null : new BlokOpslag(DoelMap.Dest.echt(c.getContentResolver(), t));
+        return t == null ? null : new BlokOpslag(DoelMap.Dest.lezen(c.getContentResolver(), t));
     }
 
     static final String PAD = Secure.DIR + "/" + Blokken.DIR;
@@ -143,6 +143,7 @@ final class BlokOpslag implements Blokken.Opslag {
                     try { DocumentWrite.copy(() -> o.dest.cr.openInputStream(part), () -> t[0] = new Blokken.Teller(o.dest.cr.openOutputStream(u, "w"))); }
                     catch (Exception e) { try { DocumentsContract.deleteDocument(o.dest.cr, u); } catch (Exception ignored) { } throw e; }
                     if (t[0] == null || t[0].n != out.n) { try { DocumentsContract.deleteDocument(o.dest.cr, u); } catch (Exception ignored) { } throw new IOException("Kopie onvolledig"); }
+                    o.dest.nogDaar(); // stopte de mappen-app, dan is niet zeker dat de kopie er staat
                     try { DocumentsContract.deleteDocument(o.dest.cr, part); } catch (Exception ignored) { }
                     done = u;
                 }
@@ -265,8 +266,8 @@ final class BlokOpslag implements Blokken.Opslag {
     static final String VREEMD = Blokken.VREEMD;
 
     /** De lijst met grote bestanden uit een archief; null als het met een ander wachtwoord gemaakt is. */
-    static List<Blokken.Item> leesLijst(Context c, Uri u, Vault.Key k) throws Exception {
-        InputStream raw0 = c.getContentResolver().openInputStream(u);
+    static List<Blokken.Item> leesLijst(DoelMap.Dest dest, Uri u, Vault.Key k) throws Exception {
+        InputStream raw0 = dest.cr.openInputStream(u);
         if (raw0 == null) throw new IOException("Archief niet te openen");
         InputStream raw = new java.io.BufferedInputStream(raw0, 1 << 16);
         try {
@@ -275,6 +276,7 @@ final class BlokOpslag implements Blokken.Opslag {
             Vault.In vin = new Vault.In(raw, h, k);
             try (Blokken.Lezer l = new Blokken.Lezer(new ZipInputStream(vin), vin, null)) {
                 while (l.volgende()) { /* alleen de namen; de lijst komt vanzelf langs */ }
+                dest.nogDaar();
                 return l.lijst();
             }
         } finally { try { raw.close(); } catch (Exception ignored) { } }
@@ -296,6 +298,11 @@ final class BlokOpslag implements Blokken.Opslag {
         Uri tree = DoelMap.destUri(c);
         if (tree == null || k == null) return r;
         DoelMap.Dest dest = DoelMap.Dest.echt(c.getContentResolver(), tree);
+        try { return opruimen(c, k, dest, r); } finally { dest.sluit(); }
+    }
+
+    private static JSONObject opruimen(Context c, Vault.Key k, DoelMap.Dest dest, JSONObject r) throws Exception {
+        Uri tree = dest.tree;
         DoelMap.DestDir root = dest.root();
         List<DoelMap.Child> vd = root.dups.get(Secure.DIR);
         if (vd != null && vd.size() > 1) return r.put("later", "dubbel");
@@ -338,7 +345,7 @@ final class BlokOpslag implements Blokken.Opslag {
             if (AllBackup.stop || gelezen >= MAX_LEZEN) { bewaarStaat(c, st); return r.put("later", true); }
             gelezen++;
             List<Blokken.Item> items;
-            try { items = leesLijst(c, DocumentsContract.buildDocumentUriUsingTree(tree, e.getValue().docId), k); }
+            try { items = leesLijst(dest, DocumentsContract.buildDocumentUriUsingTree(tree, e.getValue().docId), k); }
             catch (Exception ex) {
                 App.log(c, "BACKUP", "grote bestanden opruimen: een archief is niet te lezen");
                 bewaarStaat(c, st);
@@ -401,6 +408,11 @@ final class BlokOpslag implements Blokken.Opslag {
         Uri tree = DoelMap.destUri(c);
         if (tree == null || k == null) return r;
         DoelMap.Dest dest = DoelMap.Dest.echt(c.getContentResolver(), tree);
+        try { return controleren(c, k, max, dest, r); } finally { dest.sluit(); }
+    }
+
+    private static JSONObject controleren(Context c, Vault.Key k, long max, DoelMap.Dest dest, JSONObject r) throws Exception {
+        Uri tree = dest.tree;
         BlokOpslag o = new BlokOpslag(dest);
         JSONObject st = staat(c, tree), info = st.getJSONObject("info");
         JSONObject verdacht = st.optJSONObject("verdacht"), opnieuw = st.optJSONObject("opnieuw");

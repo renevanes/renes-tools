@@ -169,11 +169,12 @@ final class WaBackup {
         Status st = new Status();
         st.mode = mode; st.running = true; st.startedAt = System.currentTimeMillis(); st.phase = "scan";
         l.progress(st);
+        Dest dest = null;
         try {
             Uri tree = destUri(c);
             if (tree == null) throw new Exception("Kies eerst een backup-map");
             if (BackupMap.RUNNING.get()) throw new Exception("De backup-map wordt opgeruimd; de WhatsApp-backup volgt straks");
-            Dest dest = new Dest(c.getContentResolver(), tree);
+            dest = new Dest(c.getContentResolver(), tree);
             dest.root();
 
             // 1. Bestanden op de telefoon verzamelen
@@ -225,7 +226,7 @@ final class WaBackup {
             finish(st, cancel ? "cancelled" : (st.errors > 0 ? "partial" : "ok"), null);
         } catch (Exception e) {
             finish(st, "error", e.getMessage());
-        }
+        } finally { if (dest != null) dest.sluit(); }
         l.progress(st);
         return st;
     }
@@ -296,7 +297,7 @@ final class WaBackup {
             // bestand. Schrijf hem opnieuw onder de echte naam en ruim het tijdelijke op.
             done = create(dest, d.uri, mime(name), name);
             if (done == null) throw new Exception("Vervangen lukt niet (kopie staat in " + tmpName + ")");
-            try { writeTo(dest, done, it, st, l); }
+            try { writeTo(dest, done, it, st, l); dest.nogDaar(); }
             catch (Exception e2) { try { DocumentsContract.deleteDocument(dest.cr, done); } catch (Exception ignored) { } throw e2; }
             try { DocumentsContract.deleteDocument(dest.cr, tmp); } catch (Exception ignored) { }
         }
@@ -343,7 +344,7 @@ final class WaBackup {
         try {
             Uri tree = destUri(c);
             if (tree == null) throw new Exception("Kies eerst de map met de backup");
-            Dest dest = new Dest(c.getContentResolver(), tree);
+            Dest dest = Dest.lezen(c.getContentResolver(), tree);
             DestDir base = dest.dir(BACKUP_DIR, false);
             if (base == null) throw new Exception("Geen \"" + BACKUP_DIR + "\" gevonden in deze map");
             List<Object[]> todo = new ArrayList<>(); // {docId, File target, size}

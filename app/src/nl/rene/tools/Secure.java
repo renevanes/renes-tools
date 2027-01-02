@@ -366,7 +366,7 @@ final class Secure {
                 // maar compleet); één keer mislukken (verbinding) houdt de rest niet tegen, een paar keer wel
                 if (Blokken.apart(path) && zip.blokFouten < Blokken.MAX_FOUTEN) {
                     try { zip.blok.bewaar(path, f, n, sha); zip.record(path, n, sha); return; }
-                    catch (Exception e) { zip.blokFout = e; zip.blokFouten++; }
+                    catch (Exception e) { if (zip.dest != null) zip.dest.nogDaar(); zip.blokFout = e; zip.blokFouten++; }
                 }
                 zip.inlineFile(path, f, n, level, sha);
             } finally {
@@ -476,6 +476,7 @@ final class Secure {
             try (InputStream in = zip.dest.cr.openInputStream(zip.doc); OutputStream o = zip.dest.cr.openOutputStream(u, "w")) {
                 if (in == null || o == null) throw new Exception("kopiëren lukt niet");
                 byte[] b = new byte[1 << 16]; int r; while ((r = in.read(b)) > 0) o.write(b, 0, r);
+                zip.dest.nogDaar(); // stopte de mappen-app, dan kan de kopie te kort zijn
             } catch (Exception e) {
                 try { DocumentsContract.deleteDocument(zip.dest.cr, u); } catch (Exception ignored) { }
                 throw new Exception("Archief opslaan lukt niet (het staat als " + zip.name + ".part): " + e.getMessage());
@@ -503,7 +504,19 @@ final class Secure {
     /** Afbreken: zonder slotblok sluiten (dus nooit een geldig archief) en het tijdelijke bestand weghalen. */
     static void abort(Zip zip) {
         try { zip.raw.close(); } catch (Exception ignored) { }
-        try { DocumentsContract.deleteDocument(zip.dest.cr, zip.doc); } catch (Exception ignored) { }
+        // Stopte de mappen-app, dan met een nieuwe verbinding: een half archief is groot, en houdt het opruimen twee dagen op
+        DoelMap.Dest d = zip.dest;
+        try {
+            if (d.weg()) d = d.opnieuw();
+            DocumentsContract.deleteDocument(d.cr, zip.doc);
+        } catch (Exception ignored) { }
+        finally { if (d != null && d != zip.dest) d.sluit(); }
+    }
+
+    /** Klaar met dit archief (af of afgebroken): de mappen-app loslaten. */
+    static void los(Zip zip) {
+        zip.dest.sluit();
+        if (zip.blok != null && zip.blok.opslag instanceof BlokOpslag) ((BlokOpslag) zip.blok.opslag).dest.sluit();
     }
 
     /** Zet ontsleutelen.html naast de archieven (voor op de computer, zonder app). */
@@ -527,6 +540,10 @@ final class Secure {
         Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        try { return rotate(c, dest, dry); } finally { dest.sluit(); }
+    }
+
+    private static JSONObject rotate(Context c, DoelMap.Dest dest, boolean dry) throws Exception {
         int n = 0, keep = AllBackup.keep(c);
         long bytes = 0;
         for (String d : ROTATE_DIRS) {
@@ -570,6 +587,10 @@ final class Secure {
         Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+        try { return space(c, dest); } finally { dest.sluit(); }
+    }
+
+    private static JSONObject space(Context c, DoelMap.Dest dest) throws Exception {
         DoelMap.DestDir root = dest.root();
         JSONArray dirs = new JSONArray();
         long total = 0, loose = 0;
@@ -632,13 +653,14 @@ final class Secure {
         if (depth > 12) return;
         Uri q = DocumentsContract.buildChildDocumentsUriUsingTree(dest.tree, docId);
         List<String> sub = new ArrayList<>();
-        try (Cursor cur = dest.cr.query(q, new String[]{Document.COLUMN_DOCUMENT_ID, Document.COLUMN_SIZE, Document.COLUMN_MIME_TYPE}, null, null, null)) {
+        try (Cursor cur = dest.vraag(q, Document.COLUMN_DOCUMENT_ID, Document.COLUMN_SIZE, Document.COLUMN_MIME_TYPE)) {
             if (cur == null) return;
-            while (cur.moveToNext()) {
+            while (dest.volgende(cur)) {
                 if (Document.MIME_TYPE_DIR.equals(cur.getString(2))) sub.add(cur.getString(0));
                 else { s[0] += cur.isNull(1) ? 0 : Math.max(0, cur.getLong(1)); s[1]++; }
             }
-        } catch (Exception ignored) { }
+        } catch (MapBron.Gestopt e) { throw e; } // anders leek de map kleiner dan hij is
+        catch (Exception ignored) { }
         for (String d : sub) sum(dest, d, s, depth + 1);
     }
 

@@ -1,5 +1,5 @@
 # Backups: elke tool doet mee (eisen voor alle tools, nu en later)
-<!-- modules:  | paden: app/src/nl/rene/tools/*Backup*.java app/src/nl/rene/tools/AppData.java app/src/nl/rene/tools/ToolData.java app/src/nl/rene/tools/Blok*.java app/src/nl/rene/tools/Secure.java app/src/nl/rene/tools/Herstel.java web/src/script/16*.js web/src/script/57-herstel.js web/src/script/17-*.js app/src/nl/rene/tools/Vault.java web/ontsleutelen.html -->
+<!-- modules:  | paden: app/src/nl/rene/tools/*Backup*.java app/src/nl/rene/tools/AppData.java app/src/nl/rene/tools/ToolData.java app/src/nl/rene/tools/Blok*.java app/src/nl/rene/tools/Secure.java app/src/nl/rene/tools/DoelMap.java app/src/nl/rene/tools/MapBron.java app/src/nl/rene/tools/Herstel.java web/src/script/16*.js web/src/script/57-herstel.js web/src/script/17-*.js app/src/nl/rene/tools/Vault.java web/ontsleutelen.html -->
 
 Alles wat Rene in een tool invoert of opbouwt, moet na een nieuwe telefoon of herinstallatie terug te zetten zijn. Daarom
 gaat alles **standaard** mee; een uitzondering is een bewuste keuze met een reden. Dit regelt `AppData` (Java), samen met
@@ -70,3 +70,18 @@ interface gaat mee via `store.set` (`webstore`, in Alle appgegevens en in het on
    deel ontbrak (`mergeKluis`: per document de nieuwste inhoud, met de oudere versies van beide
    kanten; de nieuwste inhoud van de kant die verliest wordt geen versie, zie issue #102). Een bestand kan in de
    backup naar dezelfde inhoud in de kluis verwijzen; `copyAs` zet het dan leesbaar neer en het kluisdocument versleuteld.
+11. **De mappen-app kan midden in een backup stoppen** (`MapBron`, 2-1-2027). De telefoon ruimt Google Drive op de achtergrond
+   op, en Android stopt dan elke app die er gewoon mee verbonden is (een open bestand of lijst) mee: in het logboek AFSLUITING
+   "onderdeel waarvan de app afhing stopte, bezig: backup". De backup-map gaat daarom via een losse ("unstable") verbinding:
+   `new DoelMap.Dest(…)`/`Dest.echt(…)` en dan altijd `dest.cr` of `dest.vraag(…)`, nooit `c.getContentResolver()`. Regels:
+   - Is de mappen-app één keer gestopt, dan vertrouwt die verbinding niets meer (wat net geschreven was, kan weg zijn): elke
+     vraag daarna geeft `MapBron.Gestopt`. De hele versleutelde backup telt als mislukt, het halve archief gaat weg (of blijft
+     als `.part`), en de nachtelijke taak probeert het opnieuw met een nieuwe verbinding.
+   - **Een lijst of open bestand merkt het niet zelf**: de lijst lijkt dan gewoon afgelopen (Android geeft geen fout). Lees rijen
+     altijd met `while (dest.volgende(cursor))`, en vraag `dest.nogDaar()` vóór iets als compleet, gekopieerd of weggehaald
+     telt (ook vóór het wissen van een vinkje dat dat onthoudt).
+   - **Bestanden terugzetten gaat met de gewone verbinding** (`Dest.lezen(…)` of `c.getContentResolver()`): een half gelezen
+     bestand mag nooit compleet lijken. Alleen zoeken wat er staat mag los. Terugzetten kan dus nog steeds met de mappen-app mee stoppen.
+   - Klaar met een `Dest` in lang werk: `dest.sluit()` (bij een archief `Secure.los(zip)`).
+   Test: `MappenAppGestoptTest`. De nagebootste telefoon kan niet laten zien dat Android Tools echt laat leven; dat blijkt uit
+   het logboek (geen AFSLUITING met "afhing" en "bezig: backup" meer, wel soms "backup afgebroken: mappen-app gestopt").

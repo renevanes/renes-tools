@@ -109,7 +109,7 @@ final class HerstelLos {
     static DoelMap.Dest dest(Context c) throws Exception {
         Uri tree = DoelMap.destUri(c);
         if (tree == null) throw new Exception("Kies eerst de backup-map");
-        return new DoelMap.Dest(c.getContentResolver(), tree);
+        return DoelMap.Dest.lezen(c.getContentResolver(), tree);
     }
 
     /** Netjes vergeten wat een overzicht klaarzette (er verandert niets). */

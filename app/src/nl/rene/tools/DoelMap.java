@@ -62,15 +62,52 @@ final class DoelMap {
 
     /** Doelmap met cache: één opvraging per map. */
     static final class Dest {
-        final ContentResolver cr; final Uri tree;
+        /** Via MapBron: stopt de mappen-app, dan stopt Android Tools niet mee. bron is null bij {@link #lezen}. */
+        final ContentResolver cr; final MapBron bron; final Uri tree;
         final Map<String, DestDir> cache = new HashMap<>();
         final Map<String, DocumentWrite.Session> documentWrites = new HashMap<>();
         /** Als er een versleuteld archief wordt gemaakt, gaan alle bestanden daarin in plaats van in de map. */
         final Secure.Zip zip;
-        Dest(ContentResolver r, Uri t) { this(r, t, Secure.CAPTURE.get()); }
-        private Dest(ContentResolver r, Uri t, Secure.Zip z) { cr = r; tree = t; zip = z; }
+        Dest(ContentResolver r, Uri t) { this(r, t, Secure.CAPTURE.get(), true); }
+        private Dest(ContentResolver r, Uri t, Secure.Zip z, boolean los) {
+            bron = los ? new MapBron(r, t.getAuthority()) : null;
+            cr = los ? ContentResolver.wrap(bron) : r;
+            tree = t; zip = z;
+        }
         /** Altijd de echte map, ook terwijl er een archief gemaakt wordt (voor de grote bestanden naast het archief). */
-        static Dest echt(ContentResolver r, Uri t) { return new Dest(r, t, null); }
+        static Dest echt(ContentResolver r, Uri t) { return new Dest(r, t, null, true); }
+        /**
+         * Om terug te zetten: gewoon verbonden, zoals elk ander bestand. Stopt de mappen-app midden in een bestand, dan lijkt
+         * dat hier soms al afgelopen; liever dat Android Tools dan stopt dan een half bestand terugzetten.
+         */
+        static Dest lezen(ContentResolver r, Uri t) { return new Dest(r, t, null, false); }
+
+        /** Stopte de mappen-app intussen? Dan is niet zeker dat het laatste er echt staat, en lukt hier niets meer. */
+        boolean weg() { return bron != null && bron.weg(); }
+
+        /** Klaar: de mappen-app loslaten. */
+        void sluit() { if (bron != null) bron.sluit(); }
+
+        /** Na lezen of kopiëren, vóór de uitkomst telt: een bestand van een gestopte mappen-app kan te vroeg ophouden. */
+        void nogDaar() { if (weg()) throw new MapBron.Gestopt(); }
+
+        Cursor vraag(Uri u, String... kolommen) {
+            return bron != null ? bron.query(u, kolommen, null, null) : cr.query(u, kolommen, null, null, null);
+        }
+
+        /**
+         * De volgende rij van een lijst; altijd zo, nooit kaal moveToNext(). Stopt de mappen-app tijdens het lezen, dan zegt
+         * Android gewoon "geen rijen meer" en zou een halve of lege lijst compleet lijken.
+         */
+        boolean volgende(Cursor c) {
+            if (c.moveToNext()) return true;
+            if (c.getPosition() >= c.getCount()) return false;
+            nogDaar();
+            throw new IllegalStateException("Backup-map niet leesbaar");
+        }
+
+        /** Dezelfde map met een nieuwe verbinding (de mappen-app start dan opnieuw). */
+        Dest opnieuw() { return new Dest(bron.cr, tree, null, true); }
 
         DestDir root() throws Exception {
             DestDir d = cache.get("");
@@ -93,8 +130,8 @@ final class DoelMap {
             // Google Drive geeft soms eerst een deel ("nog aan het laden"): even wachten en opnieuw, anders zou een map
             // leeg of onvolledig lijken (en zou er een dubbele bij komen)
             for (int i = 0; ; i++) {
-                c = cr.query(q, new String[]{Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
-                        Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_MIME_TYPE}, null, null, null);
+                c = vraag(q, Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+                        Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_MIME_TYPE);
                 if (c == null) throw new Exception("Backup-map niet leesbaar");
                 android.os.Bundle ex = c.getExtras();
                 if (ex == null || !ex.getBoolean(DocumentsContract.EXTRA_LOADING, false)) break;
@@ -105,7 +142,7 @@ final class DoelMap {
             }
             try {
                 d.kids.clear(); d.dups.clear();
-                while (c.moveToNext()) {
+                while (volgende(c)) {
                     boolean isDir = Document.MIME_TYPE_DIR.equals(c.getString(4));
                     String name = c.getString(1);
                     if (name == null) continue;
@@ -145,7 +182,8 @@ final class DoelMap {
             for (Child x : l) {
                 if (!x.dir) continue;
                 Uri q = DocumentsContract.buildChildDocumentsUriUsingTree(tree, x.docId);
-                try (Cursor c = cr.query(q, new String[]{Document.COLUMN_DOCUMENT_ID}, null, null, null)) { m.put(x.docId, c == null ? 0 : c.getCount()); }
+                try (Cursor c = vraag(q, Document.COLUMN_DOCUMENT_ID)) { m.put(x.docId, c == null ? 0 : c.getCount()); }
+                catch (MapBron.Gestopt e) { throw e; }
                 catch (Exception e) { m.put(x.docId, 0); }
             }
             return m;
@@ -281,9 +319,9 @@ final class DoelMap {
         public List<DocumentWrite.Entry> list() throws Exception {
             List<DocumentWrite.Entry> entries=new ArrayList<>();
             Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(dest.tree,DocumentsContract.getDocumentId(parent));
-            try(Cursor c=dest.cr.query(children,new String[]{Document.COLUMN_DOCUMENT_ID,Document.COLUMN_DISPLAY_NAME,Document.COLUMN_MIME_TYPE},null,null,null)) {
+            try(Cursor c=dest.vraag(children,Document.COLUMN_DOCUMENT_ID,Document.COLUMN_DISPLAY_NAME,Document.COLUMN_MIME_TYPE)) {
                 if(c==null)throw new java.io.IOException("De backup-map kan niet worden gelezen. Kies de map opnieuw bij Instellingen → Backup-map.");
-                while(c.moveToNext())entries.add(new DocumentWrite.Entry(c.getString(0),c.getString(1),c.getString(2)));
+                while(dest.volgende(c))entries.add(new DocumentWrite.Entry(c.getString(0),c.getString(1),c.getString(2)));
             }
             return entries;
         }

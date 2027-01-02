@@ -270,13 +270,15 @@ public class ToolPdfBridge extends BrugDeel {
                     for (int k = 2; dir.kids.containsKey(name); k++) name = f.getName().substring(0, f.getName().length() - ext.length()) + " (" + k + ")" + ext;
                     Uri u = DoelMap.create(dest, dir.uri, PdfTools.mime(name), name);
                     if (u == null) throw new Exception("Bestand maken lukt niet");
-                    try (java.io.InputStream in = new java.io.FileInputStream(f); java.io.OutputStream o = ctx.getContentResolver().openOutputStream(u, "w")) {
+                    try (java.io.InputStream in = new java.io.FileInputStream(f); java.io.OutputStream o = dest.cr.openOutputStream(u, "w")) {
                         if (o == null) throw new Exception("Opslaan lukt niet");
                         byte[] b = new byte[1 << 16]; int rr; while ((rr = in.read(b)) > 0) o.write(b, 0, rr);
                     }
+                    dest.nogDaar();
                     dir.kids.put(name, null);
                     n++;
                 }
+                dest.sluit();
                 r = new JSONObject().put("kind", "savedAll").put("count", n).toString();
             } catch (Throwable e) { r = PdfTools.err(e); }
             a.js("onPdf", r);

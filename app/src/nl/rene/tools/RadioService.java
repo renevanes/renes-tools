@@ -156,15 +156,17 @@ public class RadioService extends MediaBrowserService implements AudioManager.On
             boolean klaar = false;
             try {
                 long n;
-                try (java.io.OutputStream os = c.getContentResolver().openOutputStream(u, "w")) {
+                try (java.io.OutputStream os = dest.cr.openOutputStream(u, "w")) {
                     if (os == null) return "Bestand openen lukt niet";
                     n = t.copy(from, to, os);
                 }
                 if (t.closed && n < to - from) return "De zender werd intussen gestopt; niets bewaard";
+                dest.nogDaar();
                 klaar = true;
                 return "";
             } finally { // mislukt of halverwege gestopt: geen half bestand laten staan
-                if (!klaar) try { android.provider.DocumentsContract.deleteDocument(c.getContentResolver(), u); } catch (Exception ignored) { }
+                if (!klaar) try { android.provider.DocumentsContract.deleteDocument(dest.cr, u); } catch (Exception ignored) { }
+                dest.sluit();
             }
         } catch (Exception e) { return "Bewaren lukt niet: " + (e.getMessage() == null ? "" : e.getMessage()); }
     }

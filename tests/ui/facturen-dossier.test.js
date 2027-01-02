@@ -89,6 +89,7 @@ const { chromium } = require('playwright');
     await pg.fill('#fd-mnd', '2026-09'); await pg.dispatchEvent('#fd-mnd', 'change'); await pg.rust();
     ok((await pg.$$('#fd-lijst tr.fd-rij')).length === 1 && (await tekst('#fd-lijst')).includes('5 sep 2026'), 'alleen september');
     await pg.selectOption('#fd-periode', 'kjaar'); await pg.rust();
+    await pg.selectOption('#fd-jaar', '2026'); await pg.rust(); // zonder keuze is het dit jaar
     ok(await pg.isVisible('#fd-jaar') && (await pg.$$('#fd-lijst tr.fd-rij')).length === 2, 'een jaar kiezen (2026)');
     await pg.selectOption('#fd-periode', ''); await pg.rust();
     ok((await pg.$$('#fd-lijst tr.fd-rij')).length === 2 && !(await pg.isVisible('#fd-van')), 'weer alle data');

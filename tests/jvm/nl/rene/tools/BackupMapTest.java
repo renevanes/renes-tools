@@ -98,6 +98,7 @@ public class BackupMapTest {
                 && BackupMap.soort(new java.io.FileNotFoundException("/Jan/foto.jpg")).equals("niet gevonden")
                 && BackupMap.soort(new java.io.IOException("Connection reset by /10.0.0.1")).equals("verbinding of opslag")
                 && BackupMap.soort(new IllegalStateException("Jan")).equals("IllegalStateException")
+                && BackupMap.soort(new MapBron.Gestopt()).equals(BackupMap.MAPPEN_APP)
                 && BackupMap.soort(null).equals("onbekend"), "reden van een fout: vaste woorden, zonder namen");
         check(BackupMap.bovenMap("WhatsApp backup/Media/Jan").equals("WhatsApp backup") && BackupMap.bovenMap("Notities").equals("Notities")
                 && BackupMap.bovenMap("Mijn foto's/x").isEmpty() && BackupMap.bovenMap("").isEmpty() && BackupMap.bovenMap(null).isEmpty(), "waar het stopte: alleen een eigen map bovenin");

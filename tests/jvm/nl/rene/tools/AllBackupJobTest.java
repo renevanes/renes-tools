@@ -45,6 +45,13 @@ public class AllBackupJobTest {
         k.set(2026, 10, 25, 2, 0, 0);
         check(!AllBackupJob.nachtGedaan(gisterNacht, k.getTimeInMillis() + 89 * 60_000L), "vlak voor 03:30: gewoon de nacht van vandaag");
 
+        // Stopte Android de taak, dan staat de reden in vaste woorden in het logboek (ook bij een code die we niet kennen)
+        check(AllBackupJob.stopReden(android.app.job.JobParameters.STOP_REASON_TIMEOUT).equals("duurde te lang")
+                && AllBackupJob.stopReden(android.app.job.JobParameters.STOP_REASON_CONSTRAINT_CHARGING).equals("niet meer aan de lader")
+                && AllBackupJob.stopReden(99).equals("andere reden (99)"), "waarom Android de taak stopte");
+        JSONObject weg = new JSONObject().put("notes", new JSONObject().put("ok", true)).put("all", new JSONObject().put("ok", false).put("msg", MapBron.GESTOPT));
+        check(AllBackupJob.nietGelukt(weg), "mappen-app gestopt halverwege: opnieuw proberen, ook als er al onderdelen gelukt waren");
+
         // Een backup-map bij een bekende clouddienst wacht op een verbinding; op de telefoon of onbekend niet
         check(DoelMap.cloud("com.google.android.apps.docs.storage") && DoelMap.cloud("com.microsoft.skydrive.content.StorageAccessProvider")
                 && DoelMap.cloud("org.nextcloud.documents"), "Google Drive, OneDrive, Nextcloud: cloud");

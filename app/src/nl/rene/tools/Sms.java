@@ -538,7 +538,7 @@ final class Sms {
         }
 
         private Uri rename(Uri u, String to) throws Exception {
-            try { return DoelMap.renameVerified(dest, dir.uri, u, to); } catch (DocumentWrite.UncertainReply | SecurityException e) { throw e; } catch (Exception e) { return null; }
+            try { return DoelMap.renameVerified(dest, dir.uri, u, to); } catch (DocumentWrite.UncertainReply | SecurityException | MapBron.Gestopt e) { throw e; } catch (Exception e) { return null; }
         }
 
         private void commit() throws Exception {
@@ -562,8 +562,9 @@ final class Sms {
                 if (u != null) {
                     try {
                         DocumentWrite.copy(() -> dest.cr.openInputStream(tmp), () -> dest.cr.openOutputStream(u, "w"));
+                        dest.nogDaar(); // stopte de mappen-app, dan kan de kopie te kort zijn
                         copied = true;
-                    } catch (Exception ignored) { }
+                    } catch (MapBron.Gestopt e) { throw e; } catch (Exception ignored) { }
                     if (!copied) try { DocumentsContract.deleteDocument(dest.cr, u); } catch (Exception ignored) { }
                 }
                 if (!copied) {

@@ -186,7 +186,9 @@ final class WachtwoordHerstelMap {
         if (er.size > WachtwoordHerstel.MAX_BESTAND) return null;
         try (InputStream in = dest.cr.openInputStream(DocumentsContract.buildDocumentUriUsingTree(dest.tree, er.docId))) {
             if (in == null) throw new java.io.IOException("leeg");
-            return new String(leesMax(in), StandardCharsets.UTF_8);
+            String tekst = new String(leesMax(in), StandardCharsets.UTF_8);
+            dest.nogDaar(); // een half gelezen bestand lijkt anders dat van een ander
+            return tekst;
         }
     }
 

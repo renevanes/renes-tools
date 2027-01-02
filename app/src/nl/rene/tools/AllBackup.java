@@ -121,7 +121,7 @@ final class AllBackup {
     static JSONObject run(Context c, boolean auto) {
         JSONObject res = new JSONObject();
         HomeWidgets.refresh(c, HomeWidgets.Overview.class); // "Backup is bezig…"
-        Secure.Zip zip = null;
+        Secure.Zip zip = null, begonnen = null;
         try {
             if (DoelMap.destUri(c) == null) {
                 put(res, "all", false, 0, "Kies eerst een backup-map (Instellingen)");
@@ -137,7 +137,7 @@ final class AllBackup {
             AppBackup.clearTemp(c); // ontsleutelde kluisbestanden van een afgebroken backup
             if (Secure.on(c)) {
                 try {
-                    zip = Secure.begin(c, Secure.key(c));
+                    zip = begonnen = Secure.begin(c, Secure.key(c));
                 } catch (Exception e) {
                     put(res, "all", false, 0, e.getMessage() != null ? e.getMessage() : "Versleuteld archief maken lukt niet");
                     App.log(c, "BACKUP", "archief maken mislukt: " + AppData.safeMsg(e, "onbekend"));
@@ -147,6 +147,7 @@ final class AllBackup {
             }
             for (String part : PARTS) {
                 if (!enabledPart(c, part)) continue;
+                if (bronWeg(c, zip, res)) return res;
                 // De kluis gaat alleen mee in een versleutelde backup. Zonder versleutelen geen fout (anders zou het
                 // automatisch opruimen nooit meer lopen), wel een duidelijke melding bij het resultaat.
                 if ("kluis".equals(part) && !Secure.on(c)) {
@@ -185,6 +186,7 @@ final class AllBackup {
                     App.log(c, "BACKUP", part + ": " + m + (stop ? " (" + orig + ")" : ""));
                 }
             }
+            if (bronWeg(c, zip, res)) return res;
             Secure.CAPTURE.remove();
             if (zip != null) {
                 boolean any = false;
@@ -248,6 +250,7 @@ final class AllBackup {
         } finally {
             Secure.CAPTURE.remove();
             if (zip != null) Secure.abort(zip);
+            if (begonnen != null) Secure.los(begonnen);
             current = "";
             try {
                 res.put("t", System.currentTimeMillis()).put("auto", auto);
@@ -258,6 +261,17 @@ final class AllBackup {
             running.set(false);
         }
         return res;
+    }
+
+    /**
+     * Stopte de app van de backup-map (Google Drive) midden in de backup? Dan is dit archief niet meer af te maken: de hele
+     * backup telt als mislukt en Secure.abort haalt het halve archief weg (in run; lukt dat niet, dan blijft het als .part). De nachtelijke taak probeert het dan later vanzelf opnieuw.
+     */
+    private static boolean bronWeg(Context c, Secure.Zip zip, JSONObject res) {
+        if (zip == null || stop || !zip.dest.weg()) return false;
+        put(res, "all", false, 0, MapBron.GESTOPT);
+        App.log(c, "BACKUP", "backup afgebroken: mappen-app gestopt" + (current.isEmpty() ? "" : ", bij " + current));
+        return true;
     }
 
     /**

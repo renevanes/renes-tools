@@ -27,6 +27,7 @@ public class AllBackupJob extends JobService {
         final Context ctx = getApplicationContext();
         if (!wanted(ctx)) return false;
         gestopt = false;
+        stopCode = 0;
         // Android geeft een taak hooguit zo'n tien minuten; het opruimen daarna stopt ruim op tijd (anders stopt de telefoon
         // de app soms hard, en komt het opruimen nooit af)
         final long tot = System.currentTimeMillis() + TAAK_MS;
@@ -46,7 +47,10 @@ public class AllBackupJob extends JobService {
             Afsluiting.loopt("AllBackupJob", true);
             try {
                 r = AllBackup.run(ctx, true);
-                if (r.optBoolean("stopped")) return; // Android stopte de taak; die herhaalt hem later zelf
+                if (r.optBoolean("stopped")) { // Android stopte de taak; die herhaalt hem later zelf
+                    App.log(ctx, "BACKUP", stopCode == 0 ? "nachtelijke backup gestopt" : "nachtelijke backup gestopt door Android: " + stopReden(stopCode));
+                    return;
+                }
                 SharedPreferences p = AllBackup.prefs(ctx);
                 long nu = System.currentTimeMillis();
                 // De backup kon niet beginnen of niet afmaken (Google Drive was 's nachts nog aan het laden, geen
@@ -115,8 +119,28 @@ public class AllBackupJob extends JobService {
     /** Android stopte deze taak al (dan ook niet meer aan het opruimen beginnen). */
     static volatile boolean gestopt = false;
 
+    /** Waarom Android de taak stopte (JobParameters.STOP_REASON_…). */
+    private static volatile int stopCode = 0;
+
+    /** In vaste woorden, voor het foutlogboek. Zuiver. */
+    static String stopReden(int code) {
+        switch (code) {
+            case JobParameters.STOP_REASON_TIMEOUT: case 16: return "duurde te lang"; // 16 = TIMEOUT_ABANDONED (Android 16)
+            case JobParameters.STOP_REASON_CONSTRAINT_CHARGING: return "niet meer aan de lader";
+            case JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY: return "geen verbinding";
+            case JobParameters.STOP_REASON_CONSTRAINT_BATTERY_NOT_LOW: return "accu bijna leeg";
+            case JobParameters.STOP_REASON_QUOTA: return "tijd voor taken op";
+            case JobParameters.STOP_REASON_PREEMPT: return "iets belangrijkers ging voor";
+            case JobParameters.STOP_REASON_DEVICE_STATE: return "telefoon te druk of te warm";
+            case JobParameters.STOP_REASON_BACKGROUND_RESTRICTION: case JobParameters.STOP_REASON_APP_STANDBY: return "beperkt op de achtergrond";
+            case JobParameters.STOP_REASON_USER: return "door de gebruiker";
+            default: return "andere reden (" + code + ")";
+        }
+    }
+
     @Override
     public boolean onStopJob(JobParameters params) {
+        stopCode = params.getStopReason();
         gestopt = true;
         AllBackup.stop = true; // stopt na het lopende onderdeel (of bij het opruimen na het lopende bestand)
         BackupMap.stop = true;

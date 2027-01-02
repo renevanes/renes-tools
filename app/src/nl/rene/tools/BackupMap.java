@@ -178,6 +178,7 @@ final class BackupMap {
         if (tree == null) throw new Exception("Kies eerst een backup-map");
         if (!RUNNING.compareAndSet(false, true)) throw new Exception(Taal.T("De backup-map wordt al gecontroleerd"));
         boolean began = false, gezet = false;
+        DoelMap.Dest dest = null;
         stop = false;
         try {
             if (repair) {
@@ -206,7 +207,7 @@ final class BackupMap {
                 if (prefs(c).getLong("bezig", 0) > 0) App.log(c, "BACKUP", "backup-map opruimen vorige keer niet afgemaakt (app gestopt)");
                 gezet = prefs(c).edit().putLong("bezig", System.currentTimeMillis()).commit();
             }
-            DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+            dest = new DoelMap.Dest(c.getContentResolver(), tree);
             DoelMap.DestDir root = dest.root();
             walk(dest, root, "", 0, r, repair, deadline);
             for (Map.Entry<String, DoelMap.Child> e : root.kids.entrySet())
@@ -228,6 +229,7 @@ final class BackupMap {
             if (auto && repair) notifyChanged(c, r);
             return o;
         } finally {
+            if (dest != null) dest.sluit();
             if (gezet) prefs(c).edit().remove("bezig").apply();
             current = "";
             stop = false; // een Stop geldt alleen voor deze keer
@@ -247,6 +249,16 @@ final class BackupMap {
             return true;
         }
         return false;
+    }
+
+    static final String MAPPEN_APP = "mappen-app gestopt";
+
+    /** Na een fout: stopte de mappen-app, dan lukt de rest ook niet. De ronde telt dan als niet af en gaat de volgende keer verder. */
+    static void bronWeg(DoelMap.Dest dest, Report r) {
+        if (r.stopped || !dest.weg()) return;
+        r.stopped = true;
+        r.stopReden = MAPPEN_APP;
+        r.stopMap = bovenMap(current);
     }
 
     /** De eigen map bovenin waar een pad in ligt (vaste naam uit KNOWN), of "" (nooit een naam van Rene). */
@@ -272,6 +284,7 @@ final class BackupMap {
         if (m.startsWith("Kies eerst een backup-map")) return "geen backup-map";
         if (m.startsWith("De backup-map wordt al gecontroleerd")) return "loopt al";
         if (m.startsWith("Er loopt nu iets anders")) return "iets anders loopt";
+        if (e instanceof MapBron.Gestopt) return MAPPEN_APP;
         if (e instanceof SecurityException) return "geen toegang";
         if (e instanceof java.io.FileNotFoundException) return "niet gevonden";
         if (e instanceof UnsupportedOperationException) return "niet ondersteund";
@@ -403,7 +416,7 @@ final class BackupMap {
                         if (repair) { renameAside(dest, d, x.dir ? keep : x, name); r.renamed++; changed = true; }
                         r.item(p, Taal.T("Map en bestand met dezelfde naam"), repair);
                     }
-                } catch (Exception ex) { r.fout(soort(ex)); r.item(p, Taal.T("Opruimen mislukt"), false); }
+                } catch (Exception ex) { r.fout(soort(ex)); r.item(p, Taal.T("Opruimen mislukt"), false); bronWeg(dest, r); if (r.stopped) return; }
             }
         }
         if (changed) dest.list(d);
@@ -422,7 +435,7 @@ final class BackupMap {
                 boolean did = repair && fixTemp(dest, d, name, ch, real);
                 if (did) { r.cleaned++; tmpChanged = true; }
                 r.item(join(path, name), Taal.T(name.endsWith(".rt-old") ? "Oude versie van een afgebroken backup" : "Tijdelijk bestand van een afgebroken backup"), did);
-            } catch (Exception ex) { r.fout("tijdelijk bestand: " + soort(ex)); }
+            } catch (Exception ex) { r.fout("tijdelijk bestand: " + soort(ex)); bronWeg(dest, r); if (r.stopped) return; }
         }
         if (tmpChanged) dest.list(d);
         // 3. Verder naar binnen (bovenin alleen de eigen mappen). Lukt één map niet (Google Drive blijft laden), dan de
@@ -440,7 +453,7 @@ final class BackupMap {
                     walk(dest, sub(dest, ch, p, r.bewaar != null), p, depth + 1, r, repair, deadline);
                     if (!r.stopped && r.bewaar != null && r.errors == foutenVooraf) r.mapKlaar(p);
                 }
-                catch (Exception ex) { r.fout("map niet te lezen: " + soort(ex)); r.item(p, Taal.T("Map niet te lezen"), false); }
+                catch (Exception ex) { r.fout("map niet te lezen: " + soort(ex)); r.item(p, Taal.T("Map niet te lezen"), false); bronWeg(dest, r); }
             }
             else r.files++;
             if (r.stopped) return;
@@ -514,7 +527,7 @@ final class BackupMap {
     }
 
     static String name(DoelMap.Dest dest, DoelMap.Child x) {
-        try (android.database.Cursor c = dest.cr.query(doc(dest, x.docId), new String[]{Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+        try (android.database.Cursor c = dest.vraag(doc(dest, x.docId), Document.COLUMN_DISPLAY_NAME)) {
             return c != null && c.moveToFirst() ? c.getString(0) : null;
         } catch (Exception e) { return null; }
     }

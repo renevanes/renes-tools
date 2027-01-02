@@ -407,7 +407,7 @@ final class AiSleepBackup {
             // Het geluid staat naast slaappraat.json in de backup-map (Slaappraat/<nacht>/<stukje>.m4a of .wav)
             Uri tree = DoelMap.destUri(c);
             if (tree != null) try {
-                DoelMap.Dest dest = new DoelMap.Dest(c.getContentResolver(), tree);
+                DoelMap.Dest dest = DoelMap.Dest.lezen(c.getContentResolver(), tree);
                 for (Map.Entry<String, Long> e : want.entrySet()) {
                     String[] p = e.getKey().split("/");
                     DoelMap.DestDir d = dest.dir(SLEEP_DIR + "/" + p[0], false);
@@ -484,6 +484,7 @@ final class AiSleepBackup {
                 DoelMap.Child dir = root.kids.get(dirName);
                 if (other == 0 && dir != null) DocumentsContract.deleteDocument(dest.cr, DocumentsContract.buildDocumentUriUsingTree(dest.tree, dir.docId));
             }
+            dest.nogDaar(); // stopte de mappen-app, dan staat er misschien nog iets leesbaars: de volgende keer opnieuw
             Secure.prefs(c).edit().remove("plain_written_" + part).apply();
         } catch (Exception e) { App.log(c, "BACKUP", "leesbare kopie " + part + " weghalen: " + e.getMessage()); }
     }
